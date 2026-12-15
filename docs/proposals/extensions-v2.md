@@ -220,7 +220,7 @@ Until then, extension blocks show the placeholder with **W605**.
    - **Schema:** every prop typed, defaults set, no free-form HTML or CSS props.
    - **Security:** shadow-mode output passes the sanitizer unchanged (CI renders the hostile-document corpus through it); no `eval`, no `Function`, no network, no storage, no globals.
    - **Tests:** unit tests plus a rendered example; lint codes covered for bad props.
-   - **Size:** within the size budget (§9.3).
+   - **Size:** CI reports the minified and gzipped size in the pull request, so reviewers can see it and discuss a very large one. There is no fixed cap (§9.3).
    - **License:** MIT-compatible, dependencies included; third-party notices added.
    - **Placeholder:** the block still reads well as plain Markdown when the extension is missing (GitHub, older viewers).
 4. Once merged, it ships in the next release. A built-in follows vdmd's version, has a CHANGELOG entry, and can be removed only in a major version.
@@ -238,7 +238,7 @@ Why not rename to `vd-` on promotion: that would break every existing document o
 
 - **Built-ins are available by default.** A document that names one just works, with no setting. An operator can leave any of them out of their build.
 - **Their code isn't run when the page opens.** Each built-in is stored like Mermaid is today: as inert text in the single-file viewer (or a separate file in the split and extension builds). It's evaluated only when the document contains its block. Its SHA-256 is in the page CSP, so loading on demand needs no `unsafe-eval`.
-- **Size budget:** 30 KB minified and gzipped per built-in, and the opening cost of a document that uses no extension stays unchanged. CI fails a pull request that exceeds the budget. A heavier extension needs an explicit exception in review.
+- **No size limit (Justin's decision, Dec 15, 2026).** Built-in, operator and local extensions can be any size. Because of lazy evaluation, a document that uses no extension opens just as fast whatever extensions the viewer carries. For built-ins, review shows each extension's size so reviewers can discuss very large ones; nothing fails automatically.
 
 ### 9.4 Phones
 
