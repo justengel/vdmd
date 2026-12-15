@@ -1,8 +1,14 @@
+# Deploys the viewer, cheat sheet, showcase and sample pages to GitHub Pages.
+#
+# Manual only for now: GitHub Pages is not enabled on this private repository.
+# When the repository is public and Pages is enabled (Settings > Pages >
+# Source: GitHub Actions), add this trigger back under "on:":
+#
+#   push:
+#     branches: [main]
 name: Pages
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:

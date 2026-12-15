@@ -63,7 +63,7 @@ function documentThemes(docPath, src) {
 }
 
 // write: false returns the pages in memory ({ name, html }) without touching dist/.
-export async function buildViewer({ quiet = false, themes = [], write: toDisk = true } = {}) {
+export async function buildViewer({ quiet = false, themes = [], write: toDisk = true, documents = null, capture = null } = {}) {
   const log = quiet ? () => {} : (...a) => console.log(...a);
   if (toDisk) mkdirSync(dist, { recursive: true });
 // Sample images sit next to the built pages, so relative image paths resolve.
@@ -114,6 +114,15 @@ if (toDisk && existsSync(join(root, 'docs/samples/images'))) cpSync(join(root, '
     outputs.push({ name, bytes: statSync(p).size });
   };
 
+  if (documents) {
+    for (const d of documents) {
+      let html = page(`<script type="text/vdmd" id="vdmd-src" data-name="${basename(d.path).replace(/["<>]/g, '')}">
+${escapeEmbedded(d.src)}</script>`, documentThemes(d.path, d.src));
+      if (d.head) html = html.replace('</head>', () => d.head + String.fromCharCode(10) + '</head>');
+      capture(html);
+    }
+    return outputs;
+  }
   write('vdmd-viewer.html', page(''));
   for (const [name, rel] of SAMPLES) {
     const src = readFileSync(join(root, rel), 'utf8');
@@ -124,6 +133,24 @@ if (toDisk && existsSync(join(root, 'docs/samples/images'))) cpSync(join(root, '
   for (const o of outputs) log(`dist/${o.name}  ${(o.bytes / 1024).toFixed(0)} KB`);
   log(`  (viewer JS ${(jsText.length / 1024).toFixed(0)} KB, CSS ${(css.code.length / 1024).toFixed(0)} KB, mermaid ${(mermaidJs.length / 1024).toFixed(0)} KB)`);
   return outputs;
+}
+
+// Builds one self-contained page for a single document, the same way the
+// sample pages are built: the viewer with the document embedded, plus the
+// theme files the document names (read from next to the document).
+// `head` is inserted before </head> (used by `vdmd open --watch`).
+export async function buildDocumentPage(docPath, { head = '' } = {}) {
+  const abs = resolve(docPath);
+  const src = readFileSync(abs, 'utf8');
+  if (src.includes(MARK)) throw new Error(`${docPath} contains U+E000`);
+  let pageHtml = '';
+  await buildViewer({
+    quiet: true,
+    write: false,
+    documents: [{ name: 'page.html', path: abs, src, head }],
+    capture: (html) => { pageHtml = html; },
+  });
+  return pageHtml;
 }
 
 const isMain = process.argv[1] && resolve(fileURLToPath(import.meta.url)).toLowerCase() === resolve(process.argv[1]).toLowerCase();

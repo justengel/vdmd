@@ -4,10 +4,12 @@
 //   vdmd lint <file> [--theme FILE]
 //   vdmd lint <NAME.theme.json>          check a theme file (§9.2)
 //   vdmd render <file> [--theme FILE] [-o out.html]
+//   vdmd register | vdmd unregister
+//   vdmd open <file> [--browser brave|chrome|edge|firefox|<path>] [--watch] [--no-open]
 // Themes named in front matter are read from NAME.theme.json next to the
 // document (or a ./relative path inside its folder); --theme names a file
 // directly and overrides the document's `theme:`.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { basename } from 'node:path';
 import { fmt, lint, render } from '../src/index.js';
 import { isError } from '../src/lint.js';
@@ -18,10 +20,58 @@ const USAGE = `usage:
   vdmd fmt <file> [--write]
   vdmd lint <file> [--theme FILE]
   vdmd lint <NAME.theme.json>
-  vdmd render <file> [--theme FILE] [-o out.html]`;
+  vdmd render <file> [--theme FILE] [-o out.html]
+  vdmd open <file> [--browser brave|chrome|edge|firefox|<path>] [--watch] [--no-open]
+  vdmd register | vdmd unregister   (.vdmd file association for this user; Windows, Linux)
+open writes a self-contained viewer page to the OS temp folder and opens it
+in the default browser (or the browser named by --browser). --watch re-renders
+on save; the page reloads itself every 2 seconds. --no-open only writes the page.`;
 
-function main(argv) {
+async function openMain(rest) {
+  let browser = null;
+  let watching = false;
+  let launchBrowser = true;
+  const files = [];
+  for (let i = 0; i < rest.length; i++) {
+    const a = rest[i];
+    if (a === '--browser') browser = rest[++i];
+    else if (a.startsWith('--browser=')) browser = a.slice('--browser='.length);
+    else if (a === '--watch') watching = true;
+    else if (a === '--no-open') launchBrowser = false;
+    else if (a.startsWith('-')) { process.stderr.write(`vdmd open: unknown option ${a}\n` + USAGE + '\n'); return 2; }
+    else files.push(a);
+  }
+  if (files.length !== 1 || (rest.includes('--browser') && !browser)) {
+    process.stderr.write(USAGE + '\n');
+    return 2;
+  }
+  if (!existsSync(files[0])) {
+    process.stderr.write(`vdmd: cannot read ${files[0]}\n`);
+    return 2;
+  }
+  const { openDocument } = await import('../src/open-node.js');
+  try {
+    await openDocument(files[0], { browser, watch: watching, launchBrowser, log: (m) => process.stdout.write(m + '\n') });
+  } catch (e) {
+    process.stderr.write(`vdmd: ${e.message}\n`);
+    return 1;
+  }
+  return 0;
+}
+
+async function main(argv) {
   const [cmd, ...rest] = argv;
+  if (cmd === 'register' || cmd === 'unregister') {
+    const { registerCommand } = await import('../src/register-node.js');
+    try {
+      await registerCommand(cmd);
+    } catch (e) {
+      process.stderr.write('vdmd: ' + e.message + '\n');
+      return 1;
+    }
+    return 0;
+  }
+  if (cmd === 'open') return openMain(rest);
   const flags = new Set();
   let out = null;
   let themeFile = null;
@@ -88,4 +138,4 @@ function main(argv) {
   return 0;
 }
 
-process.exitCode = main(process.argv.slice(2));
+main(process.argv.slice(2)).then((code) => { process.exitCode = code; });

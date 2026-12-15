@@ -16,3 +16,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install git+https://github.com/justengel/pinned-decision-tests
+      - run: pdt check
