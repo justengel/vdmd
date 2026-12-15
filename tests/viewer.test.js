@@ -253,21 +253,17 @@ describe('jsdom smoke test: design-review.html', () => {
     } else expect(fig.querySelector('script, foreignObject')).toBeNull();
   });
 
-  it('theme cascade: user lock overrides document and section themes', (t) => {
+  it('theme cascade: a theme picked in Settings applies at once, even when the document names a theme', (t) => {
     const { doc, win } = need(t);
     const sel = doc.getElementById('vd-theme');
-    const lock = doc.getElementById('vd-lock');
-    sel.value = 'dark';
-    sel.dispatchEvent(new win.Event('change'));
-    expect(doc.documentElement.getAttribute('data-vd-theme')).toBe('slate'); // document wins over user default
-    lock.checked = true;
-    lock.dispatchEvent(new win.Event('change'));
-    expect(doc.documentElement.getAttribute('data-vd-theme')).toBe('dark');
-    expect(doc.querySelector('.vd-section').hasAttribute('data-vd-theme')).toBe(false);
-    lock.checked = false;
-    lock.dispatchEvent(new win.Event('change'));
+    expect(doc.getElementById('vd-lock')).toBeNull();
     expect(doc.documentElement.getAttribute('data-vd-theme')).toBe('slate');
-    expect(doc.querySelector('.vd-section').getAttribute('data-vd-theme')).toBe('warm');
+    sel.value = 'warm';
+    sel.dispatchEvent(new win.Event('change'));
+    expect(doc.documentElement.getAttribute('data-vd-theme')).toBe('warm');
+    sel.value = '';
+    sel.dispatchEvent(new win.Event('change'));
+    expect(doc.documentElement.getAttribute('data-vd-theme')).toBe('slate'); // back to the document theme
   });
 });
 

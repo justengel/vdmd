@@ -1,0 +1,36 @@
+[[decision]]
+id = "viewer-appearance-mode-immediate"
+rule = "The viewer has an Appearance choice, Auto / Light / Dark, in Settings. Picking one applies immediately to the whole page, including sections that name their own theme, and the browser remembers it. A theme picked in Settings also applies immediately, even when the document names a theme; \"Document theme\" returns to the document's theme. The separate \"Lock my theme\" switch is removed."
+why = "Picking dark in the toolbar did nothing until Lock my theme was turned on, because a document theme won over the reader's choice. A reader choice should apply on the first click, and a second switch to make it stick was confusing."
+decided_by = "agent"
+explain = "Light, Dark or Auto in Settings changes the page right away and stays that way next time. You no longer have to lock anything."
+impact = "high"
+examples = [
+  { chosen = "Settings > Appearance > Dark: the page turns dark immediately, and stays dark on the next open." },
+  { before = "Pick dark in the toolbar: nothing changes until \"Lock my theme\" is ticked." },
+  { after = "Pick Dark in Settings: the page is dark at once." },
+]
+test = "tests/viewer-settings.test.js::Dark applies immediately on a document with its own theme, and is remembered"
+
+[[decision.rejected]]
+value = "keep-lock-my-theme-switch"
+why = "Keep Lock my theme. It explains why a choice did not apply, but it needs two clicks and the name does not say what it does."
+
+[[decision]]
+id = "viewer-settings-menu-and-density"
+rule = "The toolbar keeps the file name, Open, the warnings count and Settings. Settings holds Appearance, Theme, Add theme file, Density (Compact, Comfortable, Spacious), Text size (Small, Medium, Large), Show source toggles, and \"About: vdmd vX.Y.Z\" from package.json. Density and text size are reader preferences remembered by the browser; a section's own density= still applies inside that section. Generated pages carry <meta name=\"generator\" content=\"vdmd X.Y.Z\">."
+why = "The toolbar was crowded, especially on phones, and the density options from the design notes were missing. Settings is one place for reader preferences and shows which version is running."
+decided_by = "agent"
+explain = "The toolbar only shows the file name, Open, warnings and Settings. Settings has appearance, theme, density, text size, source toggles and the vdmd version."
+impact = "medium"
+examples = [
+  { chosen = "Toolbar: vdmd showcase.vdmd ... Open, 0 warnings, Settings" },
+  { alt = "Toolbar: Open, Theme, Add theme, Lock my theme, warnings, Settings" },
+  { before = "Density: only a section's density= changed spacing." },
+  { after = "Settings > Density > Compact: the whole page uses tighter spacing." },
+]
+test = "tests/viewer-settings.test.js::toolbar keeps only the essentials; the rest is in Settings"
+
+[[decision.rejected]]
+value = "all-controls-in-toolbar"
+why = "Keep theme, density and the rest in the toolbar. One click closer, but the toolbar wraps onto several rows on phones."

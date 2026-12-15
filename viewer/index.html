@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src * data: blob:; connect-src 'self' *; font-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
-<meta name="generator" content="vdmd viewer">
+<meta name="generator" content="vdmd <!--VDMD_VERSION-->">
 <title>vdmd viewer</title>
 <style>
 /*VDMD_CSS*/
@@ -17,24 +17,51 @@
   <span class="vd-spacer"></span>
   <button type="button" class="vd-btn" id="vd-open">Open</button>
   <input type="file" id="vd-file" accept=".vdmd,.md,.markdown,.json,text/markdown,text/plain" multiple hidden>
-  <label class="vd-field"><span>Theme</span>
-    <select id="vd-theme" class="vd-select">
-      <option value="clean">clean</option>
-      <option value="slate">slate</option>
-      <option value="warm">warm</option>
-      <option value="dark">dark</option>
-    </select>
-  </label>
-  <button type="button" class="vd-btn" id="vd-add-theme" title="Add a NAME.theme.json file; documents that name NAME use it">Add theme</button>
   <input type="file" id="vd-theme-file" accept=".json,application/json" multiple hidden>
-  <label class="vd-switch"><input type="checkbox" id="vd-lock"><span>Lock my theme</span></label>
-  <span class="vd-theme-note" id="vd-theme-note" aria-live="polite"></span>
   <label class="vd-switch" id="vd-source-all-wrap" hidden><input type="checkbox" id="vd-source-all"><span>Show all source</span></label>
   <button type="button" class="vd-btn vd-warn" id="vd-warn" aria-expanded="false" aria-controls="vd-lint">0 warnings</button>
   <details class="vd-settings" id="vd-settings">
     <summary class="vd-btn">Settings</summary>
     <div class="vd-settings-menu" role="group" aria-label="Viewer settings">
-      <label class="vd-switch"><input type="checkbox" id="vd-source-setting"><span>Show source toggles</span></label>
+      <fieldset class="vd-set-group">
+        <legend>Appearance</legend>
+        <div class="vd-seg" id="vd-mode">
+          <label><input type="radio" name="vd-mode" value="auto" checked><span>Auto</span></label>
+          <label><input type="radio" name="vd-mode" value="light"><span>Light</span></label>
+          <label><input type="radio" name="vd-mode" value="dark"><span>Dark</span></label>
+        </div>
+      </fieldset>
+      <label class="vd-set-row"><span>Theme</span>
+        <select id="vd-theme" class="vd-select">
+          <option value="">Document theme</option>
+          <option value="clean">clean</option>
+          <option value="slate">slate</option>
+          <option value="warm">warm</option>
+          <option value="dark">dark</option>
+        </select>
+      </label>
+      <div class="vd-set-row">
+        <button type="button" class="vd-btn" id="vd-add-theme" title="Add a NAME.theme.json file; documents that name NAME use it">Add theme file</button>
+        <span class="vd-theme-note" id="vd-theme-note" aria-live="polite"></span>
+      </div>
+      <fieldset class="vd-set-group">
+        <legend>Density</legend>
+        <div class="vd-seg" id="vd-density">
+          <label><input type="radio" name="vd-density" value="compact"><span>Compact</span></label>
+          <label><input type="radio" name="vd-density" value="comfortable" checked><span>Comfortable</span></label>
+          <label><input type="radio" name="vd-density" value="spacious"><span>Spacious</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="vd-set-group">
+        <legend>Text size</legend>
+        <div class="vd-seg" id="vd-fontsize">
+          <label><input type="radio" name="vd-fontsize" value="small"><span>Small</span></label>
+          <label><input type="radio" name="vd-fontsize" value="medium" checked><span>Medium</span></label>
+          <label><input type="radio" name="vd-fontsize" value="large"><span>Large</span></label>
+        </div>
+      </fieldset>
+      <label class="vd-switch vd-set-row"><input type="checkbox" id="vd-source-setting"><span>Show source toggles</span></label>
+      <p class="vd-about" id="vd-about">About: vdmd v<!--VDMD_VERSION--></p>
     </div>
   </details>
 </header>

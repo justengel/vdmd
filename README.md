@@ -140,7 +140,7 @@ The viewer picks its document in this order:
 2. `?src=path/to/file.vdmd`. This uses `fetch`, so it only works over http(s). A theme the document names is fetched from the same folder, same origin only.
 3. Drag-and-drop, or the **Open** button.
 
-The toolbar has **Open**, a **Theme** menu, **Add theme**, a **Lock my theme** switch and a **warnings** count that opens the lint panel. An unclosed block runs to its parent's closer or the end of the file, and a banner at the top of the page links to it.
+The toolbar has the file name, **Open**, a **warnings** count that opens the lint panel, and **Settings**. Everything else is in **Settings**: Appearance (Auto, Light or Dark), the Theme menu (**Document theme** follows the document; any other choice applies at once, even when the document names a theme), **Add theme file**, Density (Compact, Comfortable, Spacious), Text size (Small, Medium, Large), **Show source toggles**, and an About line with the vdmd version. Every choice is remembered by the browser. An unclosed block runs to its parent's closer or the end of the file, and a banner at the top of the page links to it.
 
 `node scripts/build-viewer.js --theme ./ocean.theme.json` inlines a theme file into every page, so the theme travels with the HTML.
 
@@ -187,7 +187,7 @@ A document can name a theme. It can never supply CSS. A theme is a `NAME.theme.j
 - Tokens: page (`bg`, `surface`, `text`, `muted`, `accent`, `font`, `mono-font`, `radius`, `density`, `dark`), semantic (`info`, `tip`, `success`, `warning`, `danger`, `neutral`, each with `-bg`), palette (`red` … `gray`, each with `-bg`) and badge (`badge-shape`, `badge-style`, `badge-size`, `badge-weight`, `badge-case`).
 - `classes` defines new class words such as `.brand`, usable in spans and style values. Each sets only `color`, `background`, `border`, `radius`, `icon` and `weight`. There is no raw CSS.
 - Values are validated. Unknown tokens, bad values and contrast problems are reported as W217 and dropped or adjusted.
-- The cascade is built-in < your default < document < section < your lock, plus a 4.5:1 contrast floor.
+- The cascade is built-in < document < section, unless you pick a theme in Settings, which then applies to the whole page, then the Appearance mode (Auto follows the system, Light or Dark applies at once), plus a 4.5:1 contrast floor.
 - The built-in themes are `clean`, `slate`, `warm` and `dark`. A missing theme falls back to the default with W217.
 
 ## Mobile
@@ -225,6 +225,7 @@ GitHub doesn't know `:::`, so openers, closers and `+++` lines show as text, and
 
 ## Viewer extras
 
+- **Settings:** open **Settings** in the toolbar. **Appearance** switches Auto, Light and Dark with one click, and the choice is remembered. **Density** and **Text size** change spacing and text size for you, not for the document. The menu ends with `About: vdmd vX.Y.Z`, and generated pages carry `<meta name="generator" content="vdmd X.Y.Z">`.
 - **Source view:** the viewer's **Settings** menu has a **Show source toggles** switch (off by default, remembered by the browser). With it on, each block and section gets a **Source** button that shows its original `.vdmd` lines, and the toolbar gets **Show all source**. Adding `?source` or `#source` to the address turns the toggles on for that visit.
 
 ## Decisions

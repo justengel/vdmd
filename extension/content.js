@@ -31,6 +31,10 @@
   const meta = doc.createElement('meta');
   meta.setAttribute('charset', 'utf-8');
   head.appendChild(meta);
+  const gen = doc.createElement('meta');
+  gen.setAttribute('name', 'generator');
+  gen.setAttribute('content', 'vdmd ' + (globalThis.VDMD_VERSION || ''));
+  head.appendChild(gen);
   const title = doc.createElement('title');
   title.textContent = name;
   head.appendChild(title);

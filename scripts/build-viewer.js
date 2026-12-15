@@ -23,6 +23,7 @@ import { render } from '../src/index.js';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
 const dist = join(root, 'dist');
+const VERSION = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version;
 
 // Text placed inside <script> must not contain "</script" or "<!--" (which
 // would end or confuse the HTML script-data state). We insert a private-use
@@ -101,7 +102,8 @@ if (toDisk && existsSync(join(root, 'docs/samples/images'))) cpSync(join(root, '
       .replace('/*VDMD_CSS*/', () => css.code)
       .replace('<!--VDMD_SOURCE-->', () => [...globalThemes, ...docThemes].map(([r, j]) => themeTag(r, j) + '\n').join('') + sourceTag)
       .replace('<!--VDMD_MERMAID-->', () => mermaidTag)
-      .replace('/*VDMD_JS*/', () => jsText);
+      .replace('/*VDMD_JS*/', () => jsText)
+      .replaceAll('<!--VDMD_VERSION-->', () => VERSION);
 
   const outputs = [];
   const write = (name, html) => {

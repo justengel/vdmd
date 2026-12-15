@@ -623,7 +623,7 @@ theme: ./themes/brand
 Either way:
 
 - A section names its own theme with `::: section theme=ocean`.
-- The cascade is unchanged: built-in < user default < document < section < user lock, plus the contrast floor.
+- The cascade is: built-in < document < section, unless the reader picks a theme in the viewer Settings, which then applies to the whole page. The viewer's Appearance mode (Auto, Light, Dark) is applied on top and is remembered by the browser. The contrast floor still applies.
 - The prototype's line-1 `uses: theme=ocean` is no longer read (we are pre-release). `vdmd fmt` rewrites it to the chosen header, with W105.
 - The CSP stays `default-src 'none'`.
 

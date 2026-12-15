@@ -11,7 +11,10 @@ import { render, makeSanitizer } from '../src/render.js';
 import { resolveThemeRef, validateTheme, compileThemeCss, themeIdOf, builtinThemeName } from '../src/themes.js';
 
 const LS_THEME = 'vdmd:theme';
-const LS_LOCK = 'vdmd:lock';
+const LS_LIGHT_THEME = 'vdmd:light-theme'; // last light theme, restored when leaving dark
+const LS_MODE = 'vdmd:mode'; // auto | light | dark
+const LS_DENSITY = 'vdmd:density'; // compact | comfortable | spacious
+const LS_FONT = 'vdmd:font-size'; // small | medium | large
 const LS_FILE_THEMES = 'vdmd:themes';
 const LS_SOURCE = 'vdmd:source-toggles';
 const BARE_THEME_RE = /^[a-z0-9][\w-]*$/;
@@ -221,33 +224,65 @@ export function unescapeEmbedded(s) {
 }
 
 // ---------------------------------------------------------------------------
-// theme cascade: built-in clean < user default < document < section < lock,
-// then the contrast floor.
+// theme cascade: a theme the reader picked in Settings wins and is remembered;
+// otherwise the document's theme, otherwise built-in clean. Then the
+// appearance mode (Auto / Light / Dark) is applied on top, and the contrast floor.
 
 function userTheme() {
   return resolveTheme(lsGet(LS_THEME));
 }
-function isLocked() {
-  return lsGet(LS_LOCK) === '1';
+
+export function cascade({ user, doc }) {
+  if (user) return { theme: user, source: 'your choice' };
+  if (doc) return { theme: doc, source: 'document' };
+  return { theme: 'clean', source: 'built-in' };
 }
 
-export function cascade({ user, doc, locked }) {
-  if (locked) return { theme: user || 'clean', source: 'locked' };
-  if (doc) return { theme: doc, source: 'document' };
-  if (user) return { theme: user, source: 'your default' };
-  return { theme: 'clean', source: 'built-in' };
+const MODES = ['auto', 'light', 'dark'];
+function currentMode() {
+  const m = lsGet(LS_MODE);
+  return MODES.includes(m) ? m : 'auto';
+}
+function systemDark() {
+  try { return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches); } catch { return false; }
+}
+function isDarkTheme(id) {
+  if (id === 'dark') return true;
+  const t = state.fileThemes.get(id);
+  if (!t || typeof t !== 'object') return false;
+  if (t.dark === true || t.dark === 'true') return true;
+  const bg = parseColor(t.bg);
+  return !!bg && lum(bg) < 0.5;
+}
+
+// Returns the theme to show for a base theme under a mode.
+export function applyMode(base, mode, prefersDark) {
+  if (mode === 'dark') return isDarkTheme(base) ? base : 'dark';
+  if (mode === 'light') {
+    if (!isDarkTheme(base)) return base;
+    const last = resolveTheme(lsGet(LS_LIGHT_THEME));
+    return last && !isDarkTheme(last) ? last : 'clean';
+  }
+  if (prefersDark) return isDarkTheme(base) ? base : 'dark';
+  return base;
 }
 
 function applyTheme() {
   const html = document.documentElement;
-  const locked = isLocked();
-  const { theme, source } = cascade({ user: userTheme(), doc: state.docTheme, locked });
+  const chosen = userTheme();
+  const { theme: base, source } = cascade({ user: chosen, doc: state.docTheme });
+  const mode = currentMode();
+  const theme = applyMode(base, mode, systemDark());
   html.setAttribute('data-vd-theme', theme);
+  html.setAttribute('data-vd-mode', mode);
   const note = $('#vd-theme-note');
-  if (note) note.textContent = `${theme} · ${source}`;
+  if (note) note.textContent = theme === base ? `${theme} · ${source}` : `${theme} · ${mode === 'auto' ? 'auto (system)' : mode + ' mode'}`;
+  // A reader choice or an explicit Light/Dark mode also applies inside sections
+  // that name their own theme, so the whole page follows the reader.
+  const overrideSections = !!chosen || mode === 'light' || mode === 'dark' || theme !== base;
   for (const sec of $$('#vd-doc .vd-section')) {
     const t = themeIdFor(sec.getAttribute('data-theme'));
-    if (t && !locked) sec.setAttribute('data-vd-theme', t);
+    if (t && !overrideSections) sec.setAttribute('data-vd-theme', t);
     else sec.removeAttribute('data-vd-theme');
   }
   enforceContrast(html);
@@ -1336,24 +1371,50 @@ async function readFile(file) {
 // ---------------------------------------------------------------------------
 // boot
 
+function setRadio(name, value) {
+  for (const r of $$(`input[name="${name}"]`)) r.checked = r.value === value;
+}
+function onRadio(name, fn) {
+  for (const r of $$(`input[name="${name}"]`)) r.addEventListener('change', () => { if (r.checked) fn(r.value); });
+}
+
+const DENSITIES = ['compact', 'comfortable', 'spacious'];
+const FONT_SIZES = ['small', 'medium', 'large'];
+function applyDensity() {
+  const d = lsGet(LS_DENSITY);
+  const v = DENSITIES.includes(d) ? d : 'comfortable';
+  document.documentElement.setAttribute('data-vd-density', v);
+  setRadio('vd-density', v);
+}
+function applyFontSize() {
+  const f = lsGet(LS_FONT);
+  const v = FONT_SIZES.includes(f) ? f : 'medium';
+  document.documentElement.setAttribute('data-vd-font', v);
+  setRadio('vd-fontsize', v);
+}
+
 function initToolbar() {
   const sel = $('#vd-theme');
-  const lock = $('#vd-lock');
-  sel.value = userTheme() || 'clean';
-  lock.checked = isLocked();
+  sel.value = userTheme() || '';
   sel.addEventListener('change', () => {
-    lsSet(LS_THEME, sel.value);
-    applyTheme();
-    if (!isLocked() && state.docTheme && state.docTheme !== sel.value) {
-      showMessage(document.createTextNode(`This document asks for the “${state.docTheme}” theme. Turn on “Lock my theme” to always use ${sel.value}.`));
-    }
-  });
-  lock.addEventListener('change', () => {
-    if (lock.checked && !userTheme()) lsSet(LS_THEME, sel.value);
-    lsSet(LS_LOCK, lock.checked ? '1' : null);
+    lsSet(LS_THEME, sel.value || null);
+    if (sel.value && !isDarkTheme(sel.value)) lsSet(LS_LIGHT_THEME, sel.value);
     showMessage(null);
     applyTheme();
   });
+  setRadio('vd-mode', currentMode());
+  onRadio('vd-mode', (v) => {
+    lsSet(LS_MODE, v === 'auto' ? null : v);
+    applyTheme();
+  });
+  onRadio('vd-density', (v) => { lsSet(LS_DENSITY, v === 'comfortable' ? null : v); applyDensity(); });
+  onRadio('vd-fontsize', (v) => { lsSet(LS_FONT, v === 'medium' ? null : v); applyFontSize(); });
+  applyDensity();
+  applyFontSize();
+  try {
+    const mq = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+    if (mq && mq.addEventListener) mq.addEventListener('change', () => { if (currentMode() === 'auto') applyTheme(); });
+  } catch { /* no matchMedia */ }
   const input = $('#vd-file');
   $('#vd-open').addEventListener('click', () => input.click());
   input.addEventListener('change', () => readFiles(input.files));
