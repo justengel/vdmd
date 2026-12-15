@@ -1,8 +1,10 @@
 # vdoc markdown
 
-**vdoc markdown** (vdoc md for short) is GitHub-Flavored Markdown plus a small set of blocks: cards, tabs, metrics, filter tables, timelines and more. Files end in `.vdmd`. A file reads cleanly as plain text and on GitHub. In the viewer it renders as standard browser UI with no document scripts. The folder, package and CLI are still called `vdmd`.
+**vdoc markdown** (vdoc md for short) is GitHub-Flavored Markdown plus a small set of blocks: cards, tabs, metrics, filter tables, timelines and more. Files end in `.vdmd`. A file reads cleanly as plain text and on GitHub. In the viewer it renders as standard browser UI with no document scripts. The folder, package and CLI are called `vdmd`.
 
-Try it online: [cheat sheet on GitHub Pages](https://justengel.github.io/vdmd/cheat-sheet.html) (index: [justengel.github.io/vdmd](https://justengel.github.io/vdmd/)).
+![The showcase sample in the viewer, on a desktop window and on a phone](docs/images/showcase.png)
+
+Try it online, once the repository is public and GitHub Pages is on: [cheat sheet](https://justengel.github.io/vdmd/cheat-sheet.html) (index: [justengel.github.io/vdmd](https://justengel.github.io/vdmd/)). Until then, the samples are in [`docs/samples/`](docs/samples/).
 
 The full grammar is in [SPEC.md](SPEC.md) (V1.3).
 
@@ -61,9 +63,9 @@ Removed in V1.3 (pre-release, no migration): automatic status colors and `Key: V
 
 Viewing never needs Node, npm or a server. Pick one of these:
 
-### 1. Windows: double-click a .vdmd (no install)
+### 1. Windows: the download bundle (no Node)
 
-Download `vdmd-windows.zip` from the Releases page and unzip it anywhere, for example `C:\Users\<you>\vdmd-windows`. The folder is ready to use as is: it contains the launcher (`vdmd.cmd`, `vdmd.ps1`), the viewer (`vdmd-viewer.html`) and the icon. It uses only Windows PowerShell 5.1, which is part of Windows.
+Download `vdmd-windows.zip` from the [Releases](https://github.com/justengel/vdmd/releases) page and unzip it anywhere, for example `C:\Users\<you>\vdmd-windows`. The folder is ready to use as is: it contains the launcher (`vdmd.cmd`, `vdmd.ps1`), the viewer (`vdmd-viewer.html`) and the icon. It uses only Windows PowerShell 5.1, which is part of Windows.
 
 - **One file from a terminal or an agent:** `vdmd.cmd path\to\file.vdmd` (or `powershell -ExecutionPolicy Bypass -File vdmd.ps1 path\to\file.vdmd`). It writes a self-contained page to `%TEMP%\vdmd-open\` and opens it in your default browser (Brave, if that is your default). Add `--browser chrome|edge|firefox|<exe>` to choose another browser, `--no-open` to only write the page and print its path, or `--out file.html` to save the page somewhere else.
 - **Double-click:** run `install.cmd` once. It associates `.vdmd` with this folder for your user account only (`HKCU\Software\Classes`, no admin). After that, double-clicking a `.vdmd` file opens it rendered. Opening goes through `wscript.exe` and a small `vdmd-open.vbs` shim that starts PowerShell hidden, so no console window flashes. `uninstall.cmd` undoes it and restores any earlier association.
@@ -73,13 +75,22 @@ Download `vdmd-windows.zip` from the Releases page and unzip it anywhere, for ex
 
 The launcher embeds the document in the viewer (safely: text such as `</script>` inside a document cannot break out of the page), adds the theme files the document names from its folder, and copies local images next to the page.
 
-**macOS and Linux:** `vdmd-unix.tar.gz` has `vdmd.sh`, which does the same with only `sh` and `awk`: `./vdmd.sh path/to/file.vdmd`.
+**macOS and Linux:** download `vdmd-unix.tar.gz` from [Releases](https://github.com/justengel/vdmd/releases). It holds `vdmd.sh`, the viewer and a short `README.txt`, and needs only `sh` and `awk`, which macOS and Linux already have.
+
+```sh
+tar -xzf vdmd-unix.tar.gz        # creates vdmd-unix/
+cd vdmd-unix
+chmod +x vdmd.sh                # only if the archive lost the executable bit
+./vdmd.sh path/to/file.vdmd     # writes a page to the temp folder and opens your default browser
+```
+
+`vdmd.sh` takes the same `--browser`, `--no-open` and `--out file.html` options as the Windows launcher. macOS opens the page with `open`, Linux with `xdg-open`. There is no double-click installer for macOS or Linux yet; the browser extension below also works there.
 
 ### 2. Browser extension (Chrome, Brave, Edge)
 
 With the extension, opening a `.vdmd` file from disk (`file:///...vdmd`), from `raw.githubusercontent.com` or from a gist raw URL shows it rendered instead of as plain text. A **Raw text** button in the corner switches back to the plain text.
 
-1. Download `vdmd-extension.zip` from Releases and unzip it, or use the `extension/` sources after building them with `npm run bundle`.
+1. Download `vdmd-extension.zip` from [Releases](https://github.com/justengel/vdmd/releases) and unzip it, or use the `extension/` sources after building them with `npm run bundle`.
 2. Open `brave://extensions` (or `chrome://extensions`, `edge://extensions`) and turn on **Developer mode**.
 3. Click **Load unpacked** and pick the unzipped folder.
 4. For files on your disk, open the extension's **Details** and turn on **Allow access to file URLs**.
@@ -197,7 +208,7 @@ GitHub doesn't know `:::`, so openers, closers and `+++` lines show as text, and
 - **File size:** each `dist/*.html` is about 5.9 MB, almost all of it inlined Mermaid.
 - **Container queries** need a 2023+ browser.
 - **Tests:** jsdom has no layout engine. DOM structure and behaviour are tested; visual layout and Mermaid drawing are not.
-- **Not built:** the VS Code preview and the browser extension.
+- **Not built:** a VS Code preview. Viewing works with the Windows bundle, `vdmd.sh` on macOS and Linux, and the browser extension (see [Viewing .vdmd files](#viewing-vdmd-files)).
 
 ## Viewer extras
 
@@ -206,6 +217,10 @@ GitHub doesn't know `:::`, so openers, closers and `+++` lines show as text, and
 ## Decisions
 
 [`decisions/`](decisions/) records the design rationale for the format, using [pinned-decision-tests](https://github.com/justengel/pinned-decision-tests) (`pdt`): each record gives the rule, why it was chosen and the rejected alternatives. Most records are unconfirmed proposals (`decided_by = "agent"`), not decisions confirmed by the author.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Changes to the format are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 

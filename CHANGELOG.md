@@ -1,0 +1,85 @@
+# Changelog
+
+How the vdoc markdown format changed while V1.3 was designed. These tables were section 0 of [SPEC.md](SPEC.md); SPEC.md now describes only the current rules.
+
+"Revision" numbers are the design rounds of the V1.3 draft. The "prototype" and "rev 1" are the first working version, before V1.3.
+
+## Revision 2 → revision 3
+
+| Feature | Revision 2 | Revision 3 | Why |
+|---|---|---|---|
+| Badge line in a card | `Status: [Done]{.badge .green}` | `[Done]{.badge .green}` | The author: the badge is the line. A `Status:` label repeats what the badge already says. |
+| Badge look | "a pill" (undefined) | `.badge` is a rounded pill. Theme tokens set its shape, its look (outline, soft or solid) and its size. | The author: "Themes should be able to change the badge styling" |
+| Color words | `.red .green .amber .blue .purple .gray`, mapped to the semantic tokens | Six words, each its own **palette token** in the theme: `.red .green .yellow .blue .purple .gray`. `amber` is still accepted as an alias of `yellow` (open decision O3). | Lets themes recolor `.green` without touching the success color |
+| Metric delta | `change=+8% trend=up` | `[+8%]{.up .green}`: a bracketed span | The author: `change=` and `trend=` are weird. Spans are already the one inline mechanism. |
+| Metric good/bad | `good=up` on the opener or the item | **Removed.** Each delta carries its own color word. | Direction and color are both explicit, so nothing is derived (T5) |
+| Comparison text | inside `change="+8% vs Q3"` | Plain text after the delta: `[+8%]{.up .green} vs Q3` | Reads as English |
+| Multi-line metric | (none) | `+++ Label` tiles with value, delta and footnote lines | The author: "what if someone wants multiline?" |
+| Blank lines | Blank lines around everything | Set per component (§3.1). Callouts are compact: no blank lines between the opener, heading, body and closer. | The author's preferred style |
+| `+++` spacing | "needs a blank line before and after" | Recognized on any line. `fmt` puts one blank line before each child after the first. | Nothing should depend on invisible whitespace (T4) |
+| Table value colors | `highlight=Done:green,…` on the opener | **Removed.** Cells stay plain; named styles in front matter, applied with `style=` (§10.2; decided in revision 4). | The author: "highlight… is doing too much" |
+| `exclude=` | Old behaviour for one version, with W207 | **Gone**, no migration. It is an unknown option (W202). | The author: pre-release, no deprecation paths |
+| V1 forms (`--- Label`, `uses:`, opener titles) | Still read, with lints | **Not read.** `fmt` rewrites them (trivial fixes only). | Same |
+| Unclosed block | W101 in the warnings panel | W101 **plus a warning banner at the top of the page** | The author's decision |
+| Theme header | Front matter `theme:` | Open: front matter or a `::: theme` block (O9) | The author is leaning toward `::: theme` |
+| Custom themes | `theme.json` added in the viewer | One `NAME.theme.json` next to the document, found by name (§9.2) | The author: easy to make and include, no hassle |
+| Lints | W207, W210, W212 → `change=` | W207, W210 and W212 are dropped. New: W213, W214, W215. | Follows the metrics and table changes |
+| Name | vdmd | **vdoc markdown** (vdoc md); files stay `.vdmd` | The author |
+
+## Revision 3 → revision 4
+
+| Feature | Revision 3 | Revision 4 | Why |
+|---|---|---|---|
+| Where value styles live | Seven options; `;;;` style line recommended (O7) | **Decided:** named styles in standard YAML front matter, under `styles:` | The author: "Yeah lets do the YAML styles" |
+| Applying styles | `;;; badge=Done:green,… ;;;` | `style=status` on any block opener; `style=status,risk` for several (later wins); `style=status:Status` limits a table style to one column | One option, works on every block |
+| Inline | (none) | `[Blocked]{.status}` looks the value up in the named style; `[Done]{.badge .green}` still works for one-offs | Same mechanism as spans |
+| Style values | `Done:green` keys | `Done: badge green`: the same class words as spans | One vocabulary |
+| Block-local styles | `;;;` inside a block | **Decided:** a fenced code block with info string `style` inside a block; a flat value map that applies to that block automatically and wins conflicts (§10.3) | Mermaid pattern; `::: style` rejected because YAML inside `:::` collapses into one paragraph on GitHub |
+| Lints | W214 for `;;;` lines | W214 now covers style definitions and `style=` references; W216 for a `{.name}` that names no style | Follows the change |
+
+## Revision 4 → revision 5
+
+| Feature | Revision 4 | Revision 5 | Why |
+|---|---|---|---|
+| Style values | `badge`, colors, `bold`, `mark`, `up`/`down`/`flat` | Only built-in class words: `badge`, the color words, `bold`, `up`/`down`/`flat`. No `icon:` or other visual properties. | Decided: all visuals come from themes |
+| Matching | Whole text, case-insensitive; prose matching in sections | Only table cells of a block that opts in with `style=`; whole cell text; exact and case-sensitive, surrounding whitespace trimmed. Prose matching (`::: section style=risk`) removed. | Decided |
+| Column filter | `style=status:Status` | Unchanged, optional; the header match is exact too | Decided |
+| Chaining | `style=a,b`, later wins | Unchanged. Styles cannot reference other styles; one value can list several words (`Done: badge green`). | Decided |
+| Theme class words and inclusion | Token themes; header open (O9) | Recommended then; decided in revision 6: themes may define new class words with a fixed property set; `theme: brand` or `theme: ./themes/brand` in front matter (§9.3) | The author wants themes easy to include and not locked in |
+
+## Revision 5 → revision 6
+
+| Feature | Revision 5 | Revision 6 | Why |
+|---|---|---|---|
+| Badge and color syntax | Recommended: bracketed spans | **Decided:** `[Done]{.badge .green}`, `[text]{.red}` | The author |
+| Highlight | `==text==` (recommended) | **Decided:** `[really important]{.highlight}`, a marker background colored by the theme. `==text==` is rejected. | `==` is not GFM and GitHub shows it literally |
+| Color words | Six core words | **Decided:** any standard CSS named color (`.tomato`, `.teal`). The core set red, green, yellow, blue, purple, gray maps to theme tokens. Other CSS names are literal CSS colors. No hex in documents. | The author: standard CSS |
+| Delta words | Recommended `.up .down .flat` | **Decided** | The author |
+| Arrow from sign | Recommended no | **Decided:** no | The author |
+| Undefined style name | Recommended: ignore with lint | **Decided:** ignored, with a lint warning | The author |
+| Theme class words and inclusion | Recommended, open | **Decided:** §9.3 as proposed. `::: theme` is rejected. | The author |
+| Definition lists | Leaning `::: props` | **Decided:** `::: props` only | The author |
+| Metric tile rows | Recommended: each line its own row | **Decided** | The author |
+| Content before first child | Recommended: intro | **Decided:** intro above the children | The author |
+
+## Prototype → V1.3 (cumulative)
+
+| Feature | Old (prototype / rev 1) | New (V1.3 rev 3) | Why |
+|---|---|---|---|
+| Status color | `Done`, `Blocked`… auto-colored anywhere | `[Done]{.badge .green}`, or a named style applied with `style=` (§10.2) | T5: auto status words are our invention |
+| Properties | Any paragraph of `Key: Value` lines becomes chips | `::: props` block with `- Key: value` items | T4/T5: plain prose was silently turned into chips |
+| Badge | (none) | `[Done]{.badge .green}` on its own line or inline | Pandoc/Djot/Quarto bracketed span |
+| Colored text | (none) | `[over budget]{.red}` | Same span syntax |
+| Highlight | (none) | `[really important]{.highlight}` (revision 6; `==text==` rejected) | Same span syntax as badges and colors |
+| Metric value | `1250000` shown as `1.25M` | Shown exactly as written: write `$1.25M` | T5: number guessing (years, ZIPs) |
+| Metric delta | `- Revenue: 1250000 (+8%)` | `- Revenue: $1.25M [+8%]{.up .green} vs Q3` | T4: parsing parentheses was our convention |
+| Good/bad color | `good=up` on the opener, applied to the parsed sign | Gone. The color word on the delta span says it directly. | T5: no derived color |
+| Dates | `2026-12-20` shown as `Dec 20, 2026` | Shown exactly as written | T5: locale guess |
+| Progress | `60%`, `3/5`, or a bare `60` | `60%` or `3/5` only | A bare number was a guess |
+| Bare option values | `::: cards carousel` → `mobile=carousel` | `::: cards mobile=carousel`. The bare word is ignored with W208, and `fmt` rewrites it. | Guess at which option a word belongs to |
+| Callout tone | `::: callout tone=warning` canonical | `::: callout warning` canonical; `tone=warning` accepted; no tone gives a plain note | Decided; matches Docusaurus and VitePress |
+| Unclosed block | Closes at the next `#`/`##` heading | Closes at its parent's closer or at the end of the file (CommonMark behaviour), with W101 and a warning banner at the top of the page. `fmt` offers the closer. | Renderer guessed where blocks end |
+| Document theme | `uses: theme=ocean` on line 1 | Front matter `theme: ocean` or `theme: ./themes/ocean` (decided, §9.3). `uses:` is not read; `fmt` rewrites it. | `uses:` was the "Key: Value line does something" pattern |
+| Table options | `exclude=` | `hide=`, with a reveal toggle; `exclude=` does not exist | Rows and columns are never silently lost |
+| Child titles | `### Build` or `+++ Build` | Unchanged | Quarto and R Markdown tabsets use headings |
+| Child marker | `--- Build` (V1) | `+++ Build` (decided). `--- Build` renders as text; `fmt` rewrites it. | `---` is a horizontal rule |
