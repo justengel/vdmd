@@ -32,7 +32,10 @@ export async function buildExtension() {
 
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
-  for (const f of readdirSync(join(root, 'extension'))) cpSync(join(root, 'extension', f), join(out, f), { recursive: true });
+  for (const f of readdirSync(join(root, 'extension'))) {
+    if (f === 'store') continue; // store listing assets, not part of the extension
+    cpSync(join(root, 'extension', f), join(out, f), { recursive: true });
+  }
   writeFileSync(join(out, 'viewer.css'), css);
   writeFileSync(join(out, 'viewer.js'), viewerJs);
   writeFileSync(join(out, 'mermaid.js'), mermaid);

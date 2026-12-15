@@ -153,7 +153,11 @@ export async function buildBundles({ quiet = false } = {}) {
     writeFileSync(join(dist, 'vdmd-extension.zip'), zipFiles(folderEntries(join(dist, 'vdmd-extension'), '')));
   }
 
-  for (const p of [win, winZip, unix, existsSync(tar) ? tar : null, join(dist, 'vdmd-extension.zip')]) {
+  // One-line installers, attached to the release as install.ps1 and install.sh.
+  copyFileSync(join(root, 'installers', 'install.ps1'), join(dist, 'install.ps1'));
+  copyFileSync(join(root, 'installers', 'install.sh'), join(dist, 'install.sh'));
+
+  for (const p of [win, winZip, unix, existsSync(tar) ? tar : null, join(dist, 'vdmd-extension.zip'), join(dist, 'install.ps1'), join(dist, 'install.sh')]) {
     if (p && existsSync(p)) log(p.slice(root.length + 1) + '  ' + (statSync(p).isDirectory() ? '(folder)' : Math.round(statSync(p).size / 1024) + ' KB'));
   }
 }

@@ -29,4 +29,6 @@ jobs:
             dist/vdmd-unix.tar.gz
             dist/vdmd-extension.zip
             dist/vdmd-viewer.html
+            dist/install.ps1
+            dist/install.sh
           generate_release_notes: true

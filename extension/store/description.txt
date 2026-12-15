@@ -1,0 +1,15 @@
+Short description (Chrome Web Store, max 132 characters):
+Opens .vdmd (vdoc markdown) files rendered as cards, tabs, metrics and more, from disk, raw GitHub or gists.
+
+Name: vdoc markdown viewer
+
+Detailed description:
+vdoc markdown (.vdmd) is Markdown plus a few blocks for standard browser UI: cards, tabs, callouts, metrics, filter tables, timelines and more.
+
+With this extension, a .vdmd file opened from your disk (file:///), from raw.githubusercontent.com, or from a gist raw URL is shown rendered instead of as plain text. A "Raw text" button switches back to the plain text.
+
+To open local files, turn on "Allow access to file URLs" on the extension's Details page.
+
+The toolbar button opens the extension's own viewer page, where you can drop a .vdmd file or pick one with Open.
+
+Documents never run code. The extension bundles all of its code and loads nothing from the network.

@@ -24,3 +24,7 @@ npm run bundle    # release downloads in dist/ (Windows zip, Unix tar.gz, extens
 ## Reporting a problem
 
 Open an issue with the `.vdmd` text, what you expected, and what you saw. Mention how you opened it (Windows bundle, `vdmd.sh`, browser extension, or the Node CLI).
+
+## Release files
+
+`npm run bundle` also copies the one-line installers (`installers/install.ps1`, `installers/install.sh`) to `dist/`. The Release workflow attaches them to the GitHub Release. Store listing assets for the browser extension are in `extension/store/` and are not included in the extension zip. Nothing is published to npm or a browser store from this repository.

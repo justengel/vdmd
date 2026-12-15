@@ -1,5 +1,11 @@
 # vdoc markdown
 
+## Get started
+
+1. **Install with one line** (per user, no admin, no Node). Windows PowerShell: `irm https://github.com/justengel/vdmd/releases/latest/download/install.ps1 | iex`. macOS or Linux: `curl -fsSL https://github.com/justengel/vdmd/releases/latest/download/install.sh | sh`.
+2. **Open files:** double-click any `.vdmd` file (Windows, after step 1), or run `vdmd file.vdmd` in a new terminal.
+3. **Or use the browser extension** for Chrome, Brave or Edge, which also renders `.vdmd` files opened from GitHub or a gist. See [Viewing .vdmd files](#viewing-vdmd-files).
+
 **vdoc markdown** (vdoc md for short) is GitHub-Flavored Markdown plus a small set of blocks: cards, tabs, metrics, filter tables, timelines and more. Files end in `.vdmd`. A file reads cleanly as plain text and on GitHub. In the viewer it renders as standard browser UI with no document scripts. The folder, package and CLI are called `vdmd`.
 
 ![The showcase sample in the viewer, on a desktop window and on a phone](docs/images/showcase.png)
@@ -63,6 +69,8 @@ Removed in V1.3 (pre-release, no migration): automatic status colors and `Key: V
 
 Viewing never needs Node, npm or a server. Pick one of these:
 
+The one-line installers in [Get started](#get-started) do the Windows or macOS/Linux setup below for you: they download the latest release, put it in a per-user folder (`%LOCALAPPDATA%\vdmd` on Windows, `~/.local/share/vdmd` on macOS and Linux) and set up double-click and the `vdmd` command. They work once the first release is published.
+
 ### 1. Windows: the download bundle (no Node)
 
 Download `vdmd-windows.zip` from the [Releases](https://github.com/justengel/vdmd/releases) page and unzip it anywhere, for example `C:\Users\<you>\vdmd-windows`. The folder is ready to use as is: it contains the launcher (`vdmd.cmd`, `vdmd.ps1`), the viewer (`vdmd-viewer.html`) and the icon. It uses only Windows PowerShell 5.1, which is part of Windows.
@@ -106,6 +114,11 @@ When the repository is public and GitHub Pages is on, `https://justengel.github.
 You can also send someone the single file `vdmd-viewer.html` itself (it is in the Windows zip). They double-click it and drop a `.vdmd` file onto the page.
 
 ## For contributors / development
+
+### Node users: `npx vdmd`
+
+If you already use Node.js, `npx vdmd open file.vdmd`, `npx vdmd lint file.vdmd` and `npx vdmd fmt file.vdmd` will work once `vdmd` is published to npm. It is not published yet; publishing is a later step. Everyone else can ignore this: the installers above do not use Node.
+
 
 Everything here is optional. Viewing files does not need it (see [Viewing .vdmd files](#viewing-vdmd-files)).
 

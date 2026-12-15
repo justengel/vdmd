@@ -12,7 +12,7 @@
   "bugs": {
     "url": "https://github.com/justengel/vdmd/issues"
   },
-  "private": true,
+  "private": false,
   "type": "module",
   "bin": {
     "vdmd": "bin/vdmd.js"
@@ -26,13 +26,22 @@
   },
   "dependencies": {
     "dompurify": "^3.5.1",
+    "esbuild": "^0.28.2",
     "jsdom": "^31.3.0",
     "markdown-it": "^15.0.3",
-    "markdown-it-footnote": "^4.0.0"
+    "markdown-it-footnote": "^4.0.0",
+    "mermaid": "^12.4.1"
   },
   "devDependencies": {
-    "esbuild": "^0.28.2",
-    "mermaid": "^12.4.1",
     "vitest": "^5.1.2"
-  }
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "scripts/build-viewer.js",
+    "viewer/",
+    "assets/",
+    "README.md",
+    "LICENSE"
+  ]
 }
