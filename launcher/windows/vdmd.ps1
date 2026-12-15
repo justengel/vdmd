@@ -154,7 +154,8 @@ foreach ($r in $imgRefs) {
   $rel = $r
   try { $rel = [Uri]::UnescapeDataString($r) } catch {}
   $rel = $rel -replace '/', '\'
-  if ($rel.Contains('..')) { continue }
+  # checked again after unescaping: %5C%5Cserver or C%3A would otherwise name a network share or another drive
+  if ($rel.Contains('..') -or $rel.Contains(':') -or $rel.StartsWith('\') -or [IO.Path]::IsPathRooted($rel)) { continue }
   $from = Join-Path $DocDir $rel
   if (Test-Path -LiteralPath $from -PathType Leaf) {
     $to = Join-Path $OutDir $rel

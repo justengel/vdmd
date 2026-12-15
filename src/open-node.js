@@ -1,7 +1,7 @@
 // vdmd open: render a .vdmd file into a self-contained viewer page in the
 // OS temp folder and open it in a browser. No server, no new dependencies.
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync, existsSync, watch, statSync } from 'node:fs';
-import { join, dirname, resolve, basename, extname } from 'node:path';
+import { join, dirname, resolve, basename, extname, sep } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
@@ -21,8 +21,15 @@ const BROWSERS = {
   linux: { brave: ['brave-browser', 'brave'], chrome: ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser'], edge: ['microsoft-edge', 'microsoft-edge-stable'], firefox: ['firefox'] },
 };
 
+// cmd.exe treats & | < > ^ ( ) ! as syntax even inside a URL, so they are
+// percent-encoded (the file URL still names the same file). pathToFileURL
+// already encodes %, spaces and quotes.
+export function cmdSafeUrl(url) {
+  return url.replace(/[&|<>^()!]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase());
+}
+
 export function browserCommand(file, browser, platform = process.platform, env = process.env) {
-  const url = pathToFileURL(file).href;
+  const url = platform === 'win32' ? cmdSafeUrl(pathToFileURL(file).href) : pathToFileURL(file).href;
   if (!browser) {
     if (platform === 'win32') return { cmd: 'cmd', args: ['/c', 'start', '', url] };
     if (platform === 'darwin') return { cmd: 'open', args: [file] };
@@ -75,7 +82,7 @@ function copyLocalImages(docPath, outDir) {
     if (/^[a-z][a-z0-9+.-]*:/i.test(ref) || ref.startsWith('//') || ref.startsWith('/') || ref.startsWith('\\')) continue;
     try { ref = decodeURIComponent(ref); } catch { /* keep as written */ }
     const from = resolve(dir, ref);
-    if (!from.startsWith(dir) || !existsSync(from) || !statSync(from).isFile()) continue;
+    if (!from.startsWith(dir + sep) || !existsSync(from) || !statSync(from).isFile()) continue;
     const to = resolve(outDir, ref);
     mkdirSync(dirname(to), { recursive: true });
     copyFileSync(from, to);
@@ -88,7 +95,8 @@ export async function renderToTemp(docPath, { watch: watching = false } = {}) {
   const outDir = outputDirFor(docPath);
   mkdirSync(outDir, { recursive: true });
   const html = await buildDocumentPage(docPath, { head: watching ? WATCH_HEAD : '' });
-  const out = join(outDir, basename(docPath).replace(/\.[^.]+$/, '') + '.html');
+  // same safe name as the Windows and Unix launchers: letters, digits, _ . -
+  const out = join(outDir, (basename(docPath).replace(/\.[^.]+$/, '').replace(/[^\w.-]+/g, '_') || 'document') + '.html');
   writeFileSync(out, html);
   copyLocalImages(docPath, outDir);
   return out;

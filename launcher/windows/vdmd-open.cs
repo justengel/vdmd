@@ -210,8 +210,11 @@ static class VdmdOpen
             string rel = r;
             try { rel = Uri.UnescapeDataString(r); } catch { }
             rel = rel.Replace('/', '\\');
-            if (rel.Contains("..")) continue;
+            // checked again after unescaping: %5C%5Cserver or C%3A would otherwise
+            // name a network share or another drive
+            if (rel.Contains("..") || rel.Contains(":") || rel.StartsWith("\\") || Path.IsPathRooted(rel)) continue;
             string from = Path.Combine(docDir, rel);
+            if (!Path.GetFullPath(from).StartsWith(docDir.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase)) continue;
             if (!File.Exists(from)) continue;
             string to = Path.Combine(outDir, rel);
             var fi = new FileInfo(from);
