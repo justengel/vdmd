@@ -135,7 +135,8 @@ $hash = (($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($DocPath.ToLowerInvari
 $stem = [IO.Path]::GetFileNameWithoutExtension($DocName) -replace '[^\w.-]+', '_'
 if (-not $stem) { $stem = 'document' }
 if ($Out) {
-  $OutPath = [IO.Path]::GetFullPath((Join-Path (Get-Location).ProviderPath $Out))
+  if ([IO.Path]::IsPathRooted($Out)) { $OutPath = [IO.Path]::GetFullPath($Out) }
+  else { $OutPath = [IO.Path]::GetFullPath((Join-Path (Get-Location).ProviderPath $Out)) }
   $OutDir = Split-Path -Parent $OutPath
 } else {
   $OutDir = Join-Path ([IO.Path]::GetTempPath()) ("vdmd-open\" + $stem + '-' + $hash)

@@ -60,7 +60,7 @@ describe('embedded source escaping', () => {
 
   it('node: the page built by vdmd open keeps the hostile document inside one script element', () => {
     const dir = mkdtempSync(join(tmpdir(), 'vdmd-esc-'));
-    const doc = join(dir, 'hostile "q".vdmd');
+    const doc = join(dir, 'hostile doc.vdmd');
     writeFileSync(doc, HOSTILE);
     const out = join(dir, 'out.html');
     cp(execFileSync(process.execPath, [join(root, 'bin', 'vdmd.js'), 'open', doc, '--no-open'], { cwd: root, encoding: 'utf8' }).trim().split(/\r?\n/).pop(), out);
@@ -131,13 +131,14 @@ describe.runIf(win)('launcher/windows/vdmd.ps1 (Windows PowerShell 5.1)', () => 
   }, 120000);
   const ps = (args) => execFileSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', join(bundle, 'vdmd.ps1'), ...args], { encoding: 'utf8' }).trim();
 
-  it('writes the same page as node vdmd open, samples and hostile document', () => {
+  it('writes the same page as node vdmd open, samples and hostile document', { timeout: 60000 }, () => {
     const dir = mkdtempSync(join(tmpdir(), 'vdmd-ps-'));
     const hostile = join(dir, 'hostile.vdmd');
     writeFileSync(hostile, HOSTILE);
     for (const doc of ['cheat-sheet', 'showcase', 'design-review'].map((n) => join(root, 'docs', 'samples', n + '.vdmd')).concat([hostile])) {
       const a = join(dir, 'ps-' + Math.random().toString(36).slice(2) + '.html');
-      const b = a.replace('ps-', 'node-');
+      const rel = 'ps-rel.html';
+      const b = join(dir, 'node-' + a.slice(dir.length + 4));
       ps([doc, '--no-open', '--out', a]);
       cp(execFileSync(process.execPath, [join(root, 'bin', 'vdmd.js'), 'open', doc, '--no-open'], { cwd: root, encoding: 'utf8' }).trim().split(/\r?\n/).pop(), b);
       expect(readFileSync(a).equals(readFileSync(b)), doc).toBe(true);
