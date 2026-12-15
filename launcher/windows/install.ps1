@@ -1,8 +1,9 @@
 <#
   install.ps1 - associate .vdmd files with this vdmd-windows folder, for this user only.
   Called by install.cmd. Writes only under HKCU\Software\Classes (no admin).
-  Double-clicking a .vdmd runs wscript.exe with vdmd-open.vbs (in this folder),
-  which starts vdmd.ps1 hidden, so no console window flashes.
+  Double-clicking a .vdmd runs vdmd-open.exe, compiled here from vdmd-open.cs with
+  the built-in C# compiler. Fallback: wscript.exe with vdmd-open.vbs, which starts
+  vdmd.ps1 hidden. Either way no console window flashes.
   -AddToPath also adds this folder to your user PATH, so "vdmd file.vdmd" works in a new terminal.
 #>
 param([switch]$AddToPath, [string]$ClassesRoot = 'Software\Classes')
@@ -51,8 +52,22 @@ $icon = Join-Path $Here 'vdmd.ico'
 $classes = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey($ClassesRoot)
 $k = $classes.CreateSubKey($ProgId); $k.SetValue('', 'vdoc markdown document'); $k.Close()
 if (Test-Path -LiteralPath $icon) { $k = $classes.CreateSubKey($ProgId + '\DefaultIcon'); $k.SetValue('', $icon + ',0'); $k.Close() }
+# Fast path: compile vdmd-open.exe from vdmd-open.cs with the C# compiler that
+# ships with the .NET Framework on Windows 10/11. A double-click then runs one
+# small exe (no wscript, no PowerShell). If csc.exe is missing, use the shim.
+$exe = Join-Path $Here 'vdmd-open.exe'
+$cs = Join-Path $Here 'vdmd-open.cs'
+$csc = $null
+foreach ($c in @("$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe", "$env:WINDIR\Microsoft.NET\Framework\v4.0.30319\csc.exe")) { if (Test-Path -LiteralPath $c) { $csc = $c; break } }
+$openCmd = 'wscript.exe //B //Nologo "' + $vbs + '" "%1"'
+if ($csc -and (Test-Path -LiteralPath $cs) -and (Test-Path -LiteralPath (Join-Path $Here 'vdmd-page.html'))) {
+  if (Test-Path -LiteralPath $exe) { Remove-Item -LiteralPath $exe -Force -ErrorAction SilentlyContinue }
+  $null = & $csc /nologo /target:winexe /optimize+ /r:System.Windows.Forms.dll "/out:$exe" $cs 2>&1
+  if (Test-Path -LiteralPath $exe) { $openCmd = '"' + $exe + '" "%1"'; Write-Host 'Built vdmd-open.exe (fast double-click launcher).' }
+  else { Write-Host 'Could not build vdmd-open.exe; double-click uses the PowerShell shim.' }
+}
 $k = $classes.CreateSubKey($ProgId + '\shell\open\command')
-$k.SetValue('', 'wscript.exe //B //Nologo "' + $vbs + '" "%1"')
+$k.SetValue('', $openCmd)
 $k.Close()
 $k = $classes.CreateSubKey('.vdmd'); $k.SetValue('', $ProgId); $k.Close()
 $k = $classes.CreateSubKey('.vdmd\OpenWithProgids'); $k.SetValue($ProgId, '', [Microsoft.Win32.RegistryValueKind]::String); $k.Close()

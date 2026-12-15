@@ -1,0 +1,36 @@
+[[decision]]
+id = "windows-fast-launcher"
+rule = "On Windows, double-clicking a .vdmd runs vdmd-open.exe, a small no-console launcher that install.cmd compiles from vdmd-open.cs with the C# compiler built into the .NET Framework (csc.exe on every Windows 10/11). Only the C# source ships; no binary is committed. It writes the small per-document page only when it changed, copies images only when they changed, holds a per-document lock, and does not open a second tab when the same unchanged file was opened in the last 4 seconds. If csc.exe is missing, install falls back to the wscript + PowerShell shim."
+why = "The author reported that a double-click took forever. Measured on Windows: wscript about 1.0 s, PowerShell startup about 0.2 s, and rewriting the 6 MB self-contained page about 3.3 s on most runs (Windows Defender rescans a large HTML file that is overwritten), before the browser even started."
+decided_by = "agent"
+explain = "Double-clicking a .vdmd file now starts one tiny program instead of a script host plus PowerShell, and it writes only a small page, so the browser opens almost at once. Clicking twice by accident does not open two tabs."
+impact = "high"
+examples = [
+  { before = "double-click: wscript (1.0 s) + PowerShell (0.2 s) + rewrite 6 MB page (0.5 to 3.4 s) + browser" },
+  { after = "double-click: vdmd-open.exe writes a page of a few KB, then the browser" },
+  { alt = "keep the wscript + PowerShell shim and only add -NonInteractive" },
+]
+test = "tests/fast-launcher.test.js::vdmd-open.cs skips unchanged writes and repeat opens, and is compiled at install time"
+
+[[decision.rejected]]
+value = "powershell-wscript-shim"
+patch = "windows-fast-launcher.powershell-wscript-shim.patch"
+why = "Keep the wscript + PowerShell path. It needs no compiler, but costs over a second before any work starts."
+
+[[decision]]
+id = "split-viewer-small-page"
+rule = "The fast launcher writes a small page (vdmd-page.html filled with the document and its theme files) that loads vdmd-viewer.js, vdmd-viewer.css and vdmd-mermaid.js from the install folder through file: URLs. The self-contained vdmd-viewer.html stays the format for vdmd --out, vdmd.ps1, vdmd.sh and node vdmd open, so a page you share still works on its own."
+why = "Rewriting the 6 MB page with the viewer and mermaid inlined made Defender rescan it on almost every open; the static files are scanned once."
+decided_by = "agent"
+explain = "The big viewer files stay put, and each open only writes a few kilobytes. Pages you save or share with --out are still one self-contained file."
+impact = "medium"
+examples = [
+  { before = "%TEMP%\\vdmd-open\\showcase-...\\showcase.html  about 5.9 MB" },
+  { after = "%TEMP%\\vdmd-open\\showcase-...\\showcase.html  about 30 KB, loading C:\\Users\\you\\...\\vdmd-windows\\vdmd-viewer.js" },
+]
+test = "tests/fast-launcher.test.js::vdmd-page.html is small and references the static viewer files"
+
+[[decision.rejected]]
+value = "inline-full-viewer-per-open"
+patch = "split-viewer-small-page.inline-full-viewer-per-open.patch"
+why = "Keep inlining the whole viewer into every page. Simple, but each open writes about 6 MB."

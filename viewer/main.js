@@ -267,6 +267,23 @@ export function applyMode(base, mode, prefersDark) {
   return base;
 }
 
+// Resolved light/dark scheme. native: the active theme's own scheme when a
+// theme was picked (by the reader or the document), else null.
+export function themeScheme(mode, native, prefersDark) {
+  if (mode === 'light' || mode === 'dark') return mode;
+  if (native) return native;
+  return prefersDark ? 'dark' : 'light';
+}
+
+const cap = (s) => String(s).charAt(0).toUpperCase() + String(s).slice(1);
+// Plain-words status for the Settings menu, e.g.
+// "Theme: Clean (you picked) · Light (the theme's own)".
+export function themeStatus({ theme, source, mode, scheme, picked }) {
+  const who = source === 'your choice' ? 'you picked' : source === 'document' && picked ? 'from the document' : 'default';
+  const how = mode !== 'auto' ? 'you picked' : picked ? "the theme's own" : 'from your system';
+  return `Theme: ${cap(theme)} (${who}) · ${cap(scheme)} (${how})`;
+}
+
 function applyTheme() {
   const html = document.documentElement;
   const chosen = userTheme();
@@ -275,12 +292,17 @@ function applyTheme() {
   // The theme always applies. Appearance only picks which of the theme's two
   // variants (light or dark) is shown; Auto follows the system.
   const theme = base;
-  const scheme = mode === 'auto' ? (systemDark() ? 'dark' : 'light') : mode;
+  // Auto shows the active theme as it was designed: a theme the reader or the
+  // document picked uses its own scheme (clean = light, dark = dark). Only when
+  // no theme is picked anywhere does Auto follow the system. Light and Dark
+  // force that variant of the active theme.
+  const picked = !!chosen || !!state.docPicked;
+  const scheme = themeScheme(mode, picked ? (isDarkTheme(base) ? 'dark' : 'light') : null, systemDark());
   html.setAttribute('data-vd-scheme', scheme);
   html.setAttribute('data-vd-theme', theme);
   html.setAttribute('data-vd-mode', mode);
   const note = $('#vd-theme-note');
-  if (note) note.textContent = `${theme} · ${source}${mode === 'auto' ? ' · auto (' + scheme + ')' : ' · ' + mode + ' mode'}`;
+  if (note) note.textContent = themeStatus({ theme, source, mode, scheme, picked });
   // A reader choice or an explicit Light/Dark mode also applies inside sections
   // that name their own theme, so the whole page follows the reader.
   // Sections that name a theme keep it in Light, Dark and Auto. Only a theme the
@@ -939,6 +961,16 @@ function loadMermaid() {
   if (window.mermaid) return (mermaidApi = window.mermaid);
   const holder = document.getElementById('vdmd-mermaid');
   if (!holder) return null;
+  // Split viewer (vdmd-open.exe): mermaid is a separate file, loaded on demand.
+  if (holder.dataset.src) {
+    return (mermaidApi = new Promise((ok) => {
+      const s = document.createElement('script');
+      s.src = holder.dataset.src;
+      s.onload = () => ok((mermaidApi = window.mermaid || null));
+      s.onerror = () => ok((mermaidApi = null));
+      document.head.appendChild(s);
+    }));
+  }
   const s = document.createElement('script');
   s.textContent = unescapeEmbedded(holder.textContent);
   document.head.appendChild(s);
@@ -954,7 +986,7 @@ async function renderMermaid(root) {
   if (!blocks.length) return;
   let m;
   try {
-    m = loadMermaid();
+    m = await loadMermaid();
   } catch (e) {
     m = null;
   }
@@ -1159,6 +1191,8 @@ export function showDocument(src, name) {
   state.notes = [];
   // a missing theme falls back to the default (W217 in the warnings panel)
   state.docTheme = themeIdFor(res.theme);
+  // theme: default (or no theme) does not pick a theme, so Auto follows the system
+  state.docPicked = !!state.docTheme && !['default'].includes(String(res.theme || '').toLowerCase());
   state.docCss = res.css || '';
   refreshThemeCss();
   const doc = $('#vd-doc');

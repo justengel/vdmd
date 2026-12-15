@@ -63,6 +63,21 @@ function documentThemes(docPath, src) {
   return out;
 }
 
+
+// The page template for the split viewer. __VDMD_BASE__ is the file: URL of
+// the folder that holds vdmd-viewer.js, vdmd-viewer.css and vdmd-mermaid.js.
+export function litePage(template, version) {
+  const out = template
+    .replace("script-src 'unsafe-inline' 'unsafe-eval'", "script-src 'unsafe-inline' 'unsafe-eval' file:")
+    .replace("style-src 'unsafe-inline'", "style-src 'unsafe-inline' file:")
+    .replace(/<style>\s*\/\*VDMD_CSS\*\/\s*<\/style>/, '<link rel="stylesheet" href="__VDMD_BASE__vdmd-viewer.css">')
+    .replace('<!--VDMD_MERMAID-->', '<script type="text/plain" id="vdmd-mermaid" data-src="__VDMD_BASE__vdmd-mermaid.js"><\/script>')
+    .replace(/<script>\s*\/\*VDMD_JS\*\/\s*<\/script>/, '<script src="__VDMD_BASE__vdmd-viewer.js"><\/script>')
+    .replaceAll('<!--VDMD_VERSION-->', version);
+  if (/VDMD_(CSS|JS|MERMAID)/.test(out)) throw new Error('lite page template: a placeholder was not replaced');
+  return out;
+}
+
 // write: false returns the pages in memory ({ name, html }) without touching dist/.
 export async function buildViewer({ quiet = false, themes = [], write: toDisk = true, documents = null, capture = null } = {}) {
   const log = quiet ? () => {} : (...a) => console.log(...a);
@@ -126,6 +141,16 @@ ${escapeEmbedded(d.src)}</script>`, documentThemes(d.path, d.src));
     return outputs;
   }
   write('vdmd-viewer.html', page(''));
+  // Split viewer for the fast Windows launcher (vdmd-open.exe): static script,
+  // styles and mermaid files that stay in the install folder, plus a small page
+  // template that the launcher fills with one document. Only the small page is
+  // written per open, so nothing large is rewritten (or rescanned) each time.
+  if (toDisk) {
+    writeFileSync(join(dist, 'vdmd-viewer.js'), js.outputFiles[0].text);
+    writeFileSync(join(dist, 'vdmd-viewer.css'), css.code);
+    writeFileSync(join(dist, 'vdmd-mermaid.js'), mermaidJs);
+    writeFileSync(join(dist, 'vdmd-page.html'), litePage(template, VERSION));
+  }
   for (const [name, rel] of SAMPLES) {
     const src = readFileSync(join(root, rel), 'utf8');
     if (src.includes(MARK)) throw new Error(`${rel} contains U+E000`);

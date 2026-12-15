@@ -82,7 +82,9 @@ const WINDOWS_README = [
   '  Undo with uninstall.cmd',
   '  install.cmd associates .vdmd with this folder for your user account only',
   '  (HKCU\\Software\\Classes). Opening a file goes through wscript.exe and',
-  '  vdmd-open.vbs, which start PowerShell hidden, so no console window flashes.',
+  '  vdmd-open.exe, a small launcher that install.cmd compiles from vdmd-open.cs with',
+  '  the C# compiler built into Windows, so a double-click opens the page in well under',
+  '  a second with no console window. If that compiler is missing, a wscript shim is used.',
   '  Keep this folder where it is; if you move it, run install.cmd again.',
   '  If Windows still opens .vdmd with another app: right-click the file >',
   '  Open with > Choose another app > vdoc markdown document > Always.',
@@ -128,6 +130,8 @@ export async function buildBundles({ quiet = false } = {}) {
     copyFileSync(join(root, 'launcher', 'windows', f), join(win, f));
   }
   copyFileSync(viewer, join(win, 'vdmd-viewer.html'));
+  for (const f of ['vdmd-viewer.js', 'vdmd-viewer.css', 'vdmd-mermaid.js', 'vdmd-page.html']) copyFileSync(join(dist, f), join(win, f));
+  copyFileSync(join(root, 'launcher', 'windows', 'vdmd-open.cs'), join(win, 'vdmd-open.cs'));
   copyFileSync(join(root, 'assets', 'vdmd.ico'), join(win, 'vdmd.ico'));
   writeFileSync(join(win, 'README.txt'), WINDOWS_README);
   const winZip = join(dist, 'vdmd-windows.zip');

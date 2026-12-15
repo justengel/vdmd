@@ -1,0 +1,12 @@
+diff --git a/scripts/build-viewer.js b/scripts/build-viewer.js
+index 675b2d3..8d8db57 100644
+--- a/scripts/build-viewer.js
++++ b/scripts/build-viewer.js
+@@ -72,7 +72,6 @@ export function litePage(template, version) {
+     .replace("style-src 'unsafe-inline'", "style-src 'unsafe-inline' file:")
+     .replace(/<style>\s*\/\*VDMD_CSS\*\/\s*<\/style>/, '<link rel="stylesheet" href="__VDMD_BASE__vdmd-viewer.css">')
+     .replace('<!--VDMD_MERMAID-->', '<script type="text/plain" id="vdmd-mermaid" data-src="__VDMD_BASE__vdmd-mermaid.js"><\/script>')
+-    .replace(/<script>\s*\/\*VDMD_JS\*\/\s*<\/script>/, '<script src="__VDMD_BASE__vdmd-viewer.js"><\/script>')
+     .replaceAll('<!--VDMD_VERSION-->', version);
+   if (/VDMD_(CSS|JS|MERMAID)/.test(out)) throw new Error('lite page template: a placeholder was not replaced');
+   return out;

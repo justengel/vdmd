@@ -38,7 +38,7 @@ if ($m -and $m.pathAdded) {
   $envKey.Close()
   Write-Host "Removed $Here from your user PATH."
 }
-foreach ($f in 'vdmd-open.vbs', 'install-manifest.json') { $p = Join-Path $Here $f; if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force } }
+foreach ($f in 'vdmd-open.vbs', 'vdmd-open.exe', 'install-manifest.json') { $p = Join-Path $Here $f; if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force } }
 
 try {
   Add-Type -Namespace Vdmd -Name Shell -MemberDefinition '[DllImport("shell32.dll")] public static extern void SHChangeNotify(int e, uint f, IntPtr a, IntPtr b);'

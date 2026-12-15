@@ -1,0 +1,13 @@
+diff --git a/launcher/windows/install.ps1 b/launcher/windows/install.ps1
+index 95adb13..9db5b00 100644
+--- a/launcher/windows/install.ps1
++++ b/launcher/windows/install.ps1
+@@ -62,7 +62,7 @@ foreach ($c in @("$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe", "$e
+ $openCmd = 'wscript.exe //B //Nologo "' + $vbs + '" "%1"'
+ if ($csc -and (Test-Path -LiteralPath $cs) -and (Test-Path -LiteralPath (Join-Path $Here 'vdmd-page.html'))) {
+   if (Test-Path -LiteralPath $exe) { Remove-Item -LiteralPath $exe -Force -ErrorAction SilentlyContinue }
+-  $null = & $csc /nologo /target:winexe /optimize+ /r:System.Windows.Forms.dll "/out:$exe" $cs 2>&1
++  $null = & $csc /nologo /optimize+ /r:System.Windows.Forms.dll "/out:$exe" $cs 2>&1
+   if (Test-Path -LiteralPath $exe) { $openCmd = '"' + $exe + '" "%1"'; Write-Host 'Built vdmd-open.exe (fast double-click launcher).' }
+   else { Write-Host 'Could not build vdmd-open.exe; double-click uses the PowerShell shim.' }
+ }

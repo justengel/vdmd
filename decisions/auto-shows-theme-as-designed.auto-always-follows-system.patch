@@ -1,0 +1,12 @@
+diff --git a/viewer/main.js b/viewer/main.js
+index bffb996..88e841d 100644
+--- a/viewer/main.js
++++ b/viewer/main.js
+@@ -271,7 +271,6 @@ export function applyMode(base, mode, prefersDark) {
+ // theme was picked (by the reader or the document), else null.
+ export function themeScheme(mode, native, prefersDark) {
+   if (mode === 'light' || mode === 'dark') return mode;
+-  if (native) return native;
+   return prefersDark ? 'dark' : 'light';
+ }
+ 

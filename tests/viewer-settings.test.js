@@ -15,7 +15,7 @@ beforeAll(async () => {
   pages = Object.fromEntries(out.map((o) => [o.name, o.html]));
 }, 120000);
 
-function view(name = 'showcase.html', stored = {}) {
+function view(name = 'showcase.html', stored = {}, opts = {}) {
   const errors = [];
   const vc = new VirtualConsole();
   vc.on('jsdomError', (e) => errors.push(String(e && e.message ? e.message : e)));
@@ -26,6 +26,7 @@ function view(name = 'showcase.html', stored = {}) {
     virtualConsole: vc,
     beforeParse(win) {
       for (const [k, v] of Object.entries(stored)) win.localStorage.setItem(k, v);
+      if (opts.systemDark !== undefined) win.matchMedia = (q) => ({ matches: !!opts.systemDark && /dark/.test(q), addEventListener() {}, removeEventListener() {} });
     },
   });
   const doc = dom.window.document;
@@ -106,5 +107,40 @@ describe('viewer Settings menu', () => {
     const again = view('showcase.html', { 'vdmd:density': 'spacious', 'vdmd:font-size': 'small' });
     expect(again.doc.documentElement.getAttribute('data-vd-density')).toBe('spacious');
     expect(again.doc.documentElement.getAttribute('data-vd-font')).toBe('small');
+  });
+});
+
+describe('Auto shows the active theme as designed', () => {
+  const scheme = (doc) => doc.documentElement.getAttribute('data-vd-scheme');
+  const note = (doc) => doc.getElementById('vd-theme-note').textContent;
+  it('a theme the reader picked keeps its own scheme under Auto on a dark system', () => {
+    const { doc } = view('showcase.html', { 'vdmd:theme': 'clean' }, { systemDark: true });
+    expect(doc.documentElement.getAttribute('data-vd-theme')).toBe('clean');
+    expect(scheme(doc)).toBe('light');
+    expect(note(doc)).toBe("Theme: Clean (you picked) · Light (the theme's own)");
+    const d = view('showcase.html', { 'vdmd:theme': 'dark' }, { systemDark: false });
+    expect(scheme(d.doc)).toBe('dark');
+  });
+  it('a document theme also keeps its own scheme under Auto', () => {
+    const { doc } = view('design-review.html', {}, { systemDark: true });
+    expect(scheme(doc)).toBe('light');
+    expect(note(doc)).toContain('(from the document)');
+  });
+  it('with no theme anywhere, Auto follows the system', () => {
+    const { doc } = view('showcase.html', {}, { systemDark: true }); // theme: default picks no theme
+    expect(scheme(doc)).toBe('dark');
+    expect(note(doc)).toBe('Theme: Clean (default) · Dark (from your system)');
+  });
+  it('Light and Dark force that variant of the active theme, sections included', () => {
+    const { doc, win } = view('showcase.html', { 'vdmd:theme': 'clean' }, { systemDark: false });
+    pick(doc, win, 'vd-mode', 'dark');
+    expect(scheme(doc)).toBe('dark');
+    expect(note(doc)).toBe('Theme: Clean (you picked) · Dark (you picked)');
+  });
+  it('the status line sits in the Settings menu, so phones show it too', () => {
+    const { doc } = view();
+    expect(doc.getElementById('vd-settings').contains(doc.getElementById('vd-theme-note'))).toBe(true);
+    const css = readFileSync(join(root, 'viewer', 'styles.css'), 'utf8');
+    expect(css).not.toMatch(/\.vd-theme-note\s*\{\s*display:\s*none/);
   });
 });

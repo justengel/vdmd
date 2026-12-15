@@ -648,6 +648,8 @@ Either way:
 - The viewer sets `data-vd-scheme="light"` or `data-vd-scheme="dark"` on the page for the resolved mode, and theme CSS defines custom properties per theme and mode.
 - `"dark": true` in a theme file still means that the theme's own colors are dark colors.
 - There is no separate "dark theme" setting. A reader picks one theme and one appearance.
+- **What Auto means** (decided from the author's stated expectation): Auto shows the active theme as it was designed. If the reader picked a theme in Settings or the document names one, Auto uses that theme's own scheme (`clean`, `slate` and `warm` are light, `dark` is dark, a file theme uses its own colors). Only when no theme is picked anywhere (no Settings choice, and no `theme:` or `theme: default` in the document) does Auto follow the system light or dark setting. Light and Dark force that variant of the active theme. Section themes follow the page's resolved mode.
+- The Settings menu shows the result in plain words, for example `Theme: Clean (you picked) · Light (the theme's own)` or `Theme: Clean (default) · Dark (from your system)`.
 - The prototype's line-1 `uses: theme=ocean` is no longer read (we are pre-release). `vdmd fmt` rewrites it to the chosen header, with W105.
 - The CSP stays `default-src 'none'`.
 
