@@ -178,7 +178,7 @@ The extension is not published to any store.
 
 ### 3. Hosted viewer, for sharing
 
-`https://justengel.github.io/vdmd/vdmd-viewer.html` is the viewer as a single web page. Send someone that link and they can drop a `.vdmd` file onto it or use **Open**. Nothing is uploaded. For a raw `.vdmd` link on the web, `?src=<url>` also works when that server allows it.
+`https://justengel.github.io/vdmd/vdmd-viewer.html` is the viewer as a single web page. Send someone that link and they can drop a `.vdmd` file onto it or use **Open**. Nothing is uploaded. `?src=` opens only documents that are part of this site (same origin, inside `/vdmd/`); a link to any other address is refused before anything is fetched, so the page can never show someone else's content under this address.
 
 You can also send someone the single file `vdmd-viewer.html` itself (it is in the Windows zip). They double-click it and drop a `.vdmd` file onto the page.
 
@@ -214,7 +214,7 @@ Run `npm install` once, then `npm run build`. The build writes self-contained HT
 The viewer picks its document in this order:
 
 1. A source embedded in the page (`<script type="text/vdmd" id="vdmd-src">`). This is how the sample pages work.
-2. `?src=path/to/file.vdmd`. This uses `fetch`, so it only works over http(s). A theme the document names is fetched from the same folder, same origin only.
+2. `?src=path/to/file.vdmd`. This uses `fetch`, so it only works over http(s). Only documents on the viewer's own origin and inside the viewer's folder are loaded (for example `?src=docs/samples/showcase.vdmd`); anything else shows a message and nothing is fetched. A theme the document names is fetched from the same folder, same origin only.
 3. Drag-and-drop, or the **Open** button.
 
 The toolbar has the file name, **Open**, a **warnings** count that opens the lint panel, and **Settings**. Everything else is in **Settings**: Appearance (Auto, Light or Dark), the Theme menu (**Document theme** follows the document; any other choice applies at once, even when the document names a theme), **Add theme file**, Density (Compact, Comfortable, Spacious), Text size (Small, Medium, Large), **Show source toggles**, and an About line with the vdmd version. Every choice is remembered by the browser. An unclosed block runs to its parent's closer or the end of the file, and a banner at the top of the page links to it.

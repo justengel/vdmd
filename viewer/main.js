@@ -9,6 +9,7 @@
 import DOMPurify from 'dompurify';
 import { render, makeSanitizer } from '../src/render.js';
 import { resolveThemeRef, validateTheme, compileThemeCss, themeIdOf, builtinThemeName } from '../src/themes.js';
+import { allowedSrcUrl } from '../src/src-param.js';
 
 const LS_THEME = 'vdmd:theme';
 const LS_LIGHT_THEME = 'vdmd:light-theme'; // last light theme, restored when leaving dark
@@ -1552,13 +1553,22 @@ async function boot() {
     return showDocument(unescapeEmbedded(embedded.textContent).replace(/^\n/, ''), embedded.getAttribute('data-name') || '');
   }
   const src = new URLSearchParams(window.location.search).get('src');
-  if (src) {
+  const srcUrl = src ? allowedSrcUrl(src, window.location.href) : null;
+  if (src && !srcUrl) {
+    // refused before any request: only documents from this viewer's own site folder
+    const p = document.createElement('div');
+    const strong = document.createElement('strong');
+    strong.textContent = 'This viewer only opens documents from its own site. ';
+    p.append(strong);
+    p.append(`“${src}” is outside it, so it was not loaded. Download the file and drag it onto this page, or use Open.`);
+    showMessage(p);
+  } else if (srcUrl) {
     try {
-      const res = await fetch(src);
+      const res = await fetch(srcUrl.href);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      state.srcUrl = src;
+      state.srcUrl = srcUrl.href;
       const text = await res.text();
-      const name = src.split(/[\\/]/).pop();
+      const name = decodeURIComponent(srcUrl.pathname.split('/').pop() || 'document.vdmd');
       await showDocument(text, name);
       if (await fetchMissingThemes(state.lastRender || {})) await showDocument(text, name);
       return;
