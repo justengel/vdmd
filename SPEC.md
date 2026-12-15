@@ -546,6 +546,9 @@ The author's requirement: it must be easy for a person or an agent to create and
 | Group | Tokens |
 |---|---|
 | Page | `bg`, `surface`, `text`, `muted`, `accent`, `font`, `mono-font`, `radius`, `density`, `dark` |
+
+**Density** (`compact`, `comfortable`, `spacious`; `comfortable` is the default) uses the same three names for a theme's `density` token, a section's `density=` option and the reader's Density setting in the viewer. It follows established design-system practice: the Material 3 density scale changes spacing in 4px steps, and Carbon and Fluent likewise offer compact spacing. All component paddings, margins and gaps come from one spacing scale on a 4px base, and density changes that scale rather than individual rules. Compact tightens vertical padding and gaps the most, tightens horizontal padding moderately (for example 16px to 12px) and page side margins (24px to 12px on desktop), and uses a line height of about 1.45. Spacious is the inverse. Font size does not change with density; text size is a separate viewer setting. Interactive controls such as tabs and toggles keep a tap target of about 44px at every density. The earlier name `cozy` is not read (pre-release, no alias).
+
 | Semantic (callouts, warnings) | `info`, `tip`, `success`, `warning`, `danger`, `neutral`, each with a `-bg` pair |
 | Palette (span color words) | `red`, `green`, `yellow`, `blue`, `purple`, `gray`, each with a `-bg` pair |
 | Badge | `badge-shape`, `badge-style`, `badge-size`, `badge-weight`, `badge-case` (§7.2) |
@@ -799,7 +802,7 @@ table     search filter=Col,Col:V|V sort=Col:desc hide=Col limit=N mobile=scroll
                                                              one pipe table
 details   open                                               title heading = summary
 figure    width=normal|wide|full                             ![alt](src) + caption
-section   theme=NAME density=cozy|compact style=NAME         scopes theme; style= opts in table cells inside
+section   theme=NAME density=compact|comfortable|spacious style=NAME         scopes theme; style= opts in table cells inside
 PHONES   cards and metrics: cols= is a maximum, at most 2 per row; mobile=scroll = one swipeable row
 ALIASES  ::: note|info|tip|success|warning|danger = callout X; alert|admonition = callout
 BADGE    [Done]{.badge .green}   [Draft]{.badge}    its own line, no "Status:" label; look = theme tokens

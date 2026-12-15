@@ -293,8 +293,6 @@ code, kbd, pre { font-family: var(--vd-mono); font-size: .9em; }
   border: 1px solid var(--vd-border); border-radius: var(--vd-radius); padding: 20px 22px;
 }
 .vd-section > :last-child { margin-bottom: 0; }
-.vd-section[data-density="compact"] { --vd-gap: 10px; line-height: 1.45; }
-.vd-section[data-density="compact"] .vd-child, .vd-section[data-density="compact"] .vd-metric { padding: 10px 12px; }
 
 /* ---------- props ---------- */
 .vd-props { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 1.2em; }
@@ -559,19 +557,104 @@ mark.vd-highlight { background: var(--vd-yellow-bg); color: inherit; padding: 0 
 .vd-seg input:focus-visible + span { outline: 2px solid var(--vd-accent); outline-offset: -2px; }
 .vd-about { margin: 2px 0 0; padding-top: 8px; border-top: 1px solid var(--vd-border); color: var(--vd-muted); font-size: 12px; }
 
-/* Reader density: scales the page gap and block padding. Section density= still wins inside that section. */
-:root[data-vd-density="compact"] { --vd-gap: 10px; }
-:root[data-vd-density="spacious"] { --vd-gap: 24px; }
-:root[data-vd-density="compact"] .vd-doc { line-height: 1.45; }
-:root[data-vd-density="compact"] .vd-child, :root[data-vd-density="compact"] .vd-metric { padding: 10px 12px; }
-:root[data-vd-density="spacious"] .vd-doc { line-height: 1.75; }
-:root[data-vd-density="spacious"] .vd-child, :root[data-vd-density="spacious"] .vd-metric { padding: 20px 22px; }
 
 /* Reader text size */
 :root[data-vd-font="small"] body { font-size: 14px; }
 :root[data-vd-font="large"] body { font-size: 18px; }
 
-/* A section that sets density= keeps its own spacing over the reader density. */
-.vd-section[data-density="compact"] { --vd-gap: 10px; line-height: 1.45; }
-.vd-section[data-density="compact"] .vd-child, .vd-section[data-density="compact"] .vd-metric { padding: 10px 12px; }
-.vd-section[data-density="cozy"] { --vd-gap: 16px; }
+
+/* ---- Density scale (Material 3 density steps of 4px; Carbon/Fluent compact) ----
+   One spacing scale on a 4px base. Component paddings, margins and gaps use it.
+   Density changes the scale, never individual component rules.
+   Vertical steps shrink most in compact (about 4px per step), horizontal steps
+   shrink moderately (16px -> 12px). Font size is not part of density. */
+:root {
+  --vd-sy-1: 4px;  --vd-sy-2: 8px;  --vd-sy-3: 12px; --vd-sy-4: 16px; --vd-sy-5: 20px; --vd-sy-6: 24px; --vd-sy-8: 32px;
+  --vd-sx-1: 4px;  --vd-sx-2: 8px;  --vd-sx-3: 12px; --vd-sx-4: 16px; --vd-sx-5: 20px; --vd-sx-6: 24px;
+  --vd-page-x: 24px;
+  --vd-page-y: 32px;
+  --vd-lh: 1.6;
+  --vd-tap: 44px;
+}
+:root[data-vd-density="compact"], .vd-section[data-density="compact"], [data-vd-theme-density="compact"] {
+  --vd-sy-1: 2px;  --vd-sy-2: 4px;  --vd-sy-3: 8px;  --vd-sy-4: 12px; --vd-sy-5: 16px; --vd-sy-6: 16px; --vd-sy-8: 24px;
+  --vd-sx-1: 4px;  --vd-sx-2: 6px;  --vd-sx-3: 8px;  --vd-sx-4: 12px; --vd-sx-5: 16px; --vd-sx-6: 20px;
+  --vd-page-x: 12px;
+  --vd-page-y: 20px;
+  --vd-lh: 1.45;
+  --vd-gap: 12px;
+}
+:root[data-vd-density="spacious"], .vd-section[data-density="spacious"], [data-vd-theme-density="spacious"] {
+  --vd-sy-1: 6px;  --vd-sy-2: 12px; --vd-sy-3: 16px; --vd-sy-4: 20px; --vd-sy-5: 24px; --vd-sy-6: 32px; --vd-sy-8: 40px;
+  --vd-sx-1: 4px;  --vd-sx-2: 10px; --vd-sx-3: 16px; --vd-sx-4: 20px; --vd-sx-5: 24px; --vd-sx-6: 32px;
+  --vd-page-x: 32px;
+  --vd-page-y: 40px;
+  --vd-lh: 1.75;
+  --vd-gap: 24px;
+}
+:root[data-vd-density="comfortable"], .vd-section[data-density="comfortable"] {
+  --vd-sy-1: 4px;  --vd-sy-2: 8px;  --vd-sy-3: 12px; --vd-sy-4: 16px; --vd-sy-5: 20px; --vd-sy-6: 24px; --vd-sy-8: 32px;
+  --vd-sx-1: 4px;  --vd-sx-2: 8px;  --vd-sx-3: 12px; --vd-sx-4: 16px; --vd-sx-5: 20px; --vd-sx-6: 24px;
+  --vd-page-x: 24px;
+  --vd-page-y: 32px;
+  --vd-lh: 1.6;
+  --vd-gap: 16px;
+}
+
+/* Component spacing, defined from the scale. */
+body { line-height: var(--vd-lh); }
+.vd-main { padding: var(--vd-page-y) var(--vd-page-x) 96px; }
+.vd-doc { line-height: var(--vd-lh); }
+.vd-doc h1, .vd-doc h2, .vd-doc h3, .vd-doc h4 { margin: var(--vd-sy-6) 0 var(--vd-sy-2); }
+.vd-doc h1 { margin-top: 0; }
+.vd-doc p, .vd-doc ul, .vd-doc ol, .vd-doc pre, .vd-doc blockquote, .vd-doc dl { margin: 0 0 var(--vd-sy-4); }
+.vd-doc li + li { margin-top: var(--vd-sy-1); }
+.vd-doc pre { padding: var(--vd-sy-3) var(--vd-sx-4); }
+.vd-doc blockquote { padding: var(--vd-sy-1) var(--vd-sx-4); }
+.vd-doc hr { margin: var(--vd-sy-6) 0; }
+.vd-doc th, .vd-doc td { padding: var(--vd-sy-2) var(--vd-sx-3); }
+.vd-block { margin: 0 0 var(--vd-sy-6); }
+.vd-block > .vd-title, .vd-block > summary.vd-title { margin: 0 0 var(--vd-sy-3); }
+.vd-callout { padding: var(--vd-sy-3) var(--vd-sx-4); }
+.vd-callout > .vd-title, .vd-callout[open] > summary.vd-title { margin-bottom: var(--vd-sy-2); }
+.vd-unknown, .vd-overnested { padding: var(--vd-sy-3) var(--vd-sx-4); }
+.vd-child { padding: var(--vd-sy-4) var(--vd-sx-5); }
+.vd-label { margin-bottom: var(--vd-sy-2); }
+.vd-items { gap: var(--vd-gap); }
+.vd-board .vd-column { padding: var(--vd-sy-3) var(--vd-sx-3); }
+.vd-board .vd-column ul { gap: var(--vd-sy-2); }
+.vd-board .vd-column li { padding: var(--vd-sy-2) var(--vd-sx-3); }
+.vd-metric-grid { gap: var(--vd-sy-3); }
+.vd-metric { padding: var(--vd-sy-3) var(--vd-sx-4); }
+.vd-metric-value { margin: var(--vd-sy-1) 0; }
+.vd-progress-list { gap: var(--vd-sy-2); }
+.vd-event { padding: 0 0 var(--vd-sy-3) var(--vd-sx-3); }
+.vd-steps ol { gap: var(--vd-sy-2); }
+.vd-steps ol > li { padding-top: var(--vd-sy-1); padding-bottom: var(--vd-sy-1); }
+.vd-tree .vd-body { padding: var(--vd-sy-2) var(--vd-sx-3); }
+.vd-details { padding: 0 var(--vd-sx-4); }
+.vd-details > summary.vd-title { padding: var(--vd-sy-3) 0; }
+.vd-details[open] > .vd-body { padding-bottom: var(--vd-sy-3); }
+.vd-section[data-vd-theme] { padding: var(--vd-sy-5) var(--vd-sx-5); }
+.vd-props { margin: 0 0 var(--vd-sy-5); gap: var(--vd-sy-2); }
+.vd-table-tools { margin-bottom: var(--vd-sy-2); }
+.vd-banner { padding: var(--vd-sy-2) var(--vd-sx-3); }
+.vd-mermaid { margin: 0 0 var(--vd-sy-6); }
+.vd-intro, .vd-metrics > .vd-intro, .vd-cards > .vd-intro, .vd-tabs > .vd-intro, .vd-compare > .vd-intro, .vd-board > .vd-intro { margin-bottom: var(--vd-sy-3); }
+
+/* Interactive controls keep a tap target of about 44px at every density. */
+.vd-tab { min-height: var(--vd-tap); padding: var(--vd-sy-2) var(--vd-sx-3); }
+.vd-acc-head { min-height: var(--vd-tap); }
+.vd-details > summary.vd-title { min-height: var(--vd-tap); box-sizing: border-box; }
+.vd-tree-toggle, .vd-tree button { min-width: var(--vd-tap); min-height: var(--vd-tap); }
+.vd-table-tools button, .vd-table-tools select, .vd-table-tools input { min-height: var(--vd-tap); }
+.vd-src-btn { min-height: 32px; }
+
+@media (max-width: 600px) {
+  .vd-main { padding: var(--vd-sy-5) max(12px, calc(var(--vd-page-x) * 0.6)) 72px; }
+  .vd-tabs[data-mobile="accordion"] > .vd-items { gap: var(--vd-sy-2); }
+  .vd-tabs[data-mobile="accordion"] > .vd-items > .vd-child > .vd-label { padding: var(--vd-sy-3) var(--vd-sx-4); min-height: var(--vd-tap); }
+  .vd-tabs[data-mobile="accordion"] > .vd-items > .vd-child > .vd-child-body { padding: 0 var(--vd-sx-4) var(--vd-sy-3); }
+  .vd-table[data-mobile="cards"] tbody tr { padding: var(--vd-sy-2) var(--vd-sx-3); margin-bottom: var(--vd-sy-2); }
+  .vd-table[data-mobile="cards"] td { padding: var(--vd-sy-1) 0; }
+}

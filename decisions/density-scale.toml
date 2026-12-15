@@ -1,0 +1,22 @@
+[[decision]]
+id = "density-shared-spacing-scale"
+rule = "Density has three levels everywhere, with the same names: compact, comfortable (default) and spacious. This applies to the reader's Density setting, a section's density= option and a theme's density token. cozy is dropped with no alias (pre-release). All component paddings, margins and gaps come from one spacing scale on a 4px base (--vd-sy-1..8 vertical, --vd-sx-1..6 horizontal, --vd-page-x, --vd-lh). Density changes the scale, not individual rules. Compact reduces vertical steps by about 4px, horizontal padding moderately (16px to 12px) and desktop page side margins from 24px to 12px, with line height about 1.45. Spacious is the inverse. Font size does not change. Tabs, toggles and other interactive controls keep a tap target of about 44px."
+why = "Compact previously changed only the gap, line height and card and metric padding, and the section names (compact/cozy) did not match the reader names (compact/comfortable/spacious). Material 3 density changes component spacing in 4px steps, and Carbon and Fluent offer compact density; one shared scale follows that practice."
+decided_by = "agent"
+explain = "Density has three levels, compact, comfortable and spacious, and they mean the same thing in the viewer Settings, in a section and in a theme. Compact makes spacing tighter across the whole page, including margins, tables, callouts, code and headings, but text stays the same size and buttons stay easy to tap."
+impact = "medium"
+examples = [
+  { chosen = "::: section density=compact\n### Scope\n:::\n\nSettings > Density > Compact", lang = "vdmd" },
+  { alt = "::: section density=cozy", lang = "vdmd" },
+  { before = "Compact: only card and metric padding and the gap between cards changed." },
+  { after = "Compact: page margins, table cells, callouts, code blocks, headings and lists also tighten, from one spacing scale." },
+]
+test = "tests/density.test.js::cozy is no longer a density value"
+
+[[decision.rejected]]
+value = "keep-cozy-as-alias"
+why = "Accept cozy as another name for comfortable. Friendlier to old files, but it keeps two names for one level; the format is pre-release and has no deprecation paths."
+
+[[decision.rejected]]
+value = "density-overrides-per-component"
+why = "Write separate compact and spacious rules for each component. Works, but every new component needs its own density rules, and the spacing drifts apart."

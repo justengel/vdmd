@@ -72,7 +72,7 @@ for (const n of [...SEMANTIC, ...PALETTE]) COLOR_TOKENS.push(n, `${n}-bg`);
 const FG_TOKENS = ['text', 'muted', 'accent', ...SEMANTIC, ...PALETTE];
 
 const ENUMS = {
-  density: ['cozy', 'compact'],
+  density: ['compact', 'comfortable', 'spacious'],
   'badge-shape': ['pill', 'rounded', 'square'],
   'badge-style': ['outline', 'soft', 'solid'],
   'badge-size': ['xs', 'sm', 'md'],
@@ -308,6 +308,11 @@ export function themeIdOf(ref) {
   return /^[\w./-]+$/.test(s) ? s.toLowerCase() : null;
 }
 
+const DENSITY_SCALE = {
+  compact: '--vd-sy-1:2px;--vd-sy-2:4px;--vd-sy-3:8px;--vd-sy-4:12px;--vd-sy-5:16px;--vd-sy-6:16px;--vd-sy-8:24px;--vd-sx-2:6px;--vd-sx-3:8px;--vd-sx-4:12px;--vd-sx-5:16px;--vd-sx-6:20px;--vd-page-x:12px;--vd-page-y:20px;--vd-lh:1.45;--vd-gap:12px',
+  comfortable: '--vd-sy-1:4px;--vd-sy-2:8px;--vd-sy-3:12px;--vd-sy-4:16px;--vd-sy-5:20px;--vd-sy-6:24px;--vd-sy-8:32px;--vd-sx-2:8px;--vd-sx-3:12px;--vd-sx-4:16px;--vd-sx-5:20px;--vd-sx-6:24px;--vd-page-x:24px;--vd-page-y:32px;--vd-lh:1.6;--vd-gap:16px',
+  spacious: '--vd-sy-1:6px;--vd-sy-2:12px;--vd-sy-3:16px;--vd-sy-4:20px;--vd-sy-5:24px;--vd-sy-6:32px;--vd-sy-8:40px;--vd-sx-2:10px;--vd-sx-3:16px;--vd-sx-4:20px;--vd-sx-5:24px;--vd-sx-6:32px;--vd-page-x:32px;--vd-page-y:40px;--vd-lh:1.75;--vd-gap:24px',
+};
 export function compileThemeCss(id, theme) {
   if (!/^[\w./-]+$/.test(id)) throw new Error(`invalid theme id ${id}`);
   const t = theme.tokens || {};
@@ -319,8 +324,6 @@ export function compileThemeCss(id, theme) {
   if (t.font) vars['--vd-font'] = t.font;
   if (t['mono-font']) vars['--vd-mono'] = t['mono-font'];
   if (t.radius) vars['--vd-radius'] = t.radius;
-  if (t.density === 'compact') vars['--vd-gap'] = '10px';
-  if (t.density === 'cozy') vars['--vd-gap'] = '16px';
   const b = { ...BADGE_DEFAULTS, ...pick(t, Object.keys(BADGE_DEFAULTS)) };
   vars['--vd-badge-radius'] = BADGE_RADIUS[b['badge-shape']];
   vars['--vd-badge-size'] = BADGE_SIZE[b['badge-size']];
@@ -338,6 +341,7 @@ export function compileThemeCss(id, theme) {
   }
   const sel = `[data-vd-theme="${id}"]`;
   let css = `${sel}{${Object.entries(vars).map(([k, v]) => `${k}:${v}`).join(';')};color-scheme:${t.dark ? 'dark' : 'light'}}\n`;
+  if (t.density && DENSITY_SCALE[t.density]) css += `${sel}{${DENSITY_SCALE[t.density]}}\n`;
   // badge look (§7.2); outline is the default in viewer/styles.css
   if (b['badge-style'] === 'soft') css += `${sel} .vd-badge{border-color:transparent}\n`;
   if (b['badge-style'] === 'solid') css += `${sel} .vd-badge{background:var(--vd-span-color);color:var(--vd-bg)}\n`;

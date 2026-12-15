@@ -88,7 +88,7 @@ export const BLOCKS = {
   },
   section: {
     theme: { type: 'name' },
-    density: { type: 'enum', values: ['cozy', 'compact'] },
+    density: { type: 'enum', values: ['compact', 'comfortable', 'spacious'] },
     style: STYLE,
   },
 };
