@@ -1,4 +1,4 @@
-// vdmd fmt: canonical text (docs/SPEC-v1.3-draft.md §2.3, §3.1, §4.5).
+// vdmd fmt: canonical text (SPEC.md §2.3, §3.1, §4.5).
 // Idempotent: fmt(fmt(x)) === fmt(x).
 //
 // 1. Closers: an unclosed block gets a proposed closer before the next # or ##

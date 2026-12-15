@@ -1,7 +1,7 @@
-diff --git a/docs/SPEC-v1.3-draft.md b/docs/SPEC-v1.3-draft.md
+diff --git a/SPEC.md b/SPEC.md
 index 5ca59f6..43bd1d3 100644
---- a/docs/SPEC-v1.3-draft.md
-+++ b/docs/SPEC-v1.3-draft.md
+--- a/SPEC.md
++++ b/SPEC.md
 @@ -243,7 +243,9 @@ the author's preferred style is set component by component. Short blocks are **compa
  
  ```text

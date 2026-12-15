@@ -1,5 +1,5 @@
 // V1.3 rev6 pass 4: one behaviour test group per row of the "Decided" table
-// in SPEC.md (docs/SPEC-v1.3-draft.md, revision 6). Each group renders,
+// in SPEC.md (SPEC.md, revision 6). Each group renders,
 // lints or formats real input and checks what the decision promises, so a
 // regression to the rejected alternative fails here.
 import { describe, it, expect } from 'vitest';

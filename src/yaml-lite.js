@@ -1,4 +1,4 @@
-// A small YAML subset for front matter (docs/SPEC-v1.3-draft.md §9.3, §10.2,
+// A small YAML subset for front matter (SPEC.md §9.3, §10.2,
 // §10.3). No dependency: front matter in vdoc md only needs block maps, plain
 // and quoted scalars, comments and simple lists.
 //

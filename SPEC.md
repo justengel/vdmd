@@ -1,29 +1,12 @@
-# vdoc markdown V1.3: design draft (revision 6)
+# vdoc markdown V1.3 specification
 
-**Name:** the format is now called **vdoc markdown** (**vdoc md** for short). Files keep the `.vdmd` extension. The folder, package and CLI are not renamed yet, so command examples still say `vdmd`.
+**vdoc markdown** (**vdoc md** for short) is GitHub-Flavored Markdown plus a small set of blocks for standard browser UI components: cards, tabs, callouts, metrics, filter tables, timelines and more. Files use the `.vdmd` extension. The folder, package and CLI are called `vdmd`.
 
-This draft is **for the author's review.** It is a design pass only: nothing in `src/`, `tests/`, `viewer/` or `SPEC.md` has changed. Where this draft and `SPEC.md` disagree, `SPEC.md` still describes the running prototype (387 vitest tests, 40 golden cases) until the author accepts V1.3.
+This document specifies version 1.3 of the format: the syntax, how each construct renders, the canonical spacing written by `vdmd fmt`, lint codes, themes and named styles. Sections 0 and 1 record how V1.3 differs from earlier versions and which implicit behaviours were removed; the rules themselves are in sections 2 to 13. The design decisions behind the rules, with their rationale and rejected alternatives, are recorded in [`decisions/`](decisions/).
 
-Revision 2 applied the author's design test (below) to the whole draft and to everything the prototype infers today. Most of that change was **removal**: the renderer stops guessing meaning. In its place there are a few explicit syntaxes, each one either an existing standard or the most obvious key=value form.
-
-Revision 3 follows the author's next round of review:
-
-- A badge is a line of its own. There is no `Status:` label in front of it.
-- Metrics are rebuilt on bracketed spans. They have a one-line form and a multi-line form.
-- Blank-line style is set per component, and callouts use the compact form.
-- `highlight=` is gone. Value styling moves to a separate place (§10.2). Revision 4 settles where: named YAML styles.
-- the author's answers to the open decisions are applied. Decided items are in the "Decided" table at the end; only truly open items remain open.
-- The format is renamed to vdoc markdown.
-
-Revision 4 records the author's decision on table and inline styling: **named styles in YAML front matter** under a `styles:` key, applied with `style=` on a block opener or with `[text]{.name}` inline. The `;;;` style line and the other revision 3 options are dropped. Block-local styles through a fenced `style` block are also decided: inside a block the fence is a flat value map, applies to that block automatically, and wins conflicts (§10.3).
-
-Revision 5 records the author's simplification of named styles (Dec 14): style values list only built-in class words; matching happens only in table cells of a block that opts in with `style=`, exactly and case-sensitively; prose matching is removed; inline lookups, the optional column filter and `style=a,b` chaining are kept; the block-local `style` fence is unchanged. It also adds a recommended, open proposal for theme-defined class words and easy theme inclusion (§9.3).
-
-Revision 6 records the author's answers (Dec 14, 1:11 AM) to all ten open decisions. Badge and color syntax is the bracketed span. Highlight is the built-in class word `highlight` (`[really important]{.highlight}`); `==text==` is rejected because it is not GFM. Any standard CSS named color is a valid class word; the core set maps to theme tokens, and other CSS names pass through as literal colors. Hex never appears in the document. Delta words are `.up`/`.down`/`.flat`, and the arrow is not derived from the sign. An undefined style name is ignored with a lint warning. Themes may define class words and are included by front matter (§9.3). Definition lists are `::: props` only. Each metric-tile source line is its own row. Content before the first child is an intro above the children. No open decisions remain.
+**The rule:** nothing changes meaning unless the author wrote it explicitly, or it is standard Markdown practice. Values, numbers and dates are shown exactly as written.
 
 See §0.1.
-
----
 
 ## The design test
 
@@ -814,7 +797,7 @@ Late: badge red
 
 ## 11. Adopting pinned-decision-tests (pdt)
 
-**Decided: adopt pdt.** the author approved installing it; the installation happens separately and nothing is installed in this pass. Decision records go in `decisions/*.toml`, with constraints in words and decisions pinned by vitest tests that must fail when the rejected alternative is applied. The author confirms each record with `pdt confirm`, and `pdt check --gate` runs in `npm test`. Records land in batches of 5 or fewer. Records marked *pending* are written once the open decision closes.
+**Decided: adopt pdt.** Decision records go in `decisions/*.toml`, with constraints in words and decisions pinned by vitest tests that must fail when the rejected alternative is applied. The author confirms each record with `pdt confirm`, and `pdt check --gate` runs in `npm test`. Records land in batches of 5 or fewer. Records marked *pending* are written once the open decision closes.
 
 | # | Decision | Status | Rejected | Pin |
 |---|---|---|---|---|
@@ -976,7 +959,7 @@ Dropped: W207 (`exclude=`; now plain W202), W210 (unknown metric key; there are 
 
 ## Current open decisions
 
-None. The author answered all ten open decisions on Dec 14 (revision 6).
+None.
 
 ---
 

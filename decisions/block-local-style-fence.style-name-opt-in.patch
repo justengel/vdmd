@@ -1,7 +1,7 @@
-diff --git a/docs/SPEC-v1.3-draft.md b/docs/SPEC-v1.3-draft.md
+diff --git a/SPEC.md b/SPEC.md
 index 5ca59f6..11413da 100644
---- a/docs/SPEC-v1.3-draft.md
-+++ b/docs/SPEC-v1.3-draft.md
+--- a/SPEC.md
++++ b/SPEC.md
 @@ -836,7 +836,7 @@ Late: badge red
  | D17 | Theme-defined class words and theme inclusion by name or relative path in front matter | Decided (rev 6) | `::: theme` block; viewer-only installation | `theme: ./themes/brand` loads `./themes/brand.theme.json`; a missing theme falls back to the default |
  | D18 | `fmt` writes per-component spacing and never changes the rendered HTML | Decided | One spacing rule for everything | A spaced callout formats to the compact form with identical HTML; `fmt` is idempotent |

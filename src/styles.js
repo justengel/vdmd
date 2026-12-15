@@ -1,4 +1,4 @@
-// Named styles (docs/SPEC-v1.3-draft.md §10.2) and the block-local style
+// Named styles (SPEC.md §10.2) and the block-local style
 // fence (§10.3).
 //
 // A style maps a value (the whole text of a table cell, exact and

@@ -1,10 +1,10 @@
 // Pinning tests for decided vdoc markdown design decisions (pinned-decision-tests).
-// These pin the DESIGN DRAFT (docs/SPEC-v1.3-draft.md). The prototype in src/ still uses V1
-// syntax, so behaviour pins against the renderer are left PLANNED until V1.3 is built.
+// These pin the SPEC (SPEC.md).
+// Syntax and behaviour are also pinned by the behaviour tests.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 
-const draft = readFileSync(new URL('../docs/SPEC-v1.3-draft.md', import.meta.url), 'utf8');
+const draft = readFileSync(new URL('../SPEC.md', import.meta.url), 'utf8');
 const section = (startHeading, endHeading) => {
   const s = draft.indexOf(startHeading);
   if (s < 0) throw new Error('missing heading: ' + startHeading);

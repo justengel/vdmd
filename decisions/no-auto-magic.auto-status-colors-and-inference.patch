@@ -1,7 +1,7 @@
-diff --git a/docs/SPEC-v1.3-draft.md b/docs/SPEC-v1.3-draft.md
+diff --git a/SPEC.md b/SPEC.md
 index a0f1940..2d10ea4 100644
---- a/docs/SPEC-v1.3-draft.md
-+++ b/docs/SPEC-v1.3-draft.md
+--- a/SPEC.md
++++ b/SPEC.md
 @@ -779,7 +779,7 @@ Late: badge red
  | D19 | Named styles in YAML front matter (`styles:`), applied with `style=` on openers and `[x]{.name}` inline | Decided (rev 4) | The `;;;` style line; spans in every cell | A listed value renders as a pill; an unlisted value stays plain; a style applies only where named |
  | D20 | A `style` fence inside a block is a flat value map, applies to that block automatically, and wins conflicts | Decided | Requiring `style=name` to opt in; a `::: style` block | A `style` fence in a table styles matching cells with no `style=` on the opener |

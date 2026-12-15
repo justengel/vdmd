@@ -1,4 +1,4 @@
-// Token themes (docs/SPEC-v1.3-draft.md §9). Browser-safe: no fs.
+// Token themes (SPEC.md §9). Browser-safe: no fs.
 //
 // A theme is NAME.theme.json: a flat object of token values plus an optional
 // "classes" object of theme-defined class words (§9.3). Documents only name a

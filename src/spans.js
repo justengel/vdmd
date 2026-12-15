@@ -1,4 +1,4 @@
-// Bracketed spans: [text]{.word .word} (docs/SPEC-v1.3-draft.md §7.2, §7.3, §8.2).
+// Bracketed spans: [text]{.word .word} (SPEC.md §7.2, §7.3, §8.2).
 // Pandoc/Djot syntax. Only the built-in class words have an effect in pass 1;
 // other `.words` are kept on the token as candidate style or theme class names
 // (named styles and theme class words are resolved in pass 2).

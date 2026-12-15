@@ -1,7 +1,7 @@
-diff --git a/docs/SPEC-v1.3-draft.md b/docs/SPEC-v1.3-draft.md
+diff --git a/SPEC.md b/SPEC.md
 index 584c219..d6d3dda 100644
---- a/docs/SPEC-v1.3-draft.md
-+++ b/docs/SPEC-v1.3-draft.md
+--- a/SPEC.md
++++ b/SPEC.md
 @@ -946,7 +946,7 @@ Dropped: W207 (`exclude=`; now plain W202), W210 (unknown metric key; there are
  
  | The author's # | Decision |

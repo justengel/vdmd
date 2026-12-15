@@ -1,10 +1,10 @@
-// Every cheat-sheet sample in docs/SPEC-v1.3-draft.md is canonical vdoc md:
+// Every cheat-sheet sample in SPEC.md is canonical vdoc md:
 // `vdmd fmt` leaves it unchanged and it renders without structural warnings.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fmt, lint, render } from '../src/index.js';
 
-const draft = readFileSync(new URL('../docs/SPEC-v1.3-draft.md', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+const draft = readFileSync(new URL('../SPEC.md', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const samples = [...draft.matchAll(/<!-- sample: ([\w-]+) -->\n(`{3,4})text\n([\s\S]*?)\n\2\n<!-- end -->/g)].map((m) => [m[1], m[3] + '\n']);
 
 // The style-fence sample applies style=status without defining it, so the

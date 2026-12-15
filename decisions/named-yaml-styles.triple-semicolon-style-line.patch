@@ -1,7 +1,7 @@
-diff --git a/docs/SPEC-v1.3-draft.md b/docs/SPEC-v1.3-draft.md
+diff --git a/SPEC.md b/SPEC.md
 index 4d57404..c849a1f 100644
---- a/docs/SPEC-v1.3-draft.md
-+++ b/docs/SPEC-v1.3-draft.md
+--- a/SPEC.md
++++ b/SPEC.md
 @@ -919,7 +919,7 @@ Dropped: W207 (`exclude=`; now plain W202), W210 (unknown metric key; there are
  | (rev 2) | Callout tone is optional. `::: callout warning` is canonical, `tone=warning` works, and no tone gives a plain note. |
  | (rev 3) | A badge is its own line, with no `Status:` label. `.badge` is a rounded pill whose look comes from theme tokens. |

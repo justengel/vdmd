@@ -4,7 +4,7 @@
 
 Try it online: [cheat sheet on GitHub Pages](https://justengel.github.io/vdmd/cheat-sheet.html) (index: [justengel.github.io/vdmd](https://justengel.github.io/vdmd/)).
 
-The full grammar is in [SPEC.md](SPEC.md) (V1.3, revision 6). The old V1 spec is kept in [docs/SPEC-v1.md](docs/SPEC-v1.md) for reference only.
+The full grammar is in [SPEC.md](SPEC.md) (V1.3).
 
 **The rule:** nothing changes meaning unless the author wrote it explicitly, or it is standard Markdown practice. Values, numbers and dates are shown exactly as written. There are no automatic status colors, no derived arrows and no guessed titles.
 
@@ -79,6 +79,42 @@ The toolbar has **Open**, a **Theme** menu, **Add theme**, a **Lock my theme** s
 
 `node scripts/build-viewer.js --theme ./ocean.theme.json` inlines a theme file into every page, so the theme travels with the HTML.
 
+## Open a file in the browser
+
+**To view a .vdmd file run `vdmd open <file>`** (from a clone: `node bin/vdmd.js open <file>`).
+
+Once `vdmd register` has been run (see below), double-clicking a `.vdmd` file opens it rendered in the browser.
+
+From a clone, after `npm install`:
+
+```sh
+node bin/vdmd.js open path/to/file.vdmd
+```
+
+This renders the file into a self-contained viewer page (the viewer with the document embedded, plus any theme file the document names and any local images it shows) in the OS temp folder, and opens it in the default browser. Nothing is written next to your file, and no server runs.
+
+| Option | Effect |
+|---|---|
+| `--browser brave`, `--browser chrome`, `--browser edge`, `--browser firefox` | Open in that browser instead of the default. A path to a browser executable also works. |
+| `--watch` | Re-render whenever the file (or a `NAME.theme.json` next to it) is saved. The page reloads itself every 2 seconds. Press Ctrl+C to stop. |
+| `--no-open` | Only write the page and print its path. |
+
+To type `vdmd open file.vdmd`, run `npm link` once in the clone. `npx vdmd open file.vdmd` works from inside the clone after `npm install`.
+
+### Double-click a .vdmd file
+
+```sh
+node bin/vdmd.js register     # associate .vdmd for this user
+node bin/vdmd.js unregister   # undo it completely
+```
+
+- **Windows:** writes only under `HKCU\Software\Classes` (no admin). `.vdmd` is associated with `vdmd.Document`, whose open command runs a small `wscript.exe` shim in `%LOCALAPPDATA%\vdmd\`. The shim starts `node.exe` (absolute path recorded at registration) with `bin\vdmd.js open "%1"` in a hidden window, so no console flashes. A blue "vd" icon is set for `.vdmd`. If `.vdmd` already had a per-user association, `unregister` restores it. If Windows has a default app chosen in Settings > Default apps, that choice wins; pick "vdoc markdown document" there once.
+- **Linux:** writes `~/.local/share/applications/vdmd-open.desktop` and a mime definition, and sets it as the default with `xdg-mime`.
+- **macOS:** not supported; use `vdmd open <file>`.
+- Moving or deleting the clone breaks the association until `register` is run again from the new location.
+
+You can also double-click `dist/vdmd-viewer.html` (after `npm run build`) and drop a `.vdmd` file onto the page, or click **Open** and pick a file.
+
 ## CLI
 
 ```sh
@@ -86,6 +122,7 @@ node bin/vdmd.js fmt    file.vdmd [--write]            # canonical form (print, 
 node bin/vdmd.js lint   file.vdmd [--theme FILE]       # file:line CODE message; exit 1 on W1xx/W3xx
 node bin/vdmd.js lint   NAME.theme.json                # check a theme file
 node bin/vdmd.js render file.vdmd [--theme FILE] [-o out.html]   # sanitized HTML fragment
+node bin/vdmd.js open   file.vdmd [--browser NAME] [--watch]      # open in the browser
 ```
 
 `lint` and `render` resolve `theme:` next to the document. `--theme FILE` overrides it. `npm run fmt -- file.vdmd` and `npm run lint -- file.vdmd` do the same; `npm test` runs the test suite.
@@ -152,7 +189,7 @@ GitHub doesn't know `:::`, so openers, closers and `+++` lines show as text, and
 
 ## Decisions
 
-Design decisions are recorded in [`decisions/`](decisions/) with [pinned-decision-tests](https://github.com/justengel/pinned-decision-tests) (`pdt`). Records marked `decided_by = "agent"` were proposed by an AI agent during the build and are not confirmed by the author.
+[`decisions/`](decisions/) records the design rationale for the format, using [pinned-decision-tests](https://github.com/justengel/pinned-decision-tests) (`pdt`): each record gives the rule, why it was chosen and the rejected alternatives. Most records are unconfirmed proposals (`decided_by = "agent"`), not decisions confirmed by the author.
 
 ## License
 

@@ -1,5 +1,5 @@
 // Line scanner: the single source of truth for vdoc md block structure
-// (docs/SPEC-v1.3-draft.md §2-§5, §13). Used by the markdown-it plugin
+// (SPEC.md §2-§5, §13). Used by the markdown-it plugin
 // (render), the linter and the formatter so all three agree on openers,
 // closers, titles, children and unclosed blocks.
 
