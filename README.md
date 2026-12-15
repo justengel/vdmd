@@ -66,7 +66,7 @@ curl -fsSL https://github.com/justengel/vdmd/releases/latest/download/install.sh
 
 ![The showcase sample in the viewer, in dark mode](docs/images/showcase-dark.png)
 
-The full grammar is in [SPEC.md](SPEC.md) (V1.3).
+The full grammar is in [SPEC.md](SPEC.md) (V1.3). Extensions and local themes for V2 are proposed (not implemented) in [docs/proposals/extensions-v2.md](docs/proposals/extensions-v2.md).
 
 **The rule:** nothing changes meaning unless the author wrote it explicitly, or it is standard Markdown practice. Values, numbers and dates are shown exactly as written. There are no automatic status colors, no derived arrows and no guessed titles.
 
