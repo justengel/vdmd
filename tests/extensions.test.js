@@ -275,3 +275,13 @@ describe('operator build (--extension DIR) and settings', () => {
     expect((await prepareExtensions({ exclude: ['vd-chart'] })).list).toEqual([]);
   });
 });
+
+describe('browser extension build stays valid JavaScript', () => {
+  it('dist/vdmd-extension/viewer.js parses (the inline-script unescape must not break regex literals)', async () => {
+    const { buildExtension } = await import('../scripts/build-extension.js');
+    await buildExtension();
+    const js = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'dist', 'vdmd-extension', 'viewer.js'), 'utf8');
+    expect(js).toContain('vdmd-ext-code-');
+    expect(() => new Function(js)).not.toThrow();
+  });
+});

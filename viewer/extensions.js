@@ -308,7 +308,7 @@ function frameHtml(entry, reg) {
   } else {
     const code = codeText(entry);
     if (code == null) throw new Error('extension code not found in this page');
-    if (/<\/script|<!--/i.test(code)) throw new Error('extension code cannot be framed');
+    if (/<[/]script|<[!]--/i.test(code)) throw new Error('extension code cannot be framed');
     codeSrc = "'" + entry.hash + "'";
     codeTag = S_OPEN + '>' + code + S_CLOSE;
   }
