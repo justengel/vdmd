@@ -1,0 +1,32 @@
+name: Release
+
+# On a version tag (v*), builds the prebuilt downloads and attaches them to a
+# GitHub Release. Users of the downloads do not need Node or npm.
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run bundle
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/vdmd-windows.zip
+            dist/vdmd-unix.tar.gz
+            dist/vdmd-extension.zip
+            dist/vdmd-viewer.html
+          generate_release_notes: true

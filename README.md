@@ -57,7 +57,48 @@ Other blocks: `progress` (`- Label: 60%` or `3/5`), `timeline` (`- WHEN: event`)
 
 Removed in V1.3 (pre-release, no migration): automatic status colors and `Key: Value` chips, number and date formatting, `(+8%)` deltas, `good=`, `highlight=`, `exclude=` (use `hide=`), `--- Label` children (use `+++ Label`), titles on the opener and the line-1 `uses:` header. `vdmd fmt` rewrites the last three.
 
-## Open the viewer
+## Viewing .vdmd files
+
+Viewing never needs Node, npm or a server. Pick one of these:
+
+### 1. Windows: double-click a .vdmd (no install)
+
+Download `vdmd-windows.zip` from the Releases page and unzip it anywhere, for example `C:\Users\<you>\vdmd-windows`. The folder is ready to use as is: it contains the launcher (`vdmd.cmd`, `vdmd.ps1`), the viewer (`vdmd-viewer.html`) and the icon. It uses only Windows PowerShell 5.1, which is part of Windows.
+
+- **One file from a terminal or an agent:** `vdmd.cmd path\to\file.vdmd` (or `powershell -ExecutionPolicy Bypass -File vdmd.ps1 path\to\file.vdmd`). It writes a self-contained page to `%TEMP%\vdmd-open\` and opens it in your default browser (Brave, if that is your default). Add `--browser chrome|edge|firefox|<exe>` to choose another browser, `--no-open` to only write the page and print its path, or `--out file.html` to save the page somewhere else.
+- **Double-click:** run `install.cmd` once. It associates `.vdmd` with this folder for your user account only (`HKCU\Software\Classes`, no admin). After that, double-clicking a `.vdmd` file opens it rendered. Opening goes through `wscript.exe` and a small `vdmd-open.vbs` shim that starts PowerShell hidden, so no console window flashes. `uninstall.cmd` undoes it and restores any earlier association.
+- **Optional:** `install.cmd --path` also adds the folder to your user PATH, so `vdmd file.vdmd` works from any terminal opened afterwards. `uninstall.cmd` removes it again.
+- Keep the folder where it is. If you move it, run `install.cmd` again.
+- If Windows keeps opening `.vdmd` with another app, right-click the file, choose **Open with > Choose another app > vdoc markdown document > Always**.
+
+The launcher embeds the document in the viewer (safely: text such as `</script>` inside a document cannot break out of the page), adds the theme files the document names from its folder, and copies local images next to the page.
+
+**macOS and Linux:** `vdmd-unix.tar.gz` has `vdmd.sh`, which does the same with only `sh` and `awk`: `./vdmd.sh path/to/file.vdmd`.
+
+### 2. Browser extension (Chrome, Brave, Edge)
+
+With the extension, opening a `.vdmd` file from disk (`file:///...vdmd`), from `raw.githubusercontent.com` or from a gist raw URL shows it rendered instead of as plain text. A **Raw text** button in the corner switches back to the plain text.
+
+1. Download `vdmd-extension.zip` from Releases and unzip it, or use the `extension/` sources after building them with `npm run bundle`.
+2. Open `brave://extensions` (or `chrome://extensions`, `edge://extensions`) and turn on **Developer mode**.
+3. Click **Load unpacked** and pick the unzipped folder.
+4. For files on your disk, open the extension's **Details** and turn on **Allow access to file URLs**.
+
+The extension bundles all of its code, including DOMPurify and Mermaid. It loads nothing from the network. The toolbar button opens the extension's own viewer page, where you can drop a `.vdmd` file or pick one with **Open**. That page also helps if a browser ever downloads a `.vdmd` instead of showing it. In testing, Chrome showed local `.vdmd` files as plain text, so the extension could render them directly.
+
+The extension is not published to any store.
+
+### 3. Hosted viewer, for sharing (once the repository is public)
+
+When the repository is public and GitHub Pages is on, `https://justengel.github.io/vdmd/vdmd-viewer.html` is the viewer as a single web page. Send someone that link and they can drop a `.vdmd` file onto it or use **Open**. Nothing is uploaded. For a raw `.vdmd` link on the web, `?src=<url>` also works when that server allows it.
+
+You can also send someone the single file `vdmd-viewer.html` itself (it is in the Windows zip). They double-click it and drop a `.vdmd` file onto the page.
+
+## For contributors / development
+
+Everything here is optional. Viewing files does not need it (see [Viewing .vdmd files](#viewing-vdmd-files)).
+
+### Build the viewer
 
 Run `npm install` once, then `npm run build`. The build writes self-contained HTML files to `dist/`. Each one inlines its JavaScript, CSS and Mermaid, so nothing is fetched from the network when you open it.
 
@@ -79,43 +120,18 @@ The toolbar has **Open**, a **Theme** menu, **Add theme**, a **Lock my theme** s
 
 `node scripts/build-viewer.js --theme ./ocean.theme.json` inlines a theme file into every page, so the theme travels with the HTML.
 
-## Open a file in the browser
+### Build the downloads
 
-**To view a .vdmd file run `vdmd open <file>`** (from a clone: `node bin/vdmd.js open <file>`).
+`npm run bundle` builds the viewer and writes the release files to `dist/`: `vdmd-windows/` and `vdmd-windows.zip`, `vdmd-unix/` and `vdmd-unix.tar.gz`, `vdmd-extension/` and `vdmd-extension.zip`. Pushing a tag `v*` runs the Release workflow, which attaches those files to a GitHub Release. The zips are fully built, so people who download them do not run npm.
 
-Once `vdmd register` has been run (see below), double-clicking a `.vdmd` file opens it rendered in the browser.
+### `vdmd open` and `vdmd register` (Node, optional)
 
-From a clone, after `npm install`:
+From a clone, after `npm install`, `node bin/vdmd.js open path/to/file.vdmd` does what the launchers above do, using Node. `--browser`, `--no-open` and `--watch` (re-render on save, the page reloads every 2 seconds) work here. `node bin/vdmd.js register` / `unregister` associate `.vdmd` through Node instead of the bundle's `install.cmd`. On Windows the bundle is the simpler choice, because it needs no Node.
 
-```sh
-node bin/vdmd.js open path/to/file.vdmd
-```
+### CLI (Node, optional)
 
-This renders the file into a self-contained viewer page (the viewer with the document embedded, plus any theme file the document names and any local images it shows) in the OS temp folder, and opens it in the default browser. Nothing is written next to your file, and no server runs.
+The Node CLI is for development: formatting, linting, rendering fragments, and a cross-platform `vdmd open`.
 
-| Option | Effect |
-|---|---|
-| `--browser brave`, `--browser chrome`, `--browser edge`, `--browser firefox` | Open in that browser instead of the default. A path to a browser executable also works. |
-| `--watch` | Re-render whenever the file (or a `NAME.theme.json` next to it) is saved. The page reloads itself every 2 seconds. Press Ctrl+C to stop. |
-| `--no-open` | Only write the page and print its path. |
-
-To type `vdmd open file.vdmd`, run `npm link` once in the clone. `npx vdmd open file.vdmd` works from inside the clone after `npm install`.
-
-### Double-click a .vdmd file
-
-```sh
-node bin/vdmd.js register     # associate .vdmd for this user
-node bin/vdmd.js unregister   # undo it completely
-```
-
-- **Windows:** writes only under `HKCU\Software\Classes` (no admin). `.vdmd` is associated with `vdmd.Document`, whose open command runs a small `wscript.exe` shim in `%LOCALAPPDATA%\vdmd\`. The shim starts `node.exe` (absolute path recorded at registration) with `bin\vdmd.js open "%1"` in a hidden window, so no console flashes. A blue "vd" icon is set for `.vdmd`. If `.vdmd` already had a per-user association, `unregister` restores it. If Windows has a default app chosen in Settings > Default apps, that choice wins; pick "vdoc markdown document" there once.
-- **Linux:** writes `~/.local/share/applications/vdmd-open.desktop` and a mime definition, and sets it as the default with `xdg-mime`.
-- **macOS:** not supported; use `vdmd open <file>`.
-- Moving or deleting the clone breaks the association until `register` is run again from the new location.
-
-You can also double-click `dist/vdmd-viewer.html` (after `npm run build`) and drop a `.vdmd` file onto the page, or click **Open** and pick a file.
-
-## CLI
 
 ```sh
 node bin/vdmd.js fmt    file.vdmd [--write]            # canonical form (print, or rewrite in place)

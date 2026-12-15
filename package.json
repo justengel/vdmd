@@ -21,7 +21,8 @@
     "test": "vitest run",
     "fmt": "node bin/vdmd.js fmt",
     "lint": "node bin/vdmd.js lint",
-    "build": "node scripts/build-viewer.js"
+    "build": "node scripts/build-viewer.js",
+    "bundle": "node scripts/build-bundles.js"
   },
   "dependencies": {
     "dompurify": "^3.5.1",
