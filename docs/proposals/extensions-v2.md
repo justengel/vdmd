@@ -44,7 +44,7 @@ An extension block is an ordinary `:::` block whose name contains a hyphen:
 ```
 
 - **The name must contain a hyphen.** This is the rule HTML custom elements use (`<acme-chart>`). V1 block names never contain a hyphen, so an extension can never shadow a built-in block, and adding a built-in later can never break an extension. Names match `[a-z][a-z0-9]*(-[a-z0-9]+)+`.
-- **The first segment is the namespace.** In `acme-chart`, that's `acme`. `vd-` and `vdmd-` are reserved for official extensions. There's no central registry; a company uses its own short prefix.
+- **The first segment is the namespace.** In `acme-chart`, that's `acme`. `vd-` and `vdmd-` are reserved for extensions that live in the vdmd repo (§9.2). There's no central registry; a company uses its own short prefix.
 - **Props are the usual `key=value` opener options.** The body is ordinary Markdown: headings for titles, `+++` for children, tables for data. An extension reads the parsed body; it never reads raw HTML, because documents still have none.
 - **The document gives no version and no location.** It names the block and nothing else (rule 4), so there's never a URL to fetch.
 - **On GitHub and in any plain Markdown viewer** the block reads as text: the opener line, a heading and a table. The data stays readable without vdmd.
@@ -134,7 +134,7 @@ export function render(block, ui) {
 - The block becomes an `<iframe sandbox="allow-scripts">`, **without** `allow-same-origin`. It has an opaque origin, no access to the viewer page, cookies or storage, no top navigation, no popups and no forms.
 - Data goes in once with `postMessage` (the same `block` object as in shadow mode, as plain data). Only a requested height comes back. The viewer ignores every other message and checks `event.source`.
 - The frame's own CSP is `default-src 'none'; script-src` (the extension's hash or its packaged file)`; style-src 'unsafe-inline'; img-src data:`, so it has no network either.
-- **In the browser extension**, the frame is a page listed under `sandbox` in the extension manifest. Sandboxed pages have no access to extension APIs and have their own CSP. The browser extension's own code stays fixed; only code the person picked runs, and it runs only in that sandbox. Whether the Chrome Web Store accepts this is still open (§11, question 7).
+- **In the browser extension**, the frame is a page listed under `sandbox` in the extension manifest. Sandboxed pages have no access to extension APIs and have their own CSP. The browser extension's own code stays fixed; only code the person picked runs, and it runs only in that sandbox. Whether the Chrome Web Store accepts this is still open (§12, question 7).
 
 ### 6.3 What an extension can never do
 
@@ -204,7 +204,53 @@ Until then, extension blocks show the placeholder with **W605**.
 
 **Name conflicts.** If two sources provide the same name, the operator's build wins over local extensions, with lint **W603** (`two extensions named acme-chart; using the viewer's own`).
 
-## 9. Lint codes (new)
+## 9. Promoting extensions into vdmd
+
+**Goal (Justin, Dec 15, 2026):** a really useful extension should have an easy way into the base product. Browser extensions don't show on phones, and running your own viewer website just to share one is a pain.
+
+*Everything below this goal is an agent-made design choice, not yet confirmed by Justin.*
+
+**Why it fits the rules.** vdmd's own build is an operator build (rule 3a). A built-in extension is just one the vdmd project chose to bundle, and it ships everywhere vdmd ships: the single-file viewer, the Pages site, the launchers and the browser extension. It never needs a browser extension or a custom site.
+
+### 9.1 Contribution path
+
+1. Write the extension against the same API (§5). Develop and use it locally with `vdmd ext add` or the browser extension.
+2. Open a pull request that adds `extensions/<name>/` to the vdmd repo: the package (§5), tests and a short README with an example document.
+3. The pull request is reviewed against a checklist that CI enforces where it can:
+   - **Schema:** every prop typed, defaults set, no free-form HTML or CSS props.
+   - **Security:** shadow-mode output passes the sanitizer unchanged (CI renders the hostile-document corpus through it); no `eval`, no `Function`, no network, no storage, no globals.
+   - **Tests:** unit tests plus a rendered example; lint codes covered for bad props.
+   - **Size:** within the size budget (§9.3).
+   - **License:** MIT-compatible, dependencies included; third-party notices added.
+   - **Placeholder:** the block still reads well as plain Markdown when the extension is missing (GitHub, older viewers).
+4. Once merged, it ships in the next release. A built-in follows vdmd's version, has a CHANGELOG entry, and can be removed only in a major version.
+
+### 9.2 Names never change on promotion
+
+Two kinds of name, decided from the start, so promotion never renames a block and no alias is ever needed (pre-release rule: no migration paths):
+
+- **Third-party extensions keep their own name forever.** If `acme-chart` is promoted, it ships as `acme-chart`. Documents written before promotion keep working, and the author's prefix stays as credit.
+- **`vd-` names exist only for extensions that live in the vdmd repo from their first pull request.** An extension meant to be standard from day one is proposed there as `vd-chart`, can be merged off by default (`"status": "incubating"` in its manifest) while it settles, and keeps the name when turned on.
+
+Why not rename to `vd-` on promotion: that would break every existing document or require an alias, which the pre-release rule forbids. Why not a shared namespace that anyone can use before review: two people could ship different `vd-chart`s locally, and promotion would break one of them. A built-in name wins over a local extension with the same name (**W603**), like an operator build does.
+
+### 9.3 Fast opening: on by default, loaded only when used
+
+- **Built-ins are available by default.** A document that names one just works, with no setting. An operator can leave any of them out of their build.
+- **Their code isn't run when the page opens.** Each built-in is stored like Mermaid is today: as inert text in the single-file viewer (or a separate file in the split and extension builds). It's evaluated only when the document contains its block. Its SHA-256 is in the page CSP, so loading on demand needs no `unsafe-eval`.
+- **Size budget:** 30 KB minified and gzipped per built-in, and the opening cost of a document that uses no extension stays unchanged. CI fails a pull request that exceeds the budget. A heavier extension needs an explicit exception in review.
+
+### 9.4 Phones
+
+Phone browsers generally don't run the desktop vdmd browser extension. Chrome on Android has no extension support, and Safari on iOS only runs extensions shipped inside an App Store app. The launcher and CLI don't exist on phones either. So on a phone:
+
+- built-in (promoted) extensions work everywhere: the Pages site, a shared single-file viewer and an emailed viewer page;
+- an operator's bundled extensions work on that operator's hosted viewer;
+- extensions installed only locally (browser extension, launcher) show the placeholder card with **W601**. The block's content stays readable as plain Markdown.
+
+That's the main reason the promotion path matters: it is the only way a third-party extension works for everyone, phones included.
+
+## 10. Lint codes (new)
 
 | Code | Meaning |
 |---|---|
@@ -215,14 +261,14 @@ Until then, extension blocks show the placeholder with **W605**.
 | W605 | local extensions are turned off on this viewer |
 | W606 | local extension file changed since it was added |
 
-## 10. Not in V2
+## 11. Not in V2
 
 - **Inline (span) extensions.** `[x]{.acme-tag}` stays a theme class word.
 - **Network access, `eval` and WebAssembly for extensions.**
-- **A public registry or install-from-URL.**
+- **A public registry or install-from-URL.** The way to share an extension widely is to promote it into vdmd (§9).
 - **Extensions that change parsing**, such as new syntax or new fence types.
 
-## 11. Open questions
+## 12. Open questions
 
 1. **Network.** Should an operator be able to grant an extension specific origins (added to `connect-src`) for live data, or stay offline-only in V2?
 2. **WebAssembly.** Allow `'wasm-unsafe-eval'` for operator-bundled extensions only, as an explicit per-extension flag?
