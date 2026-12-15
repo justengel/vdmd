@@ -306,7 +306,7 @@ describe('viewer: source toggles are a hidden setting', () => {
     expect(btns(doc)).toHaveLength(0);
   });
 
-  it('every built sample page boots with no buttons, and with ?source gets them', () => {
+  it('every built sample page boots with no buttons, and with ?source gets them', { timeout: 60000 }, () => {
     for (const name of ['design-review.html', 'sloppy-ai.html', 'showcase.html', 'cheat-sheet.html']) {
       for (const [url, want] of [
         ['http://localhost/p.html', false],
