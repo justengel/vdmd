@@ -66,10 +66,12 @@ describe('viewer Settings menu', () => {
     const before = theme(doc);
     expect(before).not.toBe('dark');
     pick(doc, win, 'vd-mode', 'dark');
-    expect(theme(doc)).toBe('dark');
+    expect(theme(doc)).toBe(before);
+    expect(doc.documentElement.getAttribute('data-vd-scheme')).toBe('dark');
     expect(win.localStorage.getItem('vdmd:mode')).toBe('dark');
     const again = view('design-review.html', { 'vdmd:mode': 'dark' });
-    expect(theme(again.doc)).toBe('dark');
+    expect(theme(again.doc)).toBe(before);
+    expect(again.doc.documentElement.getAttribute('data-vd-scheme')).toBe('dark');
     expect(again.doc.querySelector('input[name="vd-mode"][value="dark"]').checked).toBe(true);
   });
 
@@ -84,11 +86,13 @@ describe('viewer Settings menu', () => {
     expect(win.localStorage.getItem('vdmd:mode')).toBeNull();
   });
 
-  it('an explicit Dark mode also darkens sections that name their own theme', () => {
+  it('sections that name their own theme keep it in Dark and Light mode', () => {
     const { doc, win } = view('design-review.html');
     expect(doc.querySelector('.vd-section[data-vd-theme]')).not.toBeNull();
     pick(doc, win, 'vd-mode', 'dark');
-    expect(doc.querySelector('.vd-section[data-vd-theme]')).toBeNull();
+    expect(doc.querySelector('.vd-section[data-vd-theme]')).not.toBeNull();
+    pick(doc, win, 'vd-mode', 'light');
+    expect(doc.querySelector('.vd-section[data-vd-theme]')).not.toBeNull();
   });
 
   it('density and text size apply and are remembered', () => {

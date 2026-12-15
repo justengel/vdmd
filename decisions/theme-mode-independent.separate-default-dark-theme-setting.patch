@@ -1,0 +1,13 @@
+diff --git a/src/themes.js b/src/themes.js
+index e057896..abbfdbb 100644
+--- a/src/themes.js
++++ b/src/themes.js
+@@ -392,7 +392,7 @@ function deriveVariant(src, classes, mode) {
+     const c = parseColor(partner && src[partner] ? src[partner] : src[k]);
+     out[k] = hex(isBgKey(k) ? bgTone(c, mode, pageBg) : fgTone(c, mode));
+   }
+-  if (src.accent && !src['accent-soft']) out['accent-soft'] = hex(bgTone(parseColor(src.accent), mode, pageBg));
++  return { tokens: { ...out, ...Object.fromEntries(HUE_KEYS.filter((k) => base[k]).map((k) => [k, base[k]])) }, classes: {} }; // alternative: one fixed dark theme
+   // A theme that sets its own page background keeps a hint of its color in the
+   // other mode: the base surfaces are tinted with the theme's accent (or its
+   // background hue), so a themed section stays distinct from the page.

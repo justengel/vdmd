@@ -272,14 +272,20 @@ function applyTheme() {
   const chosen = userTheme();
   const { theme: base, source } = cascade({ user: chosen, doc: state.docTheme });
   const mode = currentMode();
-  const theme = applyMode(base, mode, systemDark());
+  // The theme always applies. Appearance only picks which of the theme's two
+  // variants (light or dark) is shown; Auto follows the system.
+  const theme = base;
+  const scheme = mode === 'auto' ? (systemDark() ? 'dark' : 'light') : mode;
+  html.setAttribute('data-vd-scheme', scheme);
   html.setAttribute('data-vd-theme', theme);
   html.setAttribute('data-vd-mode', mode);
   const note = $('#vd-theme-note');
-  if (note) note.textContent = theme === base ? `${theme} · ${source}` : `${theme} · ${mode === 'auto' ? 'auto (system)' : mode + ' mode'}`;
+  if (note) note.textContent = `${theme} · ${source}${mode === 'auto' ? ' · auto (' + scheme + ')' : ' · ' + mode + ' mode'}`;
   // A reader choice or an explicit Light/Dark mode also applies inside sections
   // that name their own theme, so the whole page follows the reader.
-  const overrideSections = !!chosen || mode === 'light' || mode === 'dark' || theme !== base;
+  // Sections that name a theme keep it in Light, Dark and Auto. Only a theme the
+  // reader picked in Settings replaces section themes across the whole page.
+  const overrideSections = !!chosen;
   for (const sec of $$('#vd-doc .vd-section')) {
     const t = themeIdFor(sec.getAttribute('data-theme'));
     if (t && !overrideSections) sec.setAttribute('data-vd-theme', t);
@@ -972,7 +978,7 @@ async function renderMermaid(root) {
 }
 
 async function drawMermaid(root, m) {
-  const dark = document.documentElement.getAttribute('data-vd-theme') === 'dark';
+  const dark = document.documentElement.getAttribute('data-vd-scheme') === 'dark';
   try {
     m.initialize({
       startOnLoad: false,
@@ -1064,6 +1070,31 @@ function closeLint() {
 // ---------------------------------------------------------------------------
 // show a document
 
+
+// A missing image shows a clear placeholder instead of a tiny broken-image icon.
+function markMissingImages(root) {
+  for (const img of $$('img', root)) {
+    const fail = () => {
+      if (img.classList.contains('vd-img-missing')) return;
+      img.classList.add('vd-img-missing');
+      const box = document.createElement('span');
+      box.className = 'vd-img-missing-box';
+      box.setAttribute('role', 'img');
+      const alt = img.getAttribute('alt') || '';
+      const src = img.getAttribute('src') || '';
+      box.setAttribute('aria-label', `Image not found: ${alt || src}`);
+      const t = document.createElement('strong');
+      t.textContent = 'Image not found';
+      const d = document.createElement('span');
+      d.textContent = (alt ? alt + ' — ' : '') + src;
+      box.append(t, d);
+      img.replaceWith(box);
+    };
+    img.addEventListener('error', fail);
+    if (img.complete && img.naturalWidth === 0 && img.getAttribute('src')) fail();
+  }
+}
+
 // Unclosed-block banner (§4.5): the renderer writes it as the first element;
 // the viewer turns each line number into a link to that block and adds a
 // button that opens the warnings panel (W101).
@@ -1132,6 +1163,7 @@ export function showDocument(src, name) {
   refreshThemeCss();
   const doc = $('#vd-doc');
   doc.innerHTML = res.html;
+  markMissingImages(doc);
   enhance(doc);
   $('#vd-empty').hidden = true;
   doc.hidden = false;

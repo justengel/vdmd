@@ -9,8 +9,8 @@
 // Themes named in front matter are read from NAME.theme.json next to the
 // document (or a ./relative path inside its folder); --theme names a file
 // directly and overrides the document's `theme:`.
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { basename } from 'node:path';
+import { readFileSync, writeFileSync, existsSync, statSync } from 'node:fs';
+import { basename, dirname, resolve } from 'node:path';
 import { fmt, lint, render } from '../src/index.js';
 import { isError } from '../src/lint.js';
 import { fileThemeResolver, readThemeFile } from '../src/themes-node.js';
@@ -57,6 +57,34 @@ async function openMain(rest) {
     return 1;
   }
   return 0;
+}
+
+
+// W502: a local image the document references (Markdown image or figure) is not
+// in the document's folder. Remote URLs and data: images are not checked.
+function missingLocalImages(src, file) {
+  const dir = dirname(resolve(file));
+  const out = [];
+  const lines = String(src).split(/\r?\n/);
+  let fence = null;
+  lines.forEach((line, i) => {
+    const f = /^\s{0,3}(`{3,}|~{3,})/.exec(line);
+    if (fence) {
+      if (f && f[1][0] === fence[0] && f[1].length >= fence.length) fence = null;
+      return;
+    }
+    if (f) { fence = f[1]; return; }
+    line = line.replace(/`[^`]*`/g, '');
+    for (const m of line.matchAll(/!\[[^\]]*\]\(\s*<?([^)\s>]+)>?/g)) {
+      let ref = m[1];
+      if (/^[a-z][a-z0-9+.-]*:/i.test(ref) || ref.startsWith('//') || ref.startsWith('/') || ref.startsWith('\\')) continue;
+      if (!/\.[a-z0-9]{2,5}$/i.test(ref.split(/[?#]/)[0])) continue;
+      try { ref = decodeURIComponent(ref); } catch { /* keep */ }
+      const target = resolve(dir, ref);
+      if (!existsSync(target) || !statSync(target).isFile()) out.push({ code: 'W502', line: i + 1, message: `image file not found: ${m[1]}` });
+    }
+  });
+  return out;
 }
 
 async function main(argv) {
@@ -129,6 +157,8 @@ async function main(argv) {
   }
   if (cmd === 'lint') {
     const ws = lint(src, opts);
+    ws.push(...missingLocalImages(src, file));
+    ws.sort((a, b) => a.line - b.line);
     for (const w of ws) process.stdout.write(`${file}:${w.line} ${w.code} ${w.message}\n`);
     return ws.some(isError) ? 1 : 0;
   }

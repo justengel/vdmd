@@ -1,0 +1,25 @@
+[[decision]]
+id = "theme-mode-independent"
+rule = "Appearance (Auto, Light, Dark) is the reader's choice and a theme supplies colors for both light and dark; they are independent, and the theme always applies, including section themes. Every built-in theme has a light and a dark variant. A NAME.theme.json file may add optional light and dark sections with the same token and class-word keys. If a theme gives only one set of colors, the other variant is derived: neutral surfaces, text and borders come from the built-in palette of that mode, and accent, semantic and palette colors keep their hue but move to a tone that reads on that mode's background. The viewer sets data-vd-scheme on the page and theme CSS defines custom properties per theme and mode. There is no separate default dark theme setting."
+why = "With Dark selected, the document theme and section themes were replaced by the built-in dark theme, so the ocean section looked the same as the rest of the page. Documentation sites such as Material for MkDocs, Docusaurus and GitHub treat the color scheme as the reader's choice and give each theme colors for both schemes."
+decided_by = "agent"
+explain = "Dark mode no longer throws away the theme. Each theme has a light look and a dark look, and a section with its own theme, such as ocean, still looks different from the rest of the page in both light and dark. A theme file can spell out both looks, or give one and let vdmd work out the other."
+impact = "high"
+examples = [
+  { chosen = "::: section theme=ocean\nThis part of the page uses the ocean theme.\n:::\n\nSettings > Appearance > Dark: the page is dark and the ocean section is a dark blue-tinted ocean, still distinct.", lang = "vdmd" },
+  { chosen = "{ \"accent\": \"#0b6bcb\", \"light\": { \"bg\": \"#f4f8fb\" }, \"dark\": { \"bg\": \"#0d1b2a\" } }", lang = "json" },
+  { alt = "Settings > Appearance > Dark replaces the document theme and every section theme with the built-in dark theme." },
+  { before = "Dark mode: the ocean section and the rest of the page were the same dark colors." },
+  { after = "Dark mode: the ocean section keeps ocean's colors, in their dark variant." },
+]
+test = "tests/theme-modes.test.js::derived variants keep the theme hue in both directions"
+
+[[decision.rejected]]
+value = "separate-default-dark-theme-setting"
+patch = "theme-mode-independent.separate-default-dark-theme-setting.patch"
+why = "Add a separate setting for which theme to use in dark mode, like an app theme picker in VS Code. That is an editor model, not documentation practice, and it makes the reader manage two themes instead of one theme plus an appearance choice."
+
+[[decision.rejected]]
+value = "dark-mode-requires-explicit-dark-section"
+patch = "theme-mode-independent.dark-mode-requires-explicit-dark-section.patch"
+why = "Only themes that write a dark section get a dark variant; others fall back to the built-in dark theme. Existing theme files would lose their theme in dark mode."

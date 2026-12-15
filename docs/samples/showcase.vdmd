@@ -128,8 +128,8 @@ Documents are script-free so they are safe to open from anywhere.
 :::
 
 ::: figure width=wide
-![System diagram](diagram.png)
-The system at a glance.
+![System diagram](images/flow.png)
+Figure 1. The system at a glance: an image or diagram with a caption.
 :::
 
 ::: section theme=ocean density=compact

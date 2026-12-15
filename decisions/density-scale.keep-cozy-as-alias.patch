@@ -1,0 +1,13 @@
+diff --git a/src/schema.js b/src/schema.js
+index 6a66da0..d493266 100644
+--- a/src/schema.js
++++ b/src/schema.js
+@@ -88,7 +88,7 @@ export const BLOCKS = {
+   },
+   section: {
+     theme: { type: 'name' },
+-    density: { type: 'enum', values: ['compact', 'comfortable', 'spacious'] },
++    density: { type: 'enum', values: ['compact', 'comfortable', 'spacious', 'cozy'] },
+     style: STYLE,
+   },
+ };

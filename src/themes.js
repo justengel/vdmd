@@ -66,7 +66,7 @@ export const BADGE_DEFAULTS = { 'badge-shape': 'pill', 'badge-style': 'outline',
 
 const SEMANTIC = ['info', 'tip', 'success', 'warning', 'danger', 'neutral'];
 const PALETTE = ['red', 'green', 'yellow', 'blue', 'purple', 'gray'];
-const COLOR_TOKENS = ['bg', 'surface', 'text', 'muted', 'accent'];
+const COLOR_TOKENS = ['bg', 'surface', 'surface-2', 'text', 'muted', 'border', 'accent', 'accent-soft', 'on-accent'];
 for (const n of [...SEMANTIC, ...PALETTE]) COLOR_TOKENS.push(n, `${n}-bg`);
 // Foreground tokens held to the contrast floor against bg and surface.
 const FG_TOKENS = ['text', 'muted', 'accent', ...SEMANTIC, ...PALETTE];
@@ -192,9 +192,25 @@ export function validateTheme(json) {
     warn('a theme file must be a JSON object of tokens');
     return { tokens, classes, warnings };
   }
+  const modes = {};
+  for (const m of ['light', 'dark']) {
+    if (json[m] === undefined) continue;
+    // "dark": true / false is the older token saying the theme's colors are dark.
+    if (m === 'dark' && typeof json[m] === 'boolean') continue;
+    if (!json[m] || typeof json[m] !== 'object' || Array.isArray(json[m])) {
+      warn('"' + m + '" must be an object of tokens (and optional "classes") for ' + m + ' mode; ignored');
+      continue;
+    }
+    const sub = { ...json[m] };
+    delete sub.light;
+    delete sub.dark;
+    const v = validateTheme(sub);
+    for (const w of v.warnings) warn('"' + m + '": ' + w);
+    modes[m] = v;
+  }
   for (const [k, raw] of Object.entries(json)) {
     if (META_KEYS.has(k)) continue;
-    if (k === 'classes') continue;
+    if (k === 'classes' || k === 'light' || (k === 'dark' && typeof raw !== 'boolean')) continue;
     if (!TOKEN_NAMES.includes(k)) {
       warn(`unknown token "${k}" ignored`);
       continue;
@@ -270,7 +286,7 @@ export function validateTheme(json) {
   }
   // Contrast floor (§9.1): foreground tokens against bg and surface; class
   // word colors against their own background, or the page background.
-  const base = BUILTIN_THEMES[tokens.dark ? 'dark' : 'clean'];
+  const base = BUILTIN_THEMES[tokens.dark || (tokens.bg && lum(parseColor(tokens.bg)) < 0.5) ? 'dark' : 'clean'];
   const bg = parseColor(tokens.bg || base.bg);
   const surface = parseColor(tokens.surface || base.surface);
   for (const k of FG_TOKENS) {
@@ -291,7 +307,150 @@ export function validateTheme(json) {
       d.color = fixed;
     }
   }
-  return { tokens, classes, warnings };
+  const result = { tokens, classes, warnings };
+  result.modes = resolveModes(result, modes);
+  return result;
+}
+
+
+// ---- light and dark variants ------------------------------------------------
+// Mode (Auto / Light / Dark) is the reader's choice; a theme supplies colors for
+// both modes. A theme may give "light" and "dark" sections. A missing variant is
+// derived from the built-in palette: neutral surfaces and text come from the
+// base palette of that mode, and accent, semantic and palette colors keep their
+// hue but move to a tone that reads on that mode's background.
+
+const HUE_KEYS = ['accent', 'accent-soft', ...SEMANTIC, ...SEMANTIC.map((n) => n + '-bg'), ...PALETTE, ...PALETTE.map((n) => n + '-bg')];
+
+function rgbToHsl([r, g, b]) {
+  r /= 255; g /= 255; b /= 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  if (max === min) return [0, 0, l];
+  const d = max - min;
+  const sat = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  let h;
+  if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+  else if (max === g) h = (b - r) / d + 2;
+  else h = (r - g) / d + 4;
+  return [h / 6, sat, l];
+}
+function hslToRgb([h, sat, l]) {
+  if (sat === 0) return [l * 255, l * 255, l * 255].map(Math.round);
+  const q = l < 0.5 ? l * (1 + sat) : l + sat - l * sat;
+  const p = 2 * l - q;
+  const f = (t) => {
+    if (t < 0) t += 1;
+    if (t > 1) t -= 1;
+    if (t < 1 / 6) return p + (q - p) * 6 * t;
+    if (t < 1 / 2) return q;
+    if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+    return p;
+  };
+  return [f(h + 1 / 3), f(h), f(h - 1 / 3)].map((v) => Math.round(v * 255));
+}
+function mixRgb(a, b, t) {
+  return a.map((v, i) => Math.round(v + (b[i] - v) * t));
+}
+function fgTone(c, mode) {
+  const [h, sat, l] = rgbToHsl(c);
+  const nl = mode === 'dark' ? Math.max(l, 0.72) : Math.min(l, 0.36);
+  return hslToRgb([h, sat, nl]);
+}
+function bgTone(c, mode, pageBg) {
+  return mixRgb(pageBg, fgTone(c, mode), mode === 'dark' ? 0.16 : 0.12);
+}
+function isBgKey(k) {
+  return k.endsWith('-bg') || k === 'accent-soft';
+}
+
+function fullTokens(partial, baseName) {
+  const base = BUILTIN_THEMES[baseName];
+  const out = {};
+  for (const [k, v] of Object.entries(base)) if (k !== 'dark') out[k] = v;
+  for (const k of COLOR_TOKENS) if (partial[k]) out[k] = partial[k];
+  if (partial.accent && !partial['accent-soft']) out['accent-soft'] = hex(mixRgb(parseColor(out.bg), parseColor(partial.accent), 0.12));
+  return out;
+}
+
+function floor(c, against) {
+  return Math.min(...against.map((b) => contrastRatio(c, b))) < CONTRAST_FLOOR ? meetFloor(c, against) : c;
+}
+
+function deriveVariant(src, classes, mode) {
+  const baseName = mode === 'dark' ? 'dark' : 'clean';
+  const base = BUILTIN_THEMES[baseName];
+  const out = {};
+  for (const [k, v] of Object.entries(base)) if (k !== 'dark') out[k] = v;
+  const pageBg = parseColor(base.bg);
+  const surface = parseColor(base.surface);
+  for (const k of HUE_KEYS) {
+    if (!src[k]) continue;
+    // A soft background takes its hue from its foreground partner (accent,
+    // info, red, ...), because authored soft backgrounds are often near-white.
+    const partner = k === 'accent-soft' ? 'accent' : k.endsWith('-bg') ? k.slice(0, -3) : null;
+    const c = parseColor(partner && src[partner] ? src[partner] : src[k]);
+    out[k] = hex(isBgKey(k) ? bgTone(c, mode, pageBg) : fgTone(c, mode));
+  }
+  if (src.accent && !src['accent-soft']) out['accent-soft'] = hex(bgTone(parseColor(src.accent), mode, pageBg));
+  // A theme that sets its own page background keeps a hint of its color in the
+  // other mode: the base surfaces are tinted with the theme's accent (or its
+  // background hue), so a themed section stays distinct from the page.
+  const other = BUILTIN_THEMES[mode === 'dark' ? 'clean' : 'dark'];
+  if (src.bg && src.bg !== other.bg) {
+    const tint = fgTone(parseColor(src.accent || src.bg), mode);
+    const k = mode === 'dark' ? 0.1 : 0.06;
+    out.bg = hex(mixRgb(pageBg, tint, k));
+    out.surface = hex(mixRgb(parseColor(base.surface), tint, k));
+    out['surface-2'] = hex(mixRgb(parseColor(base['surface-2']), tint, k));
+    out.border = hex(mixRgb(parseColor(base.border), tint, k * 2));
+  }
+  for (const k of FG_TOKENS) if (out[k]) out[k] = hex(floor(parseColor(out[k]), [parseColor(out.bg), parseColor(out.surface)]));
+  const cls = {};
+  for (const [n, d] of Object.entries(classes || {})) {
+    const o = { ...d };
+    if (d.background) o.background = bgTone(d.background, mode, pageBg);
+    if (d.color) {
+      let c = fgTone(d.color, mode);
+      if (d.background && contrastRatio(d.color, d.background) >= CONTRAST_FLOOR && lum(d.color) > 0.6 && mode === 'dark') {
+        c = o.background && lum(o.background) < 0.4 ? d.color : parseColor(base.text);
+      }
+      o.color = floor(c, o.background ? [o.background] : [pageBg, surface]);
+    }
+    if (d.border) o.border = { ...d.border, color: fgTone(d.border.color, mode) };
+    cls[n] = o;
+  }
+  return { tokens: out, classes: cls };
+}
+
+function looksDark(t) {
+  return t.dark === true || (!!t.bg && lum(parseColor(t.bg)) < 0.5);
+}
+
+function explicitVariant(merged, classes) {
+  return { tokens: fullTokens(merged, looksDark(merged) ? 'dark' : 'clean'), classes };
+}
+
+function resolveModes(result, modes) {
+  const top = result.tokens;
+  const out = {};
+  for (const mode of ['light', 'dark']) {
+    const other = mode === 'dark' ? 'light' : 'dark';
+    if (modes[mode]) {
+      out[mode] = explicitVariant({ ...top, ...modes[mode].tokens }, { ...result.classes, ...modes[mode].classes });
+      continue;
+    }
+    if (modes[other]) {
+      const src = { ...top, ...modes[other].tokens };
+      const cls = { ...result.classes, ...modes[other].classes };
+      if (looksDark(src) === (mode === 'dark')) out[mode] = explicitVariant(src, cls);
+      else out[mode] = deriveVariant(src, cls, mode);
+      continue;
+    }
+    if (looksDark(top) === (mode === 'dark')) out[mode] = explicitVariant(top, result.classes);
+    else out[mode] = deriveVariant(top, result.classes, mode);
+  }
+  return out;
 }
 
 // ---- CSS ---------------------------------------------------------------------
@@ -313,24 +472,12 @@ const DENSITY_SCALE = {
   comfortable: '--vd-sy-1:4px;--vd-sy-2:8px;--vd-sy-3:12px;--vd-sy-4:16px;--vd-sy-5:20px;--vd-sy-6:24px;--vd-sy-8:32px;--vd-sx-2:8px;--vd-sx-3:12px;--vd-sx-4:16px;--vd-sx-5:20px;--vd-sx-6:24px;--vd-page-x:24px;--vd-page-y:32px;--vd-lh:1.6;--vd-gap:16px',
   spacious: '--vd-sy-1:6px;--vd-sy-2:12px;--vd-sy-3:16px;--vd-sy-4:20px;--vd-sy-5:24px;--vd-sy-6:32px;--vd-sy-8:40px;--vd-sx-2:10px;--vd-sx-3:16px;--vd-sx-4:20px;--vd-sx-5:24px;--vd-sx-6:32px;--vd-page-x:32px;--vd-page-y:40px;--vd-lh:1.75;--vd-gap:24px',
 };
-export function compileThemeCss(id, theme) {
-  if (!/^[\w./-]+$/.test(id)) throw new Error(`invalid theme id ${id}`);
-  const t = theme.tokens || {};
-  const base = { ...BUILTIN_THEMES[t.dark ? 'dark' : 'clean'] };
+const decl = (vars) => Object.entries(vars).map(([k, v]) => `${k}:${v}`).join(';');
+
+function themeVars(t, classes) {
   const vars = {};
-  for (const [k, v] of Object.entries(base)) if (k !== 'dark') vars[`--vd-${k}`] = v;
-  for (const k of COLOR_TOKENS) if (t[k]) vars[`--vd-${k}`] = t[k];
-  if (t.accent && !t['accent-soft']) vars['--vd-accent-soft'] = `color-mix(in srgb, ${t.accent} 12%, ${vars['--vd-bg']})`;
-  if (t.font) vars['--vd-font'] = t.font;
-  if (t['mono-font']) vars['--vd-mono'] = t['mono-font'];
-  if (t.radius) vars['--vd-radius'] = t.radius;
-  const b = { ...BADGE_DEFAULTS, ...pick(t, Object.keys(BADGE_DEFAULTS)) };
-  vars['--vd-badge-radius'] = BADGE_RADIUS[b['badge-shape']];
-  vars['--vd-badge-size'] = BADGE_SIZE[b['badge-size']];
-  vars['--vd-badge-weight'] = b['badge-weight'];
-  vars['--vd-badge-case'] = b['badge-case'] === 'upper' ? 'uppercase' : 'none';
-  // class words: custom properties inherit, so the nearest theme scope wins
-  for (const [n, d] of Object.entries(theme.classes || {})) {
+  for (const [k, v] of Object.entries(t)) if (k !== 'dark') vars[`--vd-${k}`] = v;
+  for (const [n, d] of Object.entries(classes || {})) {
     if (d.color) vars[`--vd-cw-${n}-color`] = hex(d.color);
     if (d.background) vars[`--vd-cw-${n}-bg`] = hex(d.background);
     if (d.border) vars[`--vd-cw-${n}-border`] = `${d.border.width} solid ${hex(d.border.color)}`;
@@ -339,8 +486,29 @@ export function compileThemeCss(id, theme) {
     if (d.icon) vars[`--vd-cw-${n}-icon`] = cssString(THEME_ICONS[d.icon] + ' ');
     if (d.background || d.border) vars[`--vd-cw-${n}-pad`] = '0 .35em';
   }
+  return vars;
+}
+
+// A theme compiles to a light block and a dark block. The dark block applies
+// when the resolved appearance (data-vd-scheme on <html>) is dark.
+export function compileThemeCss(id, theme) {
+  if (!/^[\w./-]+$/.test(id)) throw new Error(`invalid theme id ${id}`);
+  const t = theme.tokens || {};
+  const modes = theme.modes || resolveModes({ tokens: t, classes: theme.classes || {} }, {});
+  const vars = themeVars(modes.light.tokens, modes.light.classes);
+  if (t.font) vars['--vd-font'] = t.font;
+  if (t['mono-font']) vars['--vd-mono'] = t['mono-font'];
+  if (t.radius) vars['--vd-radius'] = t.radius;
+  const b = { ...BADGE_DEFAULTS, ...pick(t, Object.keys(BADGE_DEFAULTS)) };
+  vars['--vd-badge-radius'] = BADGE_RADIUS[b['badge-shape']];
+  vars['--vd-badge-size'] = BADGE_SIZE[b['badge-size']];
+  vars['--vd-badge-weight'] = b['badge-weight'];
+  vars['--vd-badge-case'] = b['badge-case'] === 'upper' ? 'uppercase' : 'none';
   const sel = `[data-vd-theme="${id}"]`;
-  let css = `${sel}{${Object.entries(vars).map(([k, v]) => `${k}:${v}`).join(';')};color-scheme:${t.dark ? 'dark' : 'light'}}\n`;
+  let css = `${sel}{${decl(vars)};color-scheme:light}\n`;
+  const dvars = themeVars(modes.dark.tokens, modes.dark.classes);
+  const dsel = `:root[data-vd-scheme="dark"] ${sel},:root[data-vd-scheme="dark"]${sel}`;
+  css += `${dsel}{${decl(dvars)};color-scheme:dark}\n`;
   if (t.density && DENSITY_SCALE[t.density]) css += `${sel}{${DENSITY_SCALE[t.density]}}\n`;
   // badge look (§7.2); outline is the default in viewer/styles.css
   if (b['badge-style'] === 'soft') css += `${sel} .vd-badge{border-color:transparent}\n`;

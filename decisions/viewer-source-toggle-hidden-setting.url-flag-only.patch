@@ -1,25 +1,20 @@
 diff --git a/viewer/index.html b/viewer/index.html
-index 01b1756..b2aadc1 100644
+index 54ffb1d..f09e2ad 100644
 --- a/viewer/index.html
 +++ b/viewer/index.html
-@@ -31,12 +31,6 @@
-   <span class="vd-theme-note" id="vd-theme-note" aria-live="polite"></span>
-   <label class="vd-switch" id="vd-source-all-wrap" hidden><input type="checkbox" id="vd-source-all"><span>Show all source</span></label>
-   <button type="button" class="vd-btn vd-warn" id="vd-warn" aria-expanded="false" aria-controls="vd-lint">0 warnings</button>
--  <details class="vd-settings" id="vd-settings">
--    <summary class="vd-btn">Settings</summary>
--    <div class="vd-settings-menu" role="group" aria-label="Viewer settings">
--      <label class="vd-switch"><input type="checkbox" id="vd-source-setting"><span>Show source toggles</span></label>
--    </div>
--  </details>
- </header>
- <aside class="vd-lint" id="vd-lint" hidden aria-labelledby="vd-lint-title">
-   <div class="vd-lint-head"><h2 id="vd-lint-title">Lint warnings</h2><button type="button" class="vd-btn" id="vd-lint-close">Close</button></div>
+@@ -60,7 +60,6 @@
+           <label><input type="radio" name="vd-fontsize" value="large"><span>Large</span></label>
+         </div>
+       </fieldset>
+-      <label class="vd-switch vd-set-row"><input type="checkbox" id="vd-source-setting"><span>Show source toggles</span></label>
+       <p class="vd-about" id="vd-about">About: vdmd v<!--VDMD_VERSION--></p>
+     </div>
+   </details>
 diff --git a/viewer/main.js b/viewer/main.js
-index 2e5f2da..1520387 100644
+index 7b07bbd..d3d983a 100644
 --- a/viewer/main.js
 +++ b/viewer/main.js
-@@ -1267,7 +1267,11 @@ function initSettings() {
+@@ -1341,7 +1341,11 @@ function initSettings() {
    const box = $('#vd-source-setting');
    const all = $('#vd-source-all');
    const menu = $('#vd-settings');

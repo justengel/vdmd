@@ -626,7 +626,28 @@ theme: ./themes/brand
 Either way:
 
 - A section names its own theme with `::: section theme=ocean`.
-- The cascade is: built-in < document < section, unless the reader picks a theme in the viewer Settings, which then applies to the whole page. The viewer's Appearance mode (Auto, Light, Dark) is applied on top and is remembered by the browser. The contrast floor still applies.
+- The cascade is: built-in < document < section, unless the reader picks a theme in the viewer Settings, which then applies to the whole page. The contrast floor still applies.
+
+### 9.4 Appearance mode and themes are independent
+
+**Appearance (Auto, Light or Dark) is the reader's choice. A theme supplies colors for both light and dark, and the theme always applies.** This is the approach used by documentation sites such as Material for MkDocs, Docusaurus and GitHub: the color scheme follows the reader (`prefers-color-scheme` or a toggle), and each theme defines its colors for both schemes. Choosing Dark never replaces the document's theme or a section's theme with one built-in dark theme.
+
+- Every built-in theme (`clean`, `slate`, `warm`, `dark`) has a light variant and a dark variant.
+- A `NAME.theme.json` file may add optional `light` and `dark` sections with the same token and class-word keys:
+
+  ```json
+  {
+    "accent": "#0b6bcb",
+    "light": { "bg": "#f4f8fb" },
+    "dark": { "bg": "#0d1b2a", "accent": "#7cc4ff" }
+  }
+  ```
+
+- If a theme gives only one set of colors, the other variant is derived automatically. Neutral surfaces, text and borders come from the built-in palette of that mode (`dark` for a derived dark variant, `clean` for a derived light variant). The accent, semantic and palette colors keep their hue and move to a tone that reads on that mode's background. A theme that sets its own page background also tints the derived surfaces lightly with its accent, so a themed section stays distinct from the page in both modes. Documents still never contain CSS, and derivation uses only the built-in palette.
+- A section that names a theme uses that theme's variant for the current mode, so a themed section stays distinct in both light and dark.
+- The viewer sets `data-vd-scheme="light"` or `data-vd-scheme="dark"` on the page for the resolved mode, and theme CSS defines custom properties per theme and mode.
+- `"dark": true` in a theme file still means that the theme's own colors are dark colors.
+- There is no separate "dark theme" setting. A reader picks one theme and one appearance.
 - The prototype's line-1 `uses: theme=ocean` is no longer read (we are pre-release). `vdmd fmt` rewrites it to the chosen header, with W105.
 - The CSP stays `default-src 'none'`.
 
@@ -841,6 +862,7 @@ DON'T
 | W402 | Heading larger than the child level | New |
 | W403 | Setext heading inside a block | New |
 | W404 | Child block with no titles | New |
+| W502 | A local image referenced by the document (`vdmd lint`) is not in the document's folder | New |
 
 Dropped: W207 (`exclude=`; now plain W202), W210 (unknown metric key; there are no metric keys), W212 (`(…)` hint; the old form is not carried forward).
 

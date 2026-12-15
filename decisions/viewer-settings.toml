@@ -14,6 +14,7 @@ test = "tests/viewer-settings.test.js::Dark applies immediately on a document wi
 
 [[decision.rejected]]
 value = "keep-lock-my-theme-switch"
+patch = "viewer-appearance-mode-immediate.keep-lock-my-theme-switch.patch"
 why = "Keep Lock my theme. It explains why a choice did not apply, but it needs two clicks and the name does not say what it does."
 
 [[decision]]
@@ -33,4 +34,5 @@ test = "tests/viewer-settings.test.js::toolbar keeps only the essentials; the re
 
 [[decision.rejected]]
 value = "all-controls-in-toolbar"
+patch = "viewer-settings-menu-and-density.all-controls-in-toolbar.patch"
 why = "Keep theme, density and the rest in the toolbar. One click closer, but the toolbar wraps onto several rows on phones."

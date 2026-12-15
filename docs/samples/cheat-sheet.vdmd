@@ -19,7 +19,7 @@ One short section per component. In the viewer, Settings > Show source toggles (
 
 ## Themes
 
-The front matter above names the theme: `theme: brand`. Without it the reader's default theme applies.
+The front matter above names the theme: `theme: brand`. Without it the reader's default theme applies. A theme supplies colors for both light and dark. Appearance (Auto, Light or Dark) is the reader's choice in Settings and never replaces the theme, including a section's theme. A theme file may add `light` and `dark` sections; otherwise the other mode is derived automatically.
 
 ## Theme class words
 
@@ -354,6 +354,8 @@ Sharding by customer buys about six months, but every report needs a fan-out que
 :::
 
 ## Figure
+
+A figure is an image or diagram with a caption.
 
 ::: figure width=wide
 ![Request flow from billing to the regional replicas](images/flow.png)

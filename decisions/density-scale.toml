@@ -15,8 +15,10 @@ test = "tests/density.test.js::cozy is no longer a density value"
 
 [[decision.rejected]]
 value = "keep-cozy-as-alias"
+patch = "density-scale.keep-cozy-as-alias.patch"
 why = "Accept cozy as another name for comfortable. Friendlier to old files, but it keeps two names for one level; the format is pre-release and has no deprecation paths."
 
 [[decision.rejected]]
 value = "density-overrides-per-component"
+patch = "density-scale.density-overrides-per-component.patch"
 why = "Write separate compact and spacious rules for each component. Works, but every new component needs its own density rules, and the spacing drifts apart."

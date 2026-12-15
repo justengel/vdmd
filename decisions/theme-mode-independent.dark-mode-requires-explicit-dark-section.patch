@@ -1,0 +1,13 @@
+diff --git a/src/themes.js b/src/themes.js
+index 8c3caf8..5066b37 100644
+--- a/src/themes.js
++++ b/src/themes.js
+@@ -432,7 +432,7 @@ function resolveModes(result, modes) {
+       const src = { ...top, ...modes[other].tokens };
+       const cls = { ...result.classes, ...modes[other].classes };
+       if (looksDark(src) === (mode === 'dark')) out[mode] = explicitVariant(src, cls);
+-      else out[mode] = deriveVariant(src, cls, mode);
++      else out[mode] = explicitVariant(src, cls); // alternative: no derived variant
+       continue;
+     }
+     if (looksDark(top) === (mode === 'dark')) out[mode] = explicitVariant(top, result.classes);

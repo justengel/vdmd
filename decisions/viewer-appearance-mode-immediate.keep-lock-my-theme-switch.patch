@@ -1,0 +1,13 @@
+diff --git a/viewer/main.js b/viewer/main.js
+index 7b07bbd..ea57054 100644
+--- a/viewer/main.js
++++ b/viewer/main.js
+@@ -275,7 +275,7 @@ function applyTheme() {
+   // The theme always applies. Appearance only picks which of the theme's two
+   // variants (light or dark) is shown; Auto follows the system.
+   const theme = base;
+-  const scheme = mode === 'auto' ? (systemDark() ? 'dark' : 'light') : mode;
++  const scheme = systemDark() ? 'dark' : 'light'; // alternative: appearance choice does not apply by itself
+   html.setAttribute('data-vd-scheme', scheme);
+   html.setAttribute('data-vd-theme', theme);
+   html.setAttribute('data-vd-mode', mode);

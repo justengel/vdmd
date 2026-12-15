@@ -187,8 +187,9 @@ A document can name a theme. It can never supply CSS. A theme is a `NAME.theme.j
 - Tokens: page (`bg`, `surface`, `text`, `muted`, `accent`, `font`, `mono-font`, `radius`, `density`, `dark`), semantic (`info`, `tip`, `success`, `warning`, `danger`, `neutral`, each with `-bg`), palette (`red` … `gray`, each with `-bg`) and badge (`badge-shape`, `badge-style`, `badge-size`, `badge-weight`, `badge-case`).
 - `classes` defines new class words such as `.brand`, usable in spans and style values. Each sets only `color`, `background`, `border`, `radius`, `icon` and `weight`. There is no raw CSS.
 - Values are validated. Unknown tokens, bad values and contrast problems are reported as W217 and dropped or adjusted.
-- The cascade is built-in < document < section, unless you pick a theme in Settings, which then applies to the whole page, then the Appearance mode (Auto follows the system, Light or Dark applies at once), plus a 4.5:1 contrast floor.
+- The cascade is built-in < document < section, unless you pick a theme in Settings, which then applies to the whole page, plus a 4.5:1 contrast floor. Appearance (Auto, Light or Dark) is a separate choice: every theme, including section themes, has light and dark colors, so Dark mode keeps the document's theme.
 - The built-in themes are `clean`, `slate`, `warm` and `dark`. A missing theme falls back to the default with W217.
+- A theme file can add `light` and `dark` sections. If it gives only one set of colors, the other mode is derived from the built-in palette: neutrals from the base light or dark palette, and accent and named colors kept at the same hue in a tone that reads on that background.
 
 ## Mobile
 
