@@ -8,7 +8,7 @@ let md = null;
 // opts: { themes, theme } as for render().
 export function lint(src, opts = {}) {
   if (!md) md = createMarkdown();
-  const env = { vdmdOptions: { themes: opts.themes, theme: opts.theme } };
+  const env = { vdmdOptions: { themes: opts.themes, theme: opts.theme, extensions: opts.extensions } };
   md.parse(String(src ?? ''), env);
   return env.vdmd.warnings.map((w) => ({ ...w }));
 }

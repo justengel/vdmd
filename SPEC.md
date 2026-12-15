@@ -870,6 +870,62 @@ Dropped: W207 (`exclude=`; now plain W202), W210 (unknown metric key; there are 
 
 ---
 
+## 14. Extension blocks (V2, stage 1)
+
+Implemented in stage 1 of [the V2 extensions proposal](docs/proposals/extensions-v2.md). Local extensions (launcher, CLI and browser extension) are stage 2 and not implemented yet.
+
+### 14.1 Names
+
+A `:::` block whose name contains a hyphen is an **extension block**: the name matches `[a-z][a-z0-9]*(-[a-z0-9]+)+`, like an HTML custom element. A name without a hyphen that isn't a built-in block is still W201. The first segment is the namespace; `vd-` and `vdmd-` are reserved for extensions in the vdmd repo.
+
+```text
+::: vd-chart kind=line y=Margin
+### Margin trend
+
+| Quarter | Margin |
+|---|---|
+| Q1 | 12% |
+| Q2 | 14% |
+:::
+```
+
+### 14.2 Props
+
+Opener options are `key=value` props, checked against the schema the extension declares (`string` with an optional pattern, `integer`, `number`, `boolean`, `enum`) **before any extension code runs**. Unknown props give W202, bad values W204 (default used), out-of-range numbers W203 (clamped). A bare word turns on a boolean prop; other bare words give W206. `vdmd fmt` keeps every prop, so a missing extension never loses data.
+
+### 14.3 Placeholder
+
+The core always renders the block's body as ordinary sanitized Markdown, with a heading on the first body line as the title. When the extension is missing, that is the whole block: a dashed card with a chip such as "acme-chart: extension not installed". When it is installed, the viewer replaces the body with the extension's output only after it has rendered successfully.
+
+### 14.4 What an extension receives
+
+Plain data only (strings, numbers, booleans), and only the parts its manifest asks for: `props` (typed), `title`, `table` (`{ head, rows }` of cell text, first table), `list` (item text, first list), `children` (`{ title, text }` per `+++` marker), `markdown` (the sanitized HTML of the body), plus `mode` (light or dark), `theme` and `api`.
+
+### 14.5 Lint codes
+
+| Code | Meaning |
+|---|---|
+| W601 | Extension not installed (or incubating and not turned on); shown as plain content |
+| W602 | Extension failed, or took longer than 2 s for that block; shown as plain content |
+| W603 | Two sources provide the same name; the higher one is used (operator > built-in > local) |
+| W604 | Extension needs a different vdmd API version |
+| W605 | Local extensions are turned off on this viewer (stage 2) |
+| W606 | Local extension file changed since it was added (stage 2) |
+
+W602 comes from the viewer at render time; the others come from `vdmd lint` as well. In Node, `lint` and `render` know the built-in extensions.
+
+### 14.6 Where code comes from, and how it runs
+
+- **Never from a document**, a URL parameter (`?src=`) or an upload. A document only names a block.
+- **Built-ins** (`extensions/*` in this repo, currently `vd-chart`) and **operator extensions** (`node scripts/build-viewer.js --extension DIR`) are bundled at build time. The single-file viewer stores each as inert text whose SHA-256 is in the page CSP. Hosted builds (`--site-url URL`) and the split viewer use `ext/vdmd-ext-NAME.js` in the viewer's own folder, allowed by exact URL with Subresource Integrity (hosted) or `file:` (split). Code is evaluated only when a document contains its block.
+- **Shadow mode** (default): output built with `ui.h()` and `ui.svg()` (in an inert document) is sanitized in place by DOMPurify and placed in a closed shadow root. Extension CSS applies only inside it and may not load anything.
+- **Frame mode** (`"isolation": "frame"`): an `<iframe sandbox="allow-scripts">` with an opaque origin and its own CSP (`default-src 'none'`, so no network). Data goes in once by `postMessage`; only a clamped height comes back.
+- The page CSP stays hash-only: no `unsafe-inline`, no `unsafe-eval`.
+
+### 14.7 Operator settings
+
+`--local-themes on|off` and `--local-extensions opt-in|off|on` (or `allowLocalThemes` and `allowLocalExtensions` in `--config vdmd.config.json`) write `<meta name="vdmd-local-themes">` and `<meta name="vdmd-local-extensions">` into the page head. With local themes off, *Add theme file* is hidden and themes stored in the browser are ignored. Without a setting, pages opened from disk behave as `on` and hosted pages as `opt-in`; vdmd's own Pages site is built with `opt-in`.
+
 ## Decided
 
 The labels in brackets, such as (rev 4), name the design revision in which a decision was made; see [CHANGELOG.md](CHANGELOG.md).

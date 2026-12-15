@@ -1,0 +1,11 @@
+{
+  "name": "evil-out",
+  "version": "1.0.0",
+  "vdmdApi": 2,
+  "entry": "evil-out.js",
+  "description": "security fixture: hostile shadow-mode output",
+  "style": "evil-out.css",
+  "body": [
+    "title"
+  ]
+}

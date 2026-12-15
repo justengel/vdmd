@@ -219,6 +219,18 @@ code, kbd, pre { font-family: var(--vd-mono); font-size: .9em; }
 .vd-chip { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 999px; background: var(--vd-neutral-bg); color: var(--vd-neutral); }
 .vd-unknown, .vd-overnested { border: 1px dashed var(--vd-border); border-radius: var(--vd-radius); padding: 12px 16px; }
 
+/* ---------- extension blocks (V2, SPEC §14) ---------- */
+.vd-ext { border: 1px solid var(--vd-border); border-radius: var(--vd-radius); padding: 12px 16px; background: var(--vd-surface); }
+.vd-ext[data-ext-state="placeholder"], .vd-ext[data-ext-state="failed"] { border-style: dashed; background: transparent; }
+.vd-ext > .vd-ext-chip { margin: 0 6px 8px 0; }
+.vd-ext-title > :first-child { margin-top: 0; }
+.vd-ext-title > :last-child { margin-bottom: 8px; }
+.vd-ext > .vd-body > :first-child { margin-top: 0; }
+.vd-ext > .vd-body > :last-child { margin-bottom: 0; }
+vd-ext { display: block; }
+.vd-ext-frame { display: block; width: 100%; border: 0; }
+.vd-ext-frame[data-ext-loading] { position: absolute; width: 1px; height: 1px; visibility: hidden; }
+
 /* ---------- callout ---------- */
 .vd-callout {
   --tone: var(--vd-info); --tone-bg: var(--vd-info-bg);

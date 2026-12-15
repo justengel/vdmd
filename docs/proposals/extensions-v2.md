@@ -1,6 +1,6 @@
 # Extensions and custom themes (V2 proposal)
 
-**Status: Proposal, not implemented.** Nothing here is in vdmd 0.1.x. It records the rules that are already agreed, the design built on them, and the questions still open.
+**Status: Stage 1 implemented (Dec 15, 2026), stage 2 pending.** Stage 1 is the core extension API and registry, built-in and operator extensions, operator settings, the placeholder and lint codes W601-W606, and the built-in `vd-chart` sample (SPEC §14). Stage 2 is local extensions from the launcher, the CLI and the browser extension (§7), the per-site opt-in and W605/W606 in practice. Nothing here is in a release yet. §13 records how stage 1 was built and what changed from the design.
 
 ## 1. Rules (agreed)
 
@@ -282,3 +282,33 @@ That's the main reason the promotion path matters: it is the only way a third-pa
    - [Deal with remote hosted code violations](https://developer.chrome.com/docs/extensions/develop/migrate/remote-hosted-code) recommends a sandboxed iframe for evaluating code in a DOM context. It also points to the [User Scripts API](https://developer.chrome.com/docs/extensions/reference/api/userScripts) for user-supplied code. That API injects into web pages and needs the person to turn on **Allow User Scripts** (Chrome 138 and later), so it doesn't fit frame mode.
 
    Reading: the sandboxed-page design matches the documented exemption, and the code isn't fetched remotely at all (the person picks local files). Risks: whether a reviewer treats person-picked code like remote code, and whether the listing and privacy policy describe the feature clearly enough. Fallback if it's rejected: ship extension support only in the launcher, the CLI and operator builds, and leave it out of the store build.
+
+## 13. Stage 1 implementation notes
+
+*Everything in this section is an agent-made implementation choice, not yet confirmed by Justin, unless it says otherwise.*
+
+**Built**
+
+- `src/extensions.js`: names, manifest validation, prop schemas and the registry (operator > built-in > local; W601, W603, W604, W605). `src/resolve.js` validates props and collects block data before any extension code exists on the page. `viewer/extensions.js` loads and mounts extensions.
+- **Sample built-in: `vd-chart`** (`extensions/vd-chart/`, status stable, on by default): bar and line charts from the first table in the block, props `kind`, `x`, `y`, `height`. It shows on the Pages site's new Extensions sample page.
+- **Build switches** (`scripts/build-viewer.js`): `--extension DIR`, `--exclude-extension NAME`, `--enable-extension NAME` (turns on an incubating one), `--site-url URL`, `--local-themes on|off`, `--local-extensions opt-in|off|on`, `--config FILE`. The `vdmd build` command named in §7 is still a script flag set, not a CLI command.
+- **Hosted build.** With `--site-url`, each extension is `ext/vdmd-ext-NAME.js` in the viewer's folder. The page CSP allows that exact URL (no `'self'`, because a github.io origin is shared by every Pages site of the account), and the viewer loads it with Subresource Integrity, so a changed file is refused (W602). The Pages workflow builds this way, with `--local-extensions opt-in`. The single-file viewer, the release assets and `vdmd open` inline the code instead.
+- **Block data.** `markdown` is the sanitized HTML of the body as a string; `children` is `{ title, text }` per `+++` marker (text is the raw Markdown); the block also gets `api`. A bare word turns on a boolean prop; other bare words give W206.
+- **Output sanitizing.** `ui.h()` and `ui.svg()` build in an inert document, so nothing loads while an extension builds its output. Output is sanitized in place, which keeps `ui.on()` listeners. Beyond the V1 config it refuses media elements, `feImage`, `srcset`, any attribute value with a non-`#` `url()`, and any `src` other than raster data images. Links get `target="_blank" rel="noopener noreferrer"`.
+- **Build-time checks.** Extension CSS that could load anything (`@import`, `url()`, `image-set()`) fails the build, and so does bundled code that contains `eval(` or `new Function(`. These are review aids, not the security boundary; the CSP is.
+
+**Corrections to the design above**
+
+- **§6.3 in shadow mode is enforced by review, not by the browser.** Shadow-mode code runs in the page's own JavaScript realm, so it *could* read the page; the closed shadow root and sanitizer only stop its *output* from escaping. That is acceptable because shadow-mode code is chosen by the operator or reviewed into vdmd. Frame mode is the technical boundary, which is why local extensions will always use it.
+- **The 2 s limit can't interrupt a synchronous infinite loop.** It catches slow or never-finishing async renders and throws (W602) per block; a busy loop in shadow mode would freeze the page. Frame mode removes the frame after 2 s.
+- **W603 can't happen in stage 1 builds**: operator extensions can't use `vd-`, and two operator folders with one name fail the build. It is implemented in the registry and tested for stage 2.
+
+**Known gaps**
+
+- The browser extension doesn't run built-in extensions yet: `vd-chart` blocks show the W601 placeholder there. It needs the built-in files packaged into the extension; that belongs with stage 2 and a new store submission.
+- Frame-mode extensions receive theme colours once and don't re-render when the reader switches light and dark. Shadow-mode extensions follow the theme through CSS variables.
+
+**Security tests**
+
+- Unit tests: `tests/extensions.test.js` and `tests/extensions-viewer.test.js`.
+- Browser harness (headless Chromium, outside the repo): hostile documents against `vd-chart` (payloads in props, titles and cells; names like `constructor-x`; `src=` and `entry=` props; front matter; script tags calling the loader); hostile operator fixtures (`tests/fixtures/extensions/evil-out`, `evil-frame`) trying to escape the shadow root or frame; slow and throwing extensions; a hosted build over HTTP with `?src=` attacks and a tampered extension file; uploads of `.js` files and manifests. Result: 0 executions, 0 network requests, 0 dialogs, 0 popups.

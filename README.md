@@ -295,6 +295,18 @@ Each block is a CSS container, so it adapts to its own width. Content is never d
 | table | Scrolls horizontally | `scroll` or `cards` |
 | timeline | `dir=across` turns vertical | — |
 
+## Extensions
+
+An extension block is a `:::` block whose name has a hyphen, such as `::: vd-chart`. vdmd ships one built-in extension, `vd-chart`: bar and line charts from a Markdown table (see [extensions/vd-chart](extensions/vd-chart/README.md)). An extension that isn't installed shows its content as plain Markdown with lint warning W601, so nothing is lost on GitHub or in an older viewer.
+
+Documents only name extensions. Code never comes from a document, a link, `?src=` or an upload. Operators bundle their own at build time:
+
+```sh
+node scripts/build-viewer.js --extension ./my-extensions/acme-chart --local-extensions off
+```
+
+Local extensions from the launcher, CLI and browser extension are planned (stage 2). The rules, security model and lint codes are in [SPEC §14](SPEC.md#14-extension-blocks-v2-stage-1) and [the V2 proposal](docs/proposals/extensions-v2.md).
+
 ## On GitHub
 
 GitHub doesn't know `:::`, so openers, closers and `+++` lines show as text, and in the compact form a closer can trail the last paragraph. Spans show their braces (`[Done]{.badge .green}`), which still reads as an annotation. Front matter shows as a small table. Tables, lists and headings render normally. The test suite checks that an opener is never swallowed by the text before it.
@@ -305,6 +317,7 @@ GitHub doesn't know `:::`, so openers, closers and `+++` lines show as text, and
 - Span words and style values are a fixed vocabulary. They become `vd-` classes and `data-` attributes, never CSS from the document.
 - Interactive parts (tabs, filters, sort, reveal toggles, tree toggles) are built by the viewer from data attributes after sanitizing.
 - Mermaid runs with `securityLevel: "strict"`, and its SVG is sanitized.
+- Extensions (SPEC §14) run only code bundled into the page by its build, evaluated when a document uses the block. Props are validated before the code runs; output is sanitized into a closed shadow root, or the extension runs in a sandboxed iframe with no network.
 - Sample pages carry a CSP with `default-src 'none'`. Theme paths stay inside the document's folder, and nothing is fetched cross-origin.
 
 ## Known limitations

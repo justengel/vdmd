@@ -1,0 +1,7 @@
+{
+  "name": "acme-slow",
+  "version": "1.0.0",
+  "vdmdApi": 2,
+  "entry": "acme-slow.js",
+  "description": "test fixture: never finishes"
+}

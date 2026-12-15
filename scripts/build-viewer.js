@@ -6,6 +6,8 @@
 //   dist/sloppy-ai.html     viewer + docs/samples/sloppy-ai.vdmd embedded (unclosed-block banner)
 //   dist/showcase.html      viewer + docs/samples/showcase.vdmd embedded (every V1.3 component)
 //   dist/cheat-sheet.html   viewer + docs/samples/cheat-sheet.vdmd embedded (the SPEC cheat sheet)
+//   dist/extensions.html    viewer + docs/samples/extensions.vdmd (the built-in vd-chart extension)
+//   dist/ext/               built-in extensions as separate files (hosted and split builds)
 //
 //   node scripts/build-viewer.js --theme ./ocean.theme.json [--theme ...]
 // inlines theme files into every page, so the themes travel with the HTML
@@ -20,6 +22,8 @@ import { createRequire } from 'node:module';
 import { CSS_NAMED_COLORS, CORE_COLORS } from '../src/spans.js';
 import { readThemeFile, fileThemeResolver } from '../src/themes-node.js';
 import { render } from '../src/index.js';
+import { readBuiltinExtensions, readExtensionDir } from '../src/extensions-node.js';
+import { FRAME_BOOT } from '../src/ext-frame.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
@@ -46,6 +50,7 @@ const SAMPLES = [
   ['sloppy-ai.html', 'docs/samples/sloppy-ai.vdmd'],
   ['showcase.html', 'docs/samples/showcase.vdmd'],
   ['cheat-sheet.html', 'docs/samples/cheat-sheet.vdmd'],
+  ['extensions.html', 'docs/samples/extensions.vdmd'],
 ];
 
 // <script type="application/json" data-vd-theme-ref="REF"> holding a theme file.
@@ -71,18 +76,21 @@ function documentThemes(docPath, src) {
 // no eval. Anything a document could smuggle in has no matching hash.
 const CSP_LOOSE = "script-src 'unsafe-inline' 'unsafe-eval'";
 const sha256 = (text) => "'sha256-" + createHash('sha256').update(text, 'utf8').digest('base64') + "'";
-export function strictCsp(html, extraScripts = []) {
+export function strictCsp(html, extraScripts = [], extraSources = []) {
   if (!html.includes(CSP_LOOSE)) throw new Error('viewer template: CSP script-src not found');
   const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
   const hashes = [...new Set([...inline, ...extraScripts].map(sha256))];
-  return html.replace(CSP_LOOSE, "script-src " + hashes.join(' '));
+  for (const s of extraSources) if (!/^https?:\/\/[^\s;,'"]+$/.test(s)) throw new Error('CSP source not allowed: ' + s);
+  return html.replace(CSP_LOOSE, "script-src " + [...hashes, ...extraSources].join(' '));
 }
 
 // The page template for the split viewer. __VDMD_BASE__ is the file: URL of
 // the folder that holds vdmd-viewer.js, vdmd-viewer.css and vdmd-mermaid.js.
-export function litePage(template, version) {
-  const out = template
-    .replace(CSP_LOOSE, 'script-src file:')
+export function litePage(template, version, ext = null) {
+  let t = template;
+  if (ext) t = t.replace('</head>', () => ext.headTags('__VDMD_BASE__', true) + '\n</head>');
+  const out = t
+    .replace(CSP_LOOSE, 'script-src file: ' + sha256(FRAME_BOOT))
     .replace("style-src 'unsafe-inline'", "style-src 'unsafe-inline' file:")
     .replace(/<style>\s*\/\*VDMD_CSS\*\/\s*<\/style>/, '<link rel="stylesheet" href="__VDMD_BASE__vdmd-viewer.css">')
     .replace('<!--VDMD_MERMAID-->', '<script type="text/plain" id="vdmd-mermaid" data-src="__VDMD_BASE__vdmd-mermaid.js"><\/script>')
@@ -92,9 +100,83 @@ export function litePage(template, version) {
   return out;
 }
 
+// ---- extensions (V2 stage 1, SPEC §14) -------------------------------------
+// Built-ins (extensions/*) plus operator folders (--extension DIR). Each is
+// bundled into one classic script that registers itself with the viewer. The
+// single-file page stores it as inert text (allowed by SHA-256 when the
+// viewer evaluates it on demand); hosted and split builds write it to
+// ext/vdmd-ext-NAME.js next to the viewer (allowed by exact URL / file:).
+const SITE_URL_RE = /^https?:\/\/[A-Za-z0-9.-]+(?::\d+)?(?:\/[A-Za-z0-9._~-]+)*\/$/;
+const LOCAL_EXT = ['opt-in', 'off', 'on'];
+
+async function bundleExtension(e) {
+  const r = await build({
+    entryPoints: [e.entryPath],
+    bundle: true,
+    format: 'iife',
+    globalName: '__vdmdExtModule',
+    platform: 'browser',
+    target: ['es2020'],
+    minify: true,
+    legalComments: 'none',
+    write: false,
+    logLevel: 'error',
+  });
+  const name = e.manifest.name;
+  const code = '(function(){' + r.outputFiles[0].text + ';(globalThis.__vdmdExtDefine||function(){})(' + JSON.stringify(name) + ',__vdmdExtModule);})();';
+  if (/<\/script|<!--/i.test(code) || code.includes(MARK)) throw new Error(name + ': bundled code contains "<\/script", "<!--" or U+E000');
+  if (/\beval\s*\(|\bnew\s+Function\s*\(/.test(code)) throw new Error(name + ': extensions may not use eval or new Function');
+  return code;
+}
+
+export async function prepareExtensions({ dirs = [], exclude = [], enable = [], siteUrl = null, localThemes = null, localExtensions = null } = {}) {
+  if (siteUrl !== null && !SITE_URL_RE.test(siteUrl)) throw new Error('--site-url must be an http(s) URL of the viewer folder ending in /');
+  if (localExtensions !== null && !LOCAL_EXT.includes(localExtensions)) throw new Error('--local-extensions must be opt-in, off or on');
+  if (localThemes !== null && !['on', 'off'].includes(localThemes)) throw new Error('--local-themes must be on or off');
+  const list = readBuiltinExtensions().filter((e) => !exclude.includes(e.manifest.name));
+  for (const d of dirs) {
+    const e = readExtensionDir(d, { source: 'operator' });
+    if (list.some((x) => x.manifest.name === e.manifest.name)) throw new Error('two extensions named ' + e.manifest.name);
+    list.push(e);
+  }
+  for (const e of list) {
+    e.code = await bundleExtension(e);
+    e.hash = 'sha256-' + createHash('sha256').update(e.code, 'utf8').digest('base64');
+    e.file = 'ext/vdmd-ext-' + e.manifest.name + '.js';
+    e.enabled = e.manifest.status !== 'incubating' || enable.includes(e.manifest.name);
+  }
+  const registry = (base, files) => {
+    const data = {
+      api: 2,
+      frameBoot: FRAME_BOOT,
+      frameBootHash: sha256(FRAME_BOOT),
+      extensions: list.map((e) => ({ manifest: e.manifest, source: e.source, enabled: e.enabled, css: e.css, hash: e.hash, ...(files ? { file: e.file } : {}) })),
+    };
+    const text = JSON.stringify(data);
+    if (text.includes(MARK)) throw new Error('extension registry contains U+E000');
+    return '<script type="application/json" id="vdmd-extensions"' + (base ? ' data-base="' + base + '"' : '') + '>' + escapeEmbedded(text) + '<\/script>';
+  };
+  const metas = () =>
+    (localThemes ? '<meta name="vdmd-local-themes" content="' + localThemes + '">\n' : '') +
+    (localExtensions ? '<meta name="vdmd-local-extensions" content="' + localExtensions + '">\n' : '');
+  return {
+    list,
+    hosted: !!siteUrl,
+    siteUrl,
+    // tags for <head>: settings and the registry (data only, never run)
+    headTags: (base, files) => metas() + registry(base, files),
+    // inert code holders for the single-file page
+    codeTags: () => list.map((e) => '<script type="text/plain" id="vdmd-ext-code-' + e.manifest.name + '">' + escapeEmbedded(e.code) + '<\/script>').join('\n'),
+    scripts: () => [FRAME_BOOT, ...list.map((e) => e.code)],
+    sources: () => (siteUrl ? list.map((e) => siteUrl + e.file) : []),
+  };
+}
+
 // write: false returns the pages in memory ({ name, html }) without touching dist/.
-export async function buildViewer({ quiet = false, themes = [], write: toDisk = true, documents = null, capture = null } = {}) {
+export async function buildViewer({ quiet = false, themes = [], write: toDisk = true, documents = null, capture = null, extensions = [], excludeExtensions = [], enableExtensions = [], siteUrl = null, localThemes = null, localExtensions = null } = {}) {
   const log = quiet ? () => {} : (...a) => console.log(...a);
+  const ext = await prepareExtensions({ dirs: extensions, exclude: excludeExtensions, enable: enableExtensions, siteUrl, localThemes, localExtensions });
+  const hosted = ext.hosted;
   if (toDisk) mkdirSync(dist, { recursive: true });
 // Sample images sit next to the built pages, so relative image paths resolve.
 if (toDisk && existsSync(join(root, 'docs/samples/images'))) cpSync(join(root, 'docs/samples/images'), join(dist, 'images'), { recursive: true });
@@ -128,11 +210,15 @@ if (toDisk && existsSync(join(root, 'docs/samples/images'))) cpSync(join(root, '
   const globalThemes = themes.map((f) => [basename(f).replace(/(\.theme)?\.json$/i, '').toLowerCase(), readThemeFile(f)]);
   // CSP hashes are taken from the page before any document is embedded, so
   // nothing a document contains can ever be counted as an allowed script.
+  // Extensions: the registry and settings go in <head>; single-file pages
+  // carry each extension's code as inert text, hosted pages point at
+  // ext/vdmd-ext-NAME.js in the viewer's own folder (exact URL in the CSP).
   const shell = strictCsp(template
+      .replace('</head>', () => ext.headTags(hosted ? siteUrl : null, hosted) + '\n</head>')
       .replace('/*VDMD_CSS*/', () => css.code)
-      .replace('<!--VDMD_MERMAID-->', () => mermaidTag)
+      .replace('<!--VDMD_MERMAID-->', () => mermaidTag + (hosted || !ext.list.length ? '' : '\n' + ext.codeTags()))
       .replace('/*VDMD_JS*/', () => jsText)
-      .replaceAll('<!--VDMD_VERSION-->', () => VERSION), [mermaidJs]);
+      .replaceAll('<!--VDMD_VERSION-->', () => VERSION), hosted ? [mermaidJs, FRAME_BOOT] : [mermaidJs, ...ext.scripts()], ext.sources());
   const page = (sourceTag, docThemes = []) =>
     shell.replace('<!--VDMD_SOURCE-->', () => [...globalThemes, ...docThemes].map(([r, j]) => themeTag(r, j) + '\n').join('') + sourceTag);
 
@@ -165,7 +251,9 @@ ${escapeEmbedded(d.src)}</script>`, documentThemes(d.path, d.src));
     writeFileSync(join(dist, 'vdmd-viewer.js'), js.outputFiles[0].text);
     writeFileSync(join(dist, 'vdmd-viewer.css'), css.code);
     writeFileSync(join(dist, 'vdmd-mermaid.js'), mermaidJs);
-    writeFileSync(join(dist, 'vdmd-page.html'), litePage(template, VERSION));
+    writeFileSync(join(dist, 'vdmd-page.html'), litePage(template, VERSION, ext));
+    mkdirSync(join(dist, 'ext'), { recursive: true });
+    for (const e of ext.list) writeFileSync(join(dist, e.file), e.code);
   }
   for (const [name, rel] of SAMPLES) {
     const src = readFileSync(join(root, rel), 'utf8');
@@ -175,6 +263,7 @@ ${escapeEmbedded(d.src)}</script>`, documentThemes(d.path, d.src));
   }
   for (const o of outputs) log(`dist/${o.name}  ${(o.bytes / 1024).toFixed(0)} KB`);
   log(`  (viewer JS ${(jsText.length / 1024).toFixed(0)} KB, CSS ${(css.code.length / 1024).toFixed(0)} KB, mermaid ${(mermaidJs.length / 1024).toFixed(0)} KB)`);
+  for (const e of ext.list) log(`  extension ${e.manifest.name} ${e.manifest.version} (${e.source}${e.enabled ? '' : ', off'}): ${(e.code.length / 1024).toFixed(1)} KB${hosted ? ' -> ' + e.file : ' inline'}`);
   return outputs;
 }
 
@@ -198,10 +287,34 @@ export async function buildDocumentPage(docPath, { head = '' } = {}) {
 
 const isMain = process.argv[1] && resolve(fileURLToPath(import.meta.url)).toLowerCase() === resolve(process.argv[1]).toLowerCase();
 if (isMain) {
+  // node scripts/build-viewer.js [--theme FILE] [--extension DIR]
+  //   [--exclude-extension NAME] [--enable-extension NAME] [--site-url URL]
+  //   [--local-themes on|off] [--local-extensions opt-in|off|on] [--config FILE]
   const args = process.argv.slice(2);
-  const themes = [];
-  for (let i = 0; i < args.length; i++) if (args[i] === '--theme' && args[i + 1]) themes.push(args[++i]);
-  buildViewer({ themes }).catch((e) => {
+  const o = { themes: [], extensions: [], excludeExtensions: [], enableExtensions: [], siteUrl: null, localThemes: null, localExtensions: null };
+  const flags = { '--theme': 'themes', '--extension': 'extensions', '--exclude-extension': 'excludeExtensions', '--enable-extension': 'enableExtensions' };
+  const single = { '--site-url': 'siteUrl', '--local-themes': 'localThemes', '--local-extensions': 'localExtensions' };
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (flags[a] && args[i + 1]) o[flags[a]].push(args[++i]);
+    else if (single[a] && args[i + 1]) o[single[a]] = args[++i];
+    else if (a === '--config' && args[i + 1]) {
+      const file = resolve(args[++i]);
+      const c = JSON.parse(readFileSync(file, 'utf8'));
+      const rel = (p) => resolve(dirname(file), p);
+      for (const t of c.themes || []) o.themes.push(rel(t));
+      for (const d of c.extensions || []) o.extensions.push(rel(d));
+      for (const n of c.excludeExtensions || []) o.excludeExtensions.push(n);
+      for (const n of c.enableExtensions || []) o.enableExtensions.push(n);
+      if (c.siteUrl) o.siteUrl = c.siteUrl;
+      if (c.allowLocalThemes !== undefined) o.localThemes = c.allowLocalThemes ? 'on' : 'off';
+      if (c.allowLocalExtensions !== undefined) o.localExtensions = c.allowLocalExtensions;
+    } else {
+      console.error('unknown or incomplete option: ' + a);
+      process.exit(2);
+    }
+  }
+  buildViewer(o).catch((e) => {
     console.error(e);
     process.exitCode = 1;
   });

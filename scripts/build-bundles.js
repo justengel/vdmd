@@ -6,7 +6,7 @@
 //   dist/vdmd-viewer.html   the empty single-file viewer
 //   dist/vdmd-extension.zip the browser extension (Chrome, Brave, Edge; Firefox loads the same files)
 // Usage: node scripts/build-bundles.js   (runs the viewer build first)
-import { mkdirSync, rmSync, copyFileSync, writeFileSync, readFileSync, existsSync, chmodSync, readdirSync, statSync } from 'node:fs';
+import { cpSync, mkdirSync, rmSync, copyFileSync, writeFileSync, readFileSync, existsSync, chmodSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
@@ -131,6 +131,8 @@ export async function buildBundles({ quiet = false } = {}) {
   }
   copyFileSync(viewer, join(win, 'vdmd-viewer.html'));
   for (const f of ['vdmd-viewer.js', 'vdmd-viewer.css', 'vdmd-mermaid.js', 'vdmd-page.html']) copyFileSync(join(dist, f), join(win, f));
+  // built-in extensions for the split viewer (vdmd-open.exe), loaded on demand
+  if (existsSync(join(dist, 'ext'))) cpSync(join(dist, 'ext'), join(win, 'ext'), { recursive: true });
   copyFileSync(join(root, 'launcher', 'windows', 'vdmd-open.cs'), join(win, 'vdmd-open.cs'));
   copyFileSync(join(root, 'assets', 'vdmd.ico'), join(win, 'vdmd.ico'));
   writeFileSync(join(win, 'README.txt'), WINDOWS_README);

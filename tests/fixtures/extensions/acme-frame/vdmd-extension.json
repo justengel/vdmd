@@ -1,0 +1,19 @@
+{
+  "name": "acme-frame",
+  "version": "1.0.0",
+  "vdmdApi": 2,
+  "entry": "acme-frame.js",
+  "description": "test fixture: frame mode",
+  "isolation": "frame",
+  "props": {
+    "label": {
+      "type": "string",
+      "pattern": "^[\\w ]{1,20}$",
+      "default": "framed"
+    }
+  },
+  "body": [
+    "title",
+    "table"
+  ]
+}

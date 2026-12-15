@@ -1,0 +1,7 @@
+{
+  "name": "acme-throw",
+  "version": "1.0.0",
+  "vdmdApi": 2,
+  "entry": "acme-throw.js",
+  "description": "test fixture: throws"
+}

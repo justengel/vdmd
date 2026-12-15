@@ -1,0 +1,38 @@
+{
+  "name": "acme-echo",
+  "version": "1.0.0",
+  "vdmdApi": 2,
+  "entry": "acme-echo.js",
+  "description": "test fixture: echoes its data",
+  "style": "acme-echo.css",
+  "props": {
+    "label": {
+      "type": "string",
+      "pattern": "^[\\w ]{1,20}$"
+    },
+    "count": {
+      "type": "integer",
+      "min": 1,
+      "max": 5,
+      "default": 1
+    },
+    "loud": {
+      "type": "boolean"
+    },
+    "tone": {
+      "type": "enum",
+      "values": [
+        "calm",
+        "bright"
+      ],
+      "default": "calm"
+    }
+  },
+  "body": [
+    "title",
+    "table",
+    "list",
+    "children",
+    "markdown"
+  ]
+}

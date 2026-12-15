@@ -5,6 +5,7 @@
 import { resolveThemeRef, compileThemeCss } from './themes.js';
 import { isRelativeThemePath } from './schema.js';
 import { wordsToAttrs, mergeAttrs } from './spans.js';
+import { getDefaultExtensions, validateProps } from './extensions.js';
 
 const BARE_THEME_RE = /^[A-Za-z0-9][\w-]*$/;
 
@@ -205,3 +206,47 @@ function inlineLookups(t, sc, warn) {
     Object.assign(m, mergeAttrs(acc, m));
   }
 }
+
+
+// Extension blocks (V2, SPEC §14): look each hyphenated block up in the
+// page's registry, check its props against the declared schema (before any
+// extension code exists on the page), and collect the plain data the viewer
+// hands to the extension. Nothing here runs extension code.
+// opts.extensions: a registry from createRegistry(), null (none installed) or
+// undefined (the default registry: the built-ins in Node).
+export function resolveExtensions(sc, opts = {}) {
+  const reg = opts.extensions !== undefined ? opts.extensions : getDefaultExtensions();
+  sc.extBlocks = [];
+  for (const b of sc.blocks) {
+    if (!b.ext || b.overNested) continue;
+    const warn = (code, message) => sc.warnings.push({ code, line: b.line + 1, message });
+    const r = reg ? reg.resolve(b.name) : { state: 'missing', code: 'W601', message: b.name + ' is not installed; shown as plain content', entry: null, conflict: false };
+    if (r.conflict && r.entry) warn('W603', 'two extensions named ' + b.name + '; using the ' + (r.entry.source === 'local' ? 'local' : r.entry.source === 'builtin' ? 'built-in' : "viewer's own") + ' one');
+    let props = {};
+    if (r.state === 'ready') {
+      const v = validateProps(r.entry.manifest, b.extOpts, b.extWords, warn);
+      props = v.props;
+      if (v.extraWords.length) warn('W206', 'words on the opener are not read: "' + v.extraWords.join(' ') + '"; put a title heading in the body');
+    } else warn(r.code, r.message);
+    // title: a heading as the first body line (like every other block)
+    let f = b.bodyStart;
+    while (f < b.contentEnd && sc.info[f] && sc.info[f].kind === 'blank') f++;
+    const tl = f < b.contentEnd && sc.info[f] && sc.info[f].owner === b && sc.info[f].kind === 'heading' ? f : null;
+    // children: +++ markers directly inside this block
+    const marks = [];
+    for (let i = b.bodyStart; i < b.contentEnd; i++) if (sc.info[i] && sc.info[i].owner === b && sc.info[i].kind === 'marker') marks.push(i);
+    const children = marks.map((m, k) => ({ title: sc.info[m].label, text: sc.lines.slice(m + 1, k + 1 < marks.length ? marks[k + 1] : b.contentEnd).join('\n').trim() }));
+    b.extInfo = {
+      id: sc.extBlocks.length,
+      state: r.state,
+      code: r.code,
+      manifest: r.state === 'ready' ? r.entry.manifest : null,
+      props,
+      title: tl != null ? sc.info[tl].text : null,
+      titleLine: tl,
+      children,
+    };
+    sc.extBlocks.push(b);
+  }
+}
+

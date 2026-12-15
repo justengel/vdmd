@@ -1,0 +1,18 @@
+:host { display: block; }
+.chart { font: inherit; color: var(--vd-text, #1f2328); }
+.bars { display: grid; gap: 6px; }
+.axis { display: flex; justify-content: space-between; font-size: .8em; color: var(--vd-muted, #59636e); }
+.row { display: grid; grid-template-columns: minmax(4em, 30%) 1fr auto; align-items: center; gap: 10px; }
+.label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.track { position: relative; height: 1.1em; background: var(--vd-surface-2, rgba(127,127,127,.12)); border-radius: 4px; overflow: hidden; }
+.bar { position: absolute; top: 0; bottom: 0; left: var(--l, 0); width: var(--w, 0); background: var(--vd-accent, #0969da); border-radius: 4px; }
+.bar.neg { background: var(--vd-danger, #cf222e); }
+.value { font-variant-numeric: tabular-nums; font-size: .9em; }
+.line { width: 100%; max-width: 640px; height: auto; display: block; overflow: visible; }
+.line .base, .line .zero { stroke: var(--vd-border, #d1d9e0); stroke-width: 1; }
+.line .zero { stroke-dasharray: 3 3; }
+.line .path { fill: none; stroke: var(--vd-accent, #0969da); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.line .dot { fill: var(--vd-accent, #0969da); }
+.line .tick { font-size: 12px; fill: var(--vd-muted, #59636e); }
+.line .val { font-size: 11px; fill: currentColor; }
+@media (max-width: 480px) { .row { grid-template-columns: minmax(3.5em, 34%) 1fr auto; gap: 6px; } }

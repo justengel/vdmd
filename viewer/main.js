@@ -10,6 +10,11 @@ import DOMPurify from 'dompurify';
 import { render, makeSanitizer } from '../src/render.js';
 import { resolveThemeRef, validateTheme, compileThemeCss, themeIdOf, builtinThemeName } from '../src/themes.js';
 import { allowedSrcUrl } from '../src/src-param.js';
+import { pageExtensions, pageSettings, mountExtensions } from './extensions.js';
+
+// Operator settings fixed in the page's <head> by the build (§8 of the V2
+// proposal): a document or a URL can't change them.
+const SETTINGS = pageSettings();
 
 const LS_THEME = 'vdmd:theme';
 const LS_LIGHT_THEME = 'vdmd:light-theme'; // last light theme, restored when leaving dark
@@ -108,6 +113,7 @@ function loadEmbeddedThemes() {
 }
 
 function storedThemes() {
+  if (!SETTINGS.allowLocalThemes) return {};
   try {
     const o = JSON.parse(lsGet(LS_FILE_THEMES) || '{}');
     return o && typeof o === 'object' ? o : {};
@@ -154,6 +160,10 @@ function refreshThemeOptions() {
 // names NAME uses them (§9.2 "Themes -> Add theme file").
 export async function addThemeFiles(files) {
   const added = [];
+  if (!SETTINGS.allowLocalThemes) {
+    if (files.length) showMessage(document.createTextNode('This viewer doesn’t allow local theme files.'));
+    return added;
+  }
   const stored = storedThemes();
   for (const f of files) {
     const m = /^(.+?)(\.theme)?\.json$/i.exec(f.name || '');
@@ -1208,7 +1218,7 @@ function enhance(root) {
 export function showDocument(src, name) {
   state.src = String(src ?? '');
   state.name = name || '';
-  const res = render(state.src, { sanitize, themes: themeResolver, sourceMap: true });
+  const res = render(state.src, { sanitize, themes: themeResolver, sourceMap: true, extensions: pageExtensions() });
   state.lastRender = res;
   state.warnings = res.warnings || [];
   state.notes = [];
@@ -1233,11 +1243,22 @@ export function showDocument(src, name) {
   // renderMermaid swaps each diagram <pre> for a <figure> synchronously before
   // it first awaits, so the source toggles are added after that swap.
   const drawn = renderMermaid(doc).catch(() => {});
+  // extension blocks: code runs only for blocks this document uses (lazy)
+  const scheme = document.documentElement.getAttribute('data-vd-scheme') === 'dark' ? 'dark' : 'light';
+  const exts = mountExtensions(doc, res.extensions, {
+    mode: scheme,
+    theme: state.docTheme || null,
+    onWarn: (w) => {
+      if (state.lastRender !== res) return;
+      state.notes.push(w);
+      updateWarnings();
+    },
+  }).catch(() => {});
   srcState.units = [];
   srcState.active = [];
   if (srcState.on) addSourceToggles(doc);
   document.documentElement.setAttribute('data-vd-ready', 'true');
-  return drawn;
+  return Promise.all([drawn, exts]);
 }
 
 // ---------------------------------------------------------------------------
@@ -1509,7 +1530,8 @@ function initToolbar() {
   input.addEventListener('change', () => readFiles(input.files));
   const themeInput = $('#vd-theme-file');
   const addBtn = $('#vd-add-theme');
-  if (themeInput && addBtn) {
+  if (addBtn && !SETTINGS.allowLocalThemes) addBtn.hidden = true;
+  if (themeInput && addBtn && SETTINGS.allowLocalThemes) {
     addBtn.addEventListener('click', () => themeInput.click());
     themeInput.addEventListener('change', () => addThemeFiles(Array.from(themeInput.files || [])));
   }

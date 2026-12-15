@@ -1,0 +1,42 @@
+{
+  "name": "vd-chart",
+  "version": "0.1.1",
+  "vdmdApi": 2,
+  "description": "Bar and line charts from the first table in the block. The table stays readable as plain Markdown.",
+  "entry": "vd-chart.js",
+  "style": "vd-chart.css",
+  "isolation": "shadow",
+  "status": "stable",
+  "props": {
+    "kind": {
+      "type": "enum",
+      "values": [
+        "bar",
+        "line"
+      ],
+      "default": "bar",
+      "description": "bar: one horizontal bar per row; line: one point per row"
+    },
+    "x": {
+      "type": "string",
+      "pattern": "^[^,=\"]{1,60}$",
+      "description": "label column (default: the first column)"
+    },
+    "y": {
+      "type": "string",
+      "pattern": "^[^,=\"]{1,60}$",
+      "description": "value column (default: the first numeric column)"
+    },
+    "height": {
+      "type": "integer",
+      "min": 120,
+      "max": 600,
+      "default": 220,
+      "description": "line chart height in pixels"
+    }
+  },
+  "body": [
+    "title",
+    "table"
+  ]
+}

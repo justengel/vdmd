@@ -1,0 +1,401 @@
+// Extension runtime for the viewer (V2 stage 1, SPEC §14).
+//
+// Code only ever comes from the page's own build: inert text the build inlined
+// (single-file viewer) or a file in the viewer's own folder (hosted / split
+// builds). Each script is allowed by its SHA-256 or exact URL in the page CSP.
+// A document only names a block; it can't add, point to or upload code.
+// Nothing here runs until a document actually contains the extension's block.
+
+import createDOMPurify from 'dompurify';
+import { createRegistry, validateManifest, UNSAFE_EXT_CSS, EXT_API } from '../src/extensions.js';
+import { safeUrl } from '../src/render.js';
+import { FRAME_CSS } from '../src/ext-frame.js';
+
+export const RENDER_TIMEOUT_MS = 2000;
+const LOAD_TIMEOUT_MS = 15000;
+const MAX_FRAME_HEIGHT = 4000;
+const ESC_MARK = '\ue000';
+const unescapeEmbedded = (s) => String(s).replace(new RegExp('<' + ESC_MARK + '(/script|!--)', 'gi'), '<$1');
+const SVG_NS = 'http://www.w3.org/2000/svg';
+// tag text for the frame's srcdoc, spelled so the inlined viewer bundle never
+// contains a literal script tag
+const LT = String.fromCharCode(60);
+const S_OPEN = LT + 'script';
+const S_CLOSE = LT + '/script>';
+const EVENTS = ['click', 'dblclick', 'input', 'change', 'keydown', 'keyup', 'pointerdown', 'pointerup', 'pointermove', 'pointerenter', 'pointerleave', 'mouseenter', 'mouseleave', 'focus', 'blur', 'wheel', 'scroll'];
+const VARS = ['--vd-text', '--vd-muted', '--vd-bg', '--vd-surface', '--vd-surface-2', '--vd-border', '--vd-accent', '--vd-accent-soft', '--vd-on-accent', '--vd-success', '--vd-warning', '--vd-danger', '--vd-info', '--vd-neutral', '--vd-radius'];
+
+// ---- page settings and registry --------------------------------------------
+
+function headMeta(name) {
+  const m = document.head && document.head.querySelector('meta[name="' + name + '"]');
+  return m ? m.getAttribute('content') : null;
+}
+
+// allowLocalThemes / allowLocalExtensions (§8). Set by the operator's build
+// in <head>; a document can't write tags, and the page is parsed before any
+// document is shown. Local pages (file://) default to "on", hosted to "opt-in".
+export function pageSettings() {
+  const t = headMeta('vdmd-local-themes');
+  const x = headMeta('vdmd-local-extensions');
+  return {
+    allowLocalThemes: t !== 'off',
+    allowLocalExtensions: ['opt-in', 'off', 'on'].includes(x) ? x : window.location.protocol === 'file:' ? 'on' : 'opt-in',
+  };
+}
+
+let pageReg = null;
+// The registry the build wrote into <head> (operator and built-in extensions).
+// Every manifest is validated again here; anything odd is left out.
+export function pageExtensions() {
+  if (pageReg) return pageReg;
+  const entries = [];
+  let meta = { base: null, frameBoot: '', frameBootHash: '' };
+  const el = document.getElementById('vdmd-extensions');
+  if (el && el.parentNode === document.head && el.type === 'application/json') {
+    try {
+      const data = JSON.parse(unescapeEmbedded(el.textContent));
+      meta = { base: el.getAttribute('data-base') || null, frameBoot: String(data.frameBoot || ''), frameBootHash: String(data.frameBootHash || '') };
+      for (const e of Array.isArray(data.extensions) ? data.extensions : []) {
+        if (!e || (e.source !== 'builtin' && e.source !== 'operator')) continue; // local code never comes from the page
+        const v = validateManifest(e.manifest, { source: e.source });
+        if (!v.ok) continue;
+        if (typeof e.css === 'string' && UNSAFE_EXT_CSS.test(e.css)) continue;
+        if (!/^sha256-[A-Za-z0-9+/]{43}=$/.test(String(e.hash || ''))) continue;
+        if (e.file !== undefined && !/^ext\/vdmd-ext-[a-z0-9-]+\.js$/.test(String(e.file))) continue;
+        entries.push({ manifest: v.manifest, source: e.source, enabled: !!e.enabled, css: e.css || '', hash: e.hash, file: e.file || null });
+      }
+    } catch {
+      /* a broken registry means no extensions; blocks show the placeholder */
+    }
+  }
+  const s = pageSettings();
+  pageReg = Object.assign(createRegistry(entries, { allowLocalExtensions: s.allowLocalExtensions, localOptIn: false }), { meta });
+  return pageReg;
+}
+
+// ---- loading code (lazy, once per extension) --------------------------------
+
+const defined = new Map();
+const expected = new Set();
+function installDefine() {
+  if (typeof window.__vdmdExtDefine === 'function') return;
+  Object.defineProperty(window, '__vdmdExtDefine', {
+    value: (name, mod) => {
+      if (!expected.has(name) || !mod || typeof mod.render !== 'function') return;
+      expected.delete(name);
+      defined.set(name, Object.freeze({ render: mod.render }));
+    },
+    writable: false,
+    configurable: false,
+  });
+}
+
+// URL of a split/hosted extension file: same origin and inside the viewer's
+// own folder (http/https), or a file: URL next to a local split viewer.
+export function extFileUrl(file, base, loc = window.location) {
+  let u;
+  let b;
+  try {
+    b = new URL(base || loc.href, loc.href);
+    u = new URL(file, b);
+  } catch {
+    return null;
+  }
+  if (/%2f|%5c/i.test(u.pathname)) return null;
+  if (u.protocol === 'file:') return b.protocol === 'file:' && loc.protocol === 'file:' ? u : null;
+  if (!/^https?:$/.test(u.protocol) || u.origin !== loc.origin || b.origin !== loc.origin) return null;
+  const dir = b.pathname.replace(/[^/]*$/, '');
+  return u.pathname.startsWith(dir + 'ext/') && u.search === '' && u.hash === '' ? u : null;
+}
+
+const loads = new Map();
+function loadCode(entry, reg) {
+  const name = entry.manifest.name;
+  if (loads.has(name)) return loads.get(name);
+  const p = new Promise((ok, fail) => {
+    installDefine();
+    expected.add(name);
+    const done = () => (defined.has(name) ? ok(defined.get(name)) : fail(new Error('extension code did not register')));
+    if (entry.file) {
+      const url = extFileUrl(entry.file, reg.meta.base);
+      if (!url) return fail(new Error('extension file is outside this viewer'));
+      const s = document.createElement('script');
+      if (url.protocol !== 'file:') s.integrity = entry.hash;
+      s.src = url.href;
+      const t = setTimeout(() => fail(new Error('extension file did not load')), LOAD_TIMEOUT_MS);
+      s.onload = () => { clearTimeout(t); done(); };
+      s.onerror = () => { clearTimeout(t); fail(new Error('extension file did not load')); };
+      document.head.appendChild(s);
+      return;
+    }
+    const holder = document.getElementById('vdmd-ext-code-' + name);
+    if (!holder || holder.type !== 'text/plain' || (holder.parentNode !== document.body && holder.parentNode !== document.head)) return fail(new Error('extension code not found in this page'));
+    const s = document.createElement('script');
+    s.textContent = unescapeEmbedded(holder.textContent);
+    document.head.appendChild(s);
+    s.remove();
+    done();
+  });
+  loads.set(name, p);
+  return p;
+}
+
+function codeText(entry) {
+  const holder = document.getElementById('vdmd-ext-code-' + entry.manifest.name);
+  return holder && holder.type === 'text/plain' ? unescapeEmbedded(holder.textContent) : null;
+}
+
+// ---- shadow mode: sanitized output in a closed shadow root -----------------
+
+let purify = null;
+const EXT_PURIFY = {
+  USE_PROFILES: { html: true, svg: true, svgFilters: true },
+  FORBID_TAGS: ['style', 'script', 'iframe', 'frame', 'frameset', 'object', 'embed', 'form', 'input', 'textarea', 'select', 'option', 'link', 'meta', 'base', 'template', 'noscript', 'portal', 'math', 'foreignObject', 'image', 'feImage', 'use', 'animate', 'set', 'animateMotion', 'animateTransform', 'audio', 'video', 'source', 'track', 'picture', 'dialog', 'slot'],
+  FORBID_ATTR: ['srcdoc', 'srcset', 'formaction', 'action', 'ping', 'poster', 'background', 'autofocus', 'popover', 'is', 'slot', 'part'],
+  ALLOW_DATA_ATTR: true,
+  ALLOW_UNKNOWN_PROTOCOLS: false,
+};
+const URL_IN_VALUE = /url\s*\(\s*['"]?(?!#)/i;
+const DATA_IMG = /^data:image\/(?:png|gif|jpe?g|webp|avif);base64,[a-z0-9+/=\s]*$/i;
+function extPurify() {
+  if (purify) return purify;
+  purify = createDOMPurify(window);
+  purify.addHook('afterSanitizeAttributes', (node) => {
+    if (!node.attributes) return;
+    for (const a of Array.from(node.attributes)) {
+      const n = a.name.toLowerCase();
+      if (/^on/.test(n)) node.removeAttribute(a.name);
+      else if (n === 'style' ? UNSAFE_EXT_CSS.test(a.value) : URL_IN_VALUE.test(a.value)) node.removeAttribute(a.name);
+    }
+    const tag = node.nodeName.toLowerCase();
+    for (const n of ['href', 'xlink:href']) {
+      if (!node.hasAttribute(n)) continue;
+      const v = node.getAttribute(n);
+      // links may go anywhere safe (opened in a new tab on click); any other
+      // href only points inside the output (#gradient), so nothing is fetched
+      if (tag === 'a' ? !safeUrl(v) : !/^#[\w-]*$/.test(v)) node.removeAttribute(n);
+    }
+    if (node.hasAttribute('src') && !DATA_IMG.test(node.getAttribute('src'))) node.removeAttribute('src');
+    if (tag === 'a' && node.hasAttribute('href') && !node.getAttribute('href').startsWith('#')) {
+      node.setAttribute('target', '_blank');
+      node.setAttribute('rel', 'noopener noreferrer');
+    }
+    if (tag === 'button') node.setAttribute('type', 'button');
+  });
+  return purify;
+}
+
+// ui helpers (§5): elements are made in an inert document, so nothing loads
+// or runs while the extension builds them; on* attributes are never set.
+function makeUi(inert) {
+  const add = (el, c) => {
+    if (c == null || c === false) return;
+    if (Array.isArray(c)) return c.forEach((x) => add(el, x));
+    if (typeof c === 'object' && typeof c.nodeType === 'number') return el.appendChild(c);
+    el.appendChild(inert.createTextNode(String(c)));
+  };
+  const make = (ns) => (tag, attrs, ...children) => {
+    const el = ns ? inert.createElementNS(ns, String(tag)) : inert.createElement(String(tag));
+    if (attrs && typeof attrs === 'object') {
+      for (const [k, v] of Object.entries(attrs)) {
+        if (v == null || v === false || /^on/i.test(k) || !/^[A-Za-z_:][\w:.-]*$/.test(k)) continue;
+        el.setAttribute(k, v === true ? '' : String(v));
+      }
+    }
+    children.forEach((c) => add(el, c));
+    return el;
+  };
+  return Object.freeze({
+    h: make(null),
+    svg: make(SVG_NS),
+    text: (s) => inert.createTextNode(String(s)),
+    on: (el, ev, fn) => {
+      if (EVENTS.includes(ev) && typeof fn === 'function' && el && typeof el.addEventListener === 'function') {
+        el.addEventListener(ev, (e) => { try { fn(e); } catch { /* contained */ } });
+      }
+    },
+    resize: () => {},
+  });
+}
+
+// Sanitizes whatever render() returned (nodes, arrays, strings) and returns a
+// fragment owned by this document. Event listeners added with ui.on() stay,
+// because the nodes are cleaned in place, not re-parsed.
+export function sanitizeOutput(out, inert) {
+  const p = extPurify();
+  const wrap = inert.createElement('div');
+  const add = (x) => {
+    if (x == null || x === false) return;
+    if (Array.isArray(x)) return x.forEach(add);
+    if (typeof x === 'string') {
+      const f = p.sanitize(x, { ...EXT_PURIFY, RETURN_DOM_FRAGMENT: true });
+      return wrap.appendChild(inert.adoptNode(f));
+    }
+    if (typeof x === 'object' && typeof x.nodeType === 'number' && (x.nodeType === 1 || x.nodeType === 3 || x.nodeType === 11)) return wrap.appendChild(inert.adoptNode(x));
+    wrap.appendChild(inert.createTextNode(String(x)));
+  };
+  add(out);
+  p.sanitize(wrap, { ...EXT_PURIFY, IN_PLACE: true });
+  const frag = document.createDocumentFragment();
+  for (const n of Array.from(wrap.childNodes)) frag.appendChild(document.adoptNode(n));
+  return frag;
+}
+
+const deepFreeze = (o) => {
+  if (o && typeof o === 'object') {
+    Object.freeze(o);
+    for (const v of Object.values(o)) deepFreeze(v);
+  }
+  return o;
+};
+
+function withTimeout(promise, ms, what) {
+  let t;
+  return Promise.race([promise, new Promise((_, fail) => { t = setTimeout(() => fail(new Error(what)), ms); })]).finally(() => clearTimeout(t));
+}
+
+const BASE_CSS = ':host{display:block;color:var(--vd-text,inherit);font:inherit;max-width:100%;overflow-x:auto}';
+function applyCss(root, css) {
+  const text = BASE_CSS + '\n' + (css || '');
+  try {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(text);
+    root.adoptedStyleSheets = [sheet];
+  } catch {
+    const st = document.createElement('style');
+    st.textContent = text;
+    root.appendChild(st);
+  }
+}
+
+async function mountShadow(el, body, entry, block, reg) {
+  const mod = await loadCode(entry, reg);
+  const inert = document.implementation.createHTMLDocument('');
+  const ui = makeUi(inert);
+  const out = await withTimeout(Promise.resolve().then(() => mod.render(block, ui)), RENDER_TIMEOUT_MS, 'took longer than 2 s');
+  const frag = sanitizeOutput(out, inert);
+  const host = document.createElement('vd-ext');
+  host.setAttribute('data-name', entry.manifest.name);
+  const root = host.attachShadow({ mode: 'closed' });
+  applyCss(root, entry.css);
+  root.appendChild(frag);
+  body.replaceChildren(host);
+}
+
+// ---- frame mode: sandboxed iframe, data in once, height back ---------------
+
+function cssVars(el) {
+  const cs = getComputedStyle(el);
+  const out = {};
+  for (const v of VARS) {
+    const val = cs.getPropertyValue(v).trim();
+    if (val && val.length < 200 && !/[;{}<>]|url\s*\(/i.test(val)) out[v] = val;
+  }
+  return out;
+}
+
+function frameHtml(entry, reg) {
+  const boot = reg.meta.frameBoot;
+  if (!boot || !/^'sha256-[A-Za-z0-9+/]{43}='$/.test(reg.meta.frameBootHash)) throw new Error('this viewer has no frame support');
+  let codeSrc;
+  let codeTag;
+  if (entry.file) {
+    const url = extFileUrl(entry.file, reg.meta.base);
+    if (!url) throw new Error('extension file is outside this viewer');
+    codeSrc = url.protocol === 'file:' ? 'file:' : url.href;
+    codeTag = S_OPEN + ' src="' + url.href.replace(/[&"<>]/g, encodeURIComponent) + '"' + (url.protocol === 'file:' ? '' : ' integrity="' + entry.hash + '"') + '>' + S_CLOSE;
+  } else {
+    const code = codeText(entry);
+    if (code == null) throw new Error('extension code not found in this page');
+    if (/<\/script|<!--/i.test(code)) throw new Error('extension code cannot be framed');
+    codeSrc = "'" + entry.hash + "'";
+    codeTag = S_OPEN + '>' + code + S_CLOSE;
+  }
+  const csp = "default-src 'none'; script-src " + reg.meta.frameBootHash + ' ' + codeSrc + "; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'";
+  return '<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="' + csp + '"><style>' + FRAME_CSS + '</style></head><body>' + S_OPEN + '>' + boot + S_CLOSE + codeTag + '</body></html>';
+}
+
+function mountFrame(el, body, entry, block, reg) {
+  return new Promise((ok, fail) => {
+    const f = document.createElement('iframe');
+    f.setAttribute('sandbox', 'allow-scripts');
+    f.setAttribute('referrerpolicy', 'no-referrer');
+    f.setAttribute('title', entry.manifest.name);
+    f.className = 'vd-ext-frame';
+    f.style.height = '0px';
+    let started = false;
+    let timer = null;
+    const cleanup = () => { window.removeEventListener('message', onMsg); clearTimeout(timer); };
+    const bad = (e) => { cleanup(); f.remove(); fail(e); };
+    const onMsg = (e) => {
+      if (e.source !== f.contentWindow || !e.data || typeof e.data !== 'object') return;
+      const d = e.data;
+      if (d.type === 'vdmd-ext-ready' && !started) {
+        started = true;
+        timer = setTimeout(() => bad(new Error('took longer than 2 s')), RENDER_TIMEOUT_MS);
+        f.contentWindow.postMessage({ type: 'vdmd-ext-render', block: JSON.parse(JSON.stringify(block)), vars: cssVars(el), css: entry.css || '' }, '*');
+      } else if (d.type === 'vdmd-ext-done' && started) {
+        clearTimeout(timer);
+        window.removeEventListener('message', onMsg);
+        window.addEventListener('message', onHeight);
+        // moving an iframe reloads it, so the fallback around it is removed instead
+        for (const n of Array.from(body.childNodes)) if (n !== f) n.remove();
+        f.removeAttribute('data-ext-loading');
+        ok();
+      } else if (d.type === 'vdmd-ext-error') bad(new Error(String(d.message || 'failed').slice(0, 200)));
+      else if (d.type === 'vdmd-ext-height') setHeight(d.h);
+    };
+    const setHeight = (v) => {
+      const h = Number(v);
+      if (Number.isFinite(h)) f.style.height = Math.max(0, Math.min(MAX_FRAME_HEIGHT, Math.round(h))) + 'px';
+    };
+    const onHeight = (e) => {
+      if (!f.isConnected) return window.removeEventListener('message', onHeight);
+      if (e.source === f.contentWindow && e.data && e.data.type === 'vdmd-ext-height') setHeight(e.data.h);
+    };
+    window.addEventListener('message', onMsg);
+    try {
+      f.srcdoc = frameHtml(entry, reg);
+    } catch (e) {
+      return bad(e);
+    }
+    // the frame stays out of sight until it reports done
+    f.setAttribute('data-ext-loading', '');
+    body.appendChild(f);
+    setTimeout(() => { if (!started) bad(new Error('extension frame did not start')); }, LOAD_TIMEOUT_MS);
+  });
+}
+
+// ---- mounting ---------------------------------------------------------------
+
+// Mounts every ready extension block of a rendered document. blocks is
+// render().extensions (plain data). onWarn(w) reports W602.
+export function mountExtensions(root, blocks, { reg = pageExtensions(), mode = 'light', theme = null, onWarn = () => {} } = {}) {
+  const jobs = [];
+  for (const data of blocks || []) {
+    const el = root.querySelector('[data-ext-id="' + Number(data.id) + '"]');
+    const entry = reg.get(data.name);
+    if (!el || !entry || el.getAttribute('data-ext') !== data.name) continue;
+    const body = el.querySelector(':scope > .vd-body');
+    if (!body) continue;
+    const { id, line, ...rest } = data;
+    const block = deepFreeze({ ...JSON.parse(JSON.stringify(rest)), mode, theme, api: EXT_API });
+    const run = entry.manifest.isolation === 'frame' ? mountFrame(el, body, entry, block, reg) : mountShadow(el, body, entry, block, reg);
+    jobs.push(
+      run.then(
+        () => el.setAttribute('data-ext-state', 'ready'),
+        (e) => {
+          const msg = String((e && e.message) || e).slice(0, 200);
+          el.setAttribute('data-ext-state', 'failed');
+          const chip = document.createElement('span');
+          chip.className = 'vd-chip vd-ext-chip';
+          chip.textContent = data.name + ' failed: ' + msg;
+          el.insertBefore(chip, el.firstChild);
+          onWarn({ code: 'W602', line, message: data.name + ' failed: ' + msg + '; shown as plain content' });
+        },
+      ),
+    );
+  }
+  return Promise.all(jobs);
+}

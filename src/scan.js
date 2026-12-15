@@ -4,6 +4,7 @@
 // closers, titles, children and unclosed blocks.
 
 import { readFrontMatter, readFenceMap } from './styles.js';
+import { isExtensionName } from './extensions.js';
 import { CHILD_BLOCKS, blockType, parseOpener, classifyTokens, validateOptions, isRelativeThemePath } from './schema.js';
 
 const FENCE_RE = /^ {0,3}(`{3,}|~{3,})(.*)$/;
@@ -222,7 +223,10 @@ export function scan(input) {
       const depth = stack.length + 1;
       const cls = classifyTokens(type, known, p.toks);
       const v = validateOptions(type, known, aliasTone, cls.opts, (code, msg) => warn(code, i, msg));
-      if (!known) warn('W201', i, `unknown block name "${name}" (rendered as a plain container)`);
+      // a hyphenated name is an extension block (V2, SPEC §14); resolve.js
+      // decides whether it is installed (W601-W605)
+      const ext = !known && isExtensionName(name);
+      if (!known && !ext) warn('W201', i, `unknown block name "${name}" (rendered as a plain container)`);
       if (known && cls.titleWords.length) {
         warn('W206', i, `words on the opener are not rendered: "${cls.titleWords.join(' ')}"; put a title heading in the body (vdmd fmt moves it)`);
       }
@@ -237,6 +241,9 @@ export function scan(input) {
         srcName: name,
         type,
         known,
+        ext,
+        extOpts: ext ? cls.opts : null,
+        extWords: ext ? cls.titleWords : null,
         alias,
         aliasTone,
         opts: v.resolved,

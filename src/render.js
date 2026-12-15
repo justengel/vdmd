@@ -6,7 +6,7 @@
 
 import MarkdownIt from 'markdown-it';
 import footnote from 'markdown-it-footnote';
-import vdmdPlugin from './plugin.js';
+import vdmdPlugin, { extensionData } from './plugin.js';
 
 // markdown-it runs with html:false, so documents cannot write tags; this is the
 // second line of defence. Markdown and the vdmd plugin never emit SVG, MathML,
@@ -82,8 +82,9 @@ function resolveSanitizer(s) {
 export function render(src, opts = {}) {
   if (!md) md = createMarkdown();
   const sanitize = resolveSanitizer(opts.sanitize);
-  const env = { vdmdOptions: { themes: opts.themes, theme: opts.theme, sourceMap: !!opts.sourceMap } };
-  const raw = md.render(String(src ?? ''), env);
+  const env = { vdmdOptions: { themes: opts.themes, theme: opts.theme, sourceMap: !!opts.sourceMap, extensions: opts.extensions } };
+  const tokens = md.parse(String(src ?? ''), env);
+  const raw = md.renderer.render(tokens, md.options, env);
   const sc = env.vdmd;
   return {
     html: sanitize(raw),
@@ -91,5 +92,26 @@ export function render(src, opts = {}) {
     theme: sc ? sc.theme : null,
     themes: sc ? sc.themes.map((r) => ({ ref: r.ref, id: r.id, origin: r.origin, classes: r.theme ? Object.keys(r.theme.classes) : [] })) : [],
     css: sc ? sc.themeCss : '',
+    extensions: sc ? extensionBlocks(tokens, env, sanitize) : [],
   };
+}
+
+// Plain data for each ready extension block, in document order. Only the body
+// parts the extension's manifest asks for are included (SPEC §14.4). Values
+// are strings, numbers and booleans only; markdown is sanitized HTML.
+function extensionBlocks(tokens, env, sanitize) {
+  const out = [];
+  for (const d of extensionData(tokens)) {
+    const x = d.block.extInfo;
+    if (!x || x.state !== 'ready') continue;
+    const want = new Set(x.manifest.body);
+    const block = { id: x.id, name: d.block.name, line: d.block.line + 1, props: { ...x.props } };
+    if (want.has('title')) block.title = x.title;
+    if (want.has('table')) block.table = d.table;
+    if (want.has('list')) block.list = d.list;
+    if (want.has('children')) block.children = x.children;
+    if (want.has('markdown')) block.markdown = sanitize(md.renderer.render(tokens.slice(d.start, d.end), md.options, env));
+    out.push(block);
+  }
+  return out;
 }

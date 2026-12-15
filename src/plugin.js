@@ -8,7 +8,7 @@ import { scan, startsTable } from './scan.js';
 import { autoCols } from './schema.js';
 import { escapeHtml as esc } from './util.js';
 import { spanRule, spanOpenHtml, spanCloseHtml } from './spans.js';
-import { resolveDocument, applyStyles } from './resolve.js';
+import { resolveDocument, applyStyles, resolveExtensions } from './resolve.js';
 
 function pushHtml(state, html) {
   const t = state.push('vdmd_html', '', 0);
@@ -246,6 +246,33 @@ function renderBlock(state, b) {
   const base = (extra) => attrs({ 'data-block': b.name, ...extra, 'data-unclosed': b.autoClosed ? String(b.line + 1) : null, 'data-vd-src': blockSrc(state, b) });
   const styleAttr = o && o.style && o.style.length ? o.style.map((s) => (s.column ? `${s.name}:${s.column}` : s.name)).join(',') : null;
 
+  if (b.ext && !b.overNested && b.extInfo) {
+    // Extension block (V2, SPEC §14). The core always renders the body as
+    // ordinary sanitized Markdown: that is the placeholder card when the
+    // extension is missing, and the no-JS fallback when it is installed. The
+    // viewer replaces the body with the extension's output only after the
+    // extension has rendered successfully.
+    const x = b.extInfo;
+    pushHtml(state, `<div class="vd-block vd-ext"${base({ 'data-ext': b.name, 'data-ext-id': String(x.id), 'data-ext-state': x.state === 'ready' ? 'pending' : 'placeholder', 'data-ext-code': x.code })}>`);
+    if (x.state !== 'ready') pushHtml(state, `<span class="vd-chip vd-ext-chip">${esc(b.name)}: ${esc(x.code === 'W604' ? 'needs a different vdmd version' : x.code === 'W605' ? 'local extensions are off here' : 'extension not installed')}</span>`);
+    let from = start;
+    if (x.titleLine != null) {
+      pushHtml(state, '<div class="vd-ext-title">');
+      tokenizeRange(state, x.titleLine, x.titleLine + 1);
+      pushHtml(state, '</div>');
+      from = x.titleLine + 1;
+    }
+    const bo = state.push('vdmd_ext_body_open', '', 0);
+    bo.block = true;
+    bo.meta = { block: b };
+    tokenizeRange(state, from, end);
+    const bc = state.push('vdmd_ext_body_close', '', 0);
+    bc.block = true;
+    bc.meta = { block: b };
+    pushHtml(state, '</div>');
+    return;
+  }
+
   if (b.overNested || !b.known) {
     const cls = b.overNested ? 'vd-overnested' : 'vd-unknown';
     pushHtml(state, `<div class="vd-block ${cls}"${base({})}>`);
@@ -467,6 +494,64 @@ function markTopLevel(state, sc) {
   }
 }
 
+// Plain data for extension blocks that are ready (SPEC §14.4): the first
+// table and the first list of the body as cell / item text, plus the token
+// range of the body so render() can give the extension the sanitized HTML.
+function inlineText(tok) {
+  if (!tok || !tok.children) return tok ? String(tok.content || '') : '';
+  let s = '';
+  for (const c of tok.children) {
+    if (c.type === 'text' || c.type === 'code_inline') s += c.content;
+    else if (c.type === 'softbreak' || c.type === 'hardbreak') s += ' ';
+  }
+  return s.trim();
+}
+const MAX_ROWS = 2000;
+const MAX_COLS = 64;
+export function extensionData(tokens) {
+  const out = [];
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+    if (t.type !== 'vdmd_ext_body_open') continue;
+    const b = t.meta.block;
+    let j = i + 1;
+    while (j < tokens.length && !(tokens[j].type === 'vdmd_ext_body_close' && tokens[j].meta.block === b)) j++;
+    let table = null;
+    let list = null;
+    for (let k = i + 1; k < j; k++) {
+      const s = tokens[k];
+      if (!table && s.type === 'table_open') {
+        table = { head: [], rows: [] };
+        let row = null;
+        let inHead = false;
+        for (k++; k < j && tokens[k].type !== 'table_close'; k++) {
+          const c = tokens[k];
+          if (c.type === 'thead_open') inHead = true;
+          else if (c.type === 'thead_close') inHead = false;
+          else if (c.type === 'tr_open') row = [];
+          else if (c.type === 'tr_close') {
+            if (inHead && !table.head.length) table.head = row;
+            else if (table.rows.length < MAX_ROWS) table.rows.push(row);
+          } else if (c.type === 'inline' && row && row.length < MAX_COLS) row.push(inlineText(c));
+        }
+      } else if (!list && (s.type === 'bullet_list_open' || s.type === 'ordered_list_open')) {
+        list = [];
+        const lv = s.level;
+        for (k++; k < j && !(tokens[k].level === lv && /_list_close$/.test(tokens[k].type)); k++) {
+          const c = tokens[k];
+          if (c.type === 'list_item_open' && c.level === lv + 1 && list.length < MAX_ROWS) {
+            let m = k + 1;
+            while (m < j && tokens[m].type !== 'inline' && tokens[m].type !== 'list_item_close') m++;
+            list.push(m < j && tokens[m].type === 'inline' ? inlineText(tokens[m]) : '');
+          }
+        }
+      }
+    }
+    out.push({ block: b, table, list, start: i + 1, end: j });
+  }
+  return out;
+}
+
 function postRule(state) {
   const sc = state.env.vdmd;
   const toks = state.tokens;
@@ -512,6 +597,7 @@ export default function vdmdPlugin(md) {
     state.env.vdmd = scan(state.src);
     state.env.vdmd.sourceMap = !!(state.env.vdmdOptions && state.env.vdmdOptions.sourceMap);
     resolveDocument(state.env.vdmd, state.env.vdmdOptions || {});
+    resolveExtensions(state.env.vdmd, state.env.vdmdOptions || {});
   });
   md.block.ruler.before('table', 'vdmd_block', vdmdBlock, {
     alt: ['paragraph', 'reference', 'blockquote', 'list'],
@@ -524,6 +610,8 @@ export default function vdmdPlugin(md) {
 
   md.renderer.rules.vdmd_html = (tokens, idx) => tokens[idx].content;
   md.renderer.rules.vdmd_block_open = () => '';
+  md.renderer.rules.vdmd_ext_body_open = () => '<div class="vd-body">';
+  md.renderer.rules.vdmd_ext_body_close = () => '</div>';
   md.renderer.rules.vdmd_block_close = () => '';
   md.renderer.rules.vdmd_span_open = (tokens, idx) => spanOpenHtml(tokens[idx].meta);
   md.renderer.rules.vdmd_span_close = (tokens, idx) => spanCloseHtml(tokens[idx].meta);

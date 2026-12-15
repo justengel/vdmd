@@ -1,0 +1,29 @@
+# Extensions
+
+Extension blocks are `:::` blocks whose name has a hyphen. This page uses the built-in **vd-chart** extension. Without vdmd (on GitHub, or in a viewer without the extension) each block shows its table as plain Markdown.
+
+::: vd-chart y=Revenue
+### Revenue by quarter ($M)
+
+| Quarter | Revenue | Margin |
+|---|---|---|
+| Q1 | 1.1 | 12% |
+| Q2 | 1.25 | 14% |
+| Q3 | 1.4 | 15% |
+| Q4 | 1.6 | 18% |
+:::
+
+::: vd-chart kind=line y=Margin
+### Margin trend
+
+| Quarter | Revenue | Margin |
+|---|---|---|
+| Q1 | 1.1 | 12% |
+| Q2 | 1.25 | 14% |
+| Q3 | 1.4 | 15% |
+| Q4 | 1.6 | 18% |
+:::
+
+::: callout tip
+The source of the first chart is just the opener `::: vd-chart y=Revenue`, a heading and a table. The document names the extension; it never carries or points to code.
+:::

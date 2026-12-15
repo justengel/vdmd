@@ -4,6 +4,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- Extension blocks, stage 1 of the V2 extensions proposal (SPEC §14): `:::` blocks whose name has a hyphen, props validated against a declared schema before any extension code runs, a plain-Markdown placeholder when an extension is missing, and lint codes W601-W606.
+- Built-in extension `vd-chart`: bar and line charts from the first table in the block, plus an Extensions sample page.
+- Operator builds: `scripts/build-viewer.js --extension DIR`, `--exclude-extension`, `--enable-extension`, `--site-url`, `--local-themes`, `--local-extensions` and `--config`.
+
+### Security
+
+- Extension code comes only from the page's own build: inert text allowed by SHA-256 in the single-file viewer, or a file in the viewer's own folder allowed by exact URL with Subresource Integrity on the hosted site. The CSP keeps no `unsafe-inline` and no `unsafe-eval`.
+- Shadow-mode output is sanitized in place into a closed shadow root and can't load anything. Frame-mode extensions run in `<iframe sandbox="allow-scripts">` with `default-src 'none'`. Each block has a 2 s render limit (W602).
+- With `allowLocalThemes: false`, *Add theme file* is hidden and stored themes are ignored.
+
 ## [0.1.1] - 2026-12-15
 
 Security hardening. No document format changes.
