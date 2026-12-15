@@ -1,0 +1,48 @@
+---
+theme: dark
+---
+# Weekly Status — Payments Revamp
+[At risk]{.badge .yellow}
+::: {PROPS}
+- Owner: Payments squad
+- Due: 2026-12-20
+:::
+Here's a quick summary of where things stand this week!
+::: {METRICS}  cols: 3
+- Checkout conversion: 3.4% [+0.3%]{.up .green} vs last week
+- Revenue: $1.25M [+8%]{.up .green} vs last week
+- Refund rate: 1.1% [-0.2%]{.down .green} vs last week
+:::
+
+
+::: Cards  cols: 3
+
+### Backend
+[Done]{.badge .green}
+
+### Frontend
+[In progress]{.badge .blue}
+### QA
+[Blocked]{.badge .red}
+
+:::
+:::Callout  WARNING  sparkle=yes
+
+### Heads up
+
+The vendor freeze starts Dec 18, so anything not merged by then waits until January.
+## Risks
+:::{TABS}
++++ Short term
+- Card network certification slips a week
++++ Long term
+- Legacy gateway contract renews in March
+
+
+
+::: table   search  filter: Status
+| Task | Status |
+|---|---|
+| Migrate tokens | Done |
+| Retry queue | Blocked |
+| Fraud rules | In progress |

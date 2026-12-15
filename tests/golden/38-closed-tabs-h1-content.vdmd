@@ -1,0 +1,12 @@
+::: tabs
++++ Overview
+# Big title
+Intro.
++++ Details
+## More
+```md
+:::
+## not a closer or heading
+```
+Done.
+:::

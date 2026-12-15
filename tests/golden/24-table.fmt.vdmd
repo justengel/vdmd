@@ -1,0 +1,10 @@
+::: table search filter=Status:Open|Blocked,Category sort=Due:desc hide="Due date",Notes limit=20 mobile=cards
+### Tasks
+
+| Task | Status | Category | Due | Due date | Notes |
+|---|---|---|---|---|---|
+| Docs | Done | Writing | 1 | 2026-12-01 | none |
+| API | Blocked | Code | 2 | 2026-12-10 | waiting |
+| Tests | In progress | Code | 3 | 2026-12-12 | flaky |
+
+:::

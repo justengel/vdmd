@@ -1,0 +1,14 @@
+diff --git a/viewer/main.js b/viewer/main.js
+index 2e5f2da..05701ea 100644
+--- a/viewer/main.js
++++ b/viewer/main.js
+@@ -1156,7 +1156,8 @@ function addSourceToggles(root) {
+   const owner = new Map(); // inserted bar/pre -> unit
+   for (const el of $$('[data-vd-src], [data-vd-section]', root)) {
+     const top = el.parentElement === root;
+-    if (!top && !el.hasAttribute('data-block')) continue;
++    // one source view for the whole document: only the first top-level unit
++    if (!top || srcState.units.length) continue;
+     const section = top && HEADING_TAG.test(el.tagName) && el.hasAttribute('data-vd-section');
+     const range = section ? el.getAttribute('data-vd-section') : el.getAttribute('data-vd-src');
+     const text = sourceSlice(state.src, range);

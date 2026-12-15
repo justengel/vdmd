@@ -1,0 +1,3 @@
+A [Done]{.mark} span, an [id]{#x} span, a [key]{k=v} span and a [named]{.foo} span.
+
+[Ok]{.badge .green} [Amber]{.amber} [Teal]{.teal} [Up]{.up .bold}

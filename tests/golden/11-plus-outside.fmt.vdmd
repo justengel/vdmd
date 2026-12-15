@@ -1,0 +1,8 @@
+Intro text.
+
++++ Not a child outside blocks
+
+::: callout
+First line is the body.
++++ Also literal
+:::

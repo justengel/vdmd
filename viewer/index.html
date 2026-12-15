@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en" data-vd-theme="clean">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src * data: blob:; connect-src 'self' *; font-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="generator" content="vdmd viewer">
+<title>vdmd viewer</title>
+<style>
+/*VDMD_CSS*/
+</style>
+</head>
+<body>
+<header class="vd-toolbar">
+  <span class="vd-brand">vdmd</span>
+  <span class="vd-filename" id="vd-filename"></span>
+  <span class="vd-spacer"></span>
+  <button type="button" class="vd-btn" id="vd-open">Open</button>
+  <input type="file" id="vd-file" accept=".vdmd,.md,.markdown,.json,text/markdown,text/plain" multiple hidden>
+  <label class="vd-field"><span>Theme</span>
+    <select id="vd-theme" class="vd-select">
+      <option value="clean">clean</option>
+      <option value="slate">slate</option>
+      <option value="warm">warm</option>
+      <option value="dark">dark</option>
+    </select>
+  </label>
+  <button type="button" class="vd-btn" id="vd-add-theme" title="Add a NAME.theme.json file; documents that name NAME use it">Add theme</button>
+  <input type="file" id="vd-theme-file" accept=".json,application/json" multiple hidden>
+  <label class="vd-switch"><input type="checkbox" id="vd-lock"><span>Lock my theme</span></label>
+  <span class="vd-theme-note" id="vd-theme-note" aria-live="polite"></span>
+  <label class="vd-switch" id="vd-source-all-wrap" hidden><input type="checkbox" id="vd-source-all"><span>Show all source</span></label>
+  <button type="button" class="vd-btn vd-warn" id="vd-warn" aria-expanded="false" aria-controls="vd-lint">0 warnings</button>
+  <details class="vd-settings" id="vd-settings">
+    <summary class="vd-btn">Settings</summary>
+    <div class="vd-settings-menu" role="group" aria-label="Viewer settings">
+      <label class="vd-switch"><input type="checkbox" id="vd-source-setting"><span>Show source toggles</span></label>
+    </div>
+  </details>
+</header>
+<aside class="vd-lint" id="vd-lint" hidden aria-labelledby="vd-lint-title">
+  <div class="vd-lint-head"><h2 id="vd-lint-title">Lint warnings</h2><button type="button" class="vd-btn" id="vd-lint-close">Close</button></div>
+  <ol class="vd-lint-list" id="vd-lint-list"></ol>
+</aside>
+<main class="vd-main">
+  <div class="vd-message" id="vd-message" role="status" hidden></div>
+  <article class="vd-doc" id="vd-doc" hidden></article>
+  <section class="vd-empty" id="vd-empty" hidden>
+    <h1>vdmd viewer</h1>
+    <p>Drop a <code>.vdmd</code> or <code>.md</code> file anywhere on this page, or use <strong>Open</strong>.</p>
+    <p class="vd-muted">Everything runs locally in this file. Nothing is uploaded.</p>
+  </section>
+</main>
+<div class="vd-drop" aria-hidden="true"><div>Drop to open</div></div>
+<!--VDMD_SOURCE-->
+<!--VDMD_MERMAID-->
+<script>
+/*VDMD_JS*/
+</script>
+</body>
+</html>

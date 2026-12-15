@@ -1,0 +1,23 @@
+diff --git a/docs/SPEC-v1.3-draft.md b/docs/SPEC-v1.3-draft.md
+index 5ca59f6..43bd1d3 100644
+--- a/docs/SPEC-v1.3-draft.md
++++ b/docs/SPEC-v1.3-draft.md
+@@ -243,7 +243,9 @@ the author's preferred style is set component by component. Short blocks are **compa
+ 
+ ```text
+ ::: callout warning
++
+ ### Freeze window
++
+ Don't deploy on Friday. The billing freeze starts Dec 18.
+ :::
+ ```
+@@ -958,7 +960,7 @@ Dropped: W207 (`exclude=`; now plain W202), W210 (unknown metric key; there are
+ | (rev 5) | Inline `[Done]{.status}` is an explicit lookup. |
+ | (rev 5) | The column filter `style=status:Status` is optional, and its header match is exact. |
+ | (rev 5) | Styles cannot reference other styles; chaining is only `style=a,b`, later wins. One value may list several words. |
+-| (rev 3) | Blank-line style is set per component; callouts are compact (§3.1). |
++| (rev 3) | Blank-line style is set per component; callouts use blank lines everywhere (§3.1). |
+ | (rev 3) | There will be a metrics block, built on spans, with no `change=`, `trend=` or `good=`. |
+ | (rev 3) | The format is called vdoc markdown (vdoc md); files keep `.vdmd`. |
+ | (rev 6) 1 | Badge and color syntax is the bracketed span: `[Done]{.badge .green}`, `[text]{.red}`. |

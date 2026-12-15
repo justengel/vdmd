@@ -1,0 +1,13 @@
+::: callout warning
+Body one.
+:::
+
+::: callout danger collapse
+### Second
+Body two.
+:::
+
+::: tabs mobile=accordion
+### One
+A
+:::

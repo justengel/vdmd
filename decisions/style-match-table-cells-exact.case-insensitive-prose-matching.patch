@@ -1,0 +1,14 @@
+diff --git a/src/resolve.js b/src/resolve.js
+index 949b3aa..c8f8e83 100644
+--- a/src/resolve.js
++++ b/src/resolve.js
+@@ -135,7 +135,8 @@ export function applyStyles(state, sc) {
+         let hit = null;
+         for (const r of table.rules) {
+           if (r.column && r.column !== header) continue;
+-          const e = r.map.get(text);
++          let e = r.map.get(text);
++          if (!e) for (const [k, v] of r.map) if (k.toLowerCase() === text.toLowerCase()) e = v;
+           if (e) hit = e; // later wins
+         }
+         if (hit) {

@@ -1,0 +1,17 @@
+::: cards
+### Alice
+Owns the API.
+
+### Bob
+Owns the UI.
+:::
+
+::: cards
+### Carol
+Owns the docs.
+:::
+
+::: cards
+### Dan
+Owns the build.
+:::

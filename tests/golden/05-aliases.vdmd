@@ -1,0 +1,16 @@
+::: NOTE
+Plain note.
+:::
+::: tip
+### Pro tip
+Use fmt.
+:::
+::: warning
+Hot surface.
+:::
+::: alert
+Alert form.
+:::
+::: admonition danger
+Do not touch.
+:::

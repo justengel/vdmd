@@ -1,0 +1,9 @@
+::: section theme=Ocean density=COMPACT
+### Finance
+Body text in a themed scope.
+::: callout tip
+### Budget
+Covered.
+:::
+More text.
+:::

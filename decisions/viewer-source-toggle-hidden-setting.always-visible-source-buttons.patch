@@ -1,0 +1,13 @@
+diff --git a/viewer/main.js b/viewer/main.js
+index 2e5f2da..aa7874d 100644
+--- a/viewer/main.js
++++ b/viewer/main.js
+@@ -1269,7 +1269,7 @@ function initSettings() {
+   const menu = $('#vd-settings');
+   if (!box) return;
+   // saved setting, or the ?source / #source flag for this page load only
+-  const on = lsGet(LS_SOURCE) === '1' || sourceFlagFromUrl();
++  const on = true;
+   box.checked = on;
+   setSourceToggles(on);
+   box.addEventListener('change', () => {

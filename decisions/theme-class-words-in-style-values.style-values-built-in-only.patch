@@ -1,0 +1,13 @@
+diff --git a/src/resolve.js b/src/resolve.js
+index 949b3aa..273c0f2 100644
+--- a/src/resolve.js
++++ b/src/resolve.js
+@@ -51,7 +51,7 @@ export function resolveDocument(sc, opts = {}) {
+   sc.styles = styles;
+   const checkMap = (map, what) => {
+     for (const e of map.values()) {
+-      const { attrs, unknown } = wordsToAttrs(e.words, sc.classWords);
++      const { attrs, unknown } = wordsToAttrs(e.words, new Set());
+       e.attrs = attrs;
+       if (unknown.length) {
+         warn('W214', e.line, `${what}: unknown class word${unknown.length > 1 ? 's' : ''} ${unknown.map((w) => `"${w}"`).join(', ')} for "${e.key}" ignored (built-in words or theme class words only)`);

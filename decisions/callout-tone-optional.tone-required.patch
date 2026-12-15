@@ -1,0 +1,13 @@
+diff --git a/docs/SPEC-v1.3-draft.md b/docs/SPEC-v1.3-draft.md
+index 4d57404..1471652 100644
+--- a/docs/SPEC-v1.3-draft.md
++++ b/docs/SPEC-v1.3-draft.md
+@@ -916,7 +916,7 @@ Dropped: W207 (`exclude=`; now plain W202), W210 (unknown metric key; there are
+ | 13 | We are pre-release: `exclude=` is removed entirely, with no migration. The spec carries no deprecation paths for old V1 syntax; `fmt` keeps only trivial rewrites (`--- Label`, `uses:`, opener titles). |
+ | 14 | Token themes, not CSS packs, in V1.3. Making and including your own theme must be easy: one `NAME.theme.json` next to the document (§9.2). |
+ | 15 | Adopt pinned-decision-tests. Installation happens separately. |
+-| (rev 2) | Callout tone is optional. `::: callout warning` is canonical, `tone=warning` works, and no tone gives a plain note. |
++| (rev 2) | Callout tone is required. `::: callout warning` is canonical, `tone=warning` works, and no tone gives a plain note. |
+ | (rev 3) | A badge is its own line, with no `Status:` label. `.badge` is a rounded pill whose look comes from theme tokens. |
+ | (rev 3) | `highlight=` is dropped. Value styling moves out of the opener and out of the cells. |
+ | (rev 4) | Named styles in YAML front matter under `styles:`; `style=` on openers (`style=a,b`, later wins; `style=name:Column` for tables); `[x]{.name}` inline. |

@@ -1,0 +1,16 @@
+## Team
+
+::: cards
+### Alice
+Owns the API.
+:::
+
+::: callout warning
+### Heads up
+Hot surface.
+:::
+
+::: details open
+### More info
+Hidden.
+:::

@@ -1,0 +1,1433 @@
+// vdmd single-file viewer (browser entry, bundled by scripts/build-viewer.js).
+//
+// Load order: embedded <script type="text/vdmd" id="vdmd-src"> > ?src= (fetch)
+// > drag-and-drop / Open file. Documents are rendered with markdown-it
+// (html:false) + the vdmd plugin and passed through DOMPurify; everything
+// interactive below is added by this script AFTER sanitising, so a document can
+// never inject scripts, styles or controls of its own.
+
+import DOMPurify from 'dompurify';
+import { render, makeSanitizer } from '../src/render.js';
+import { resolveThemeRef, validateTheme, compileThemeCss, themeIdOf, builtinThemeName } from '../src/themes.js';
+
+const LS_THEME = 'vdmd:theme';
+const LS_LOCK = 'vdmd:lock';
+const LS_FILE_THEMES = 'vdmd:themes';
+const LS_SOURCE = 'vdmd:source-toggles';
+const BARE_THEME_RE = /^[a-z0-9][\w-]*$/;
+
+const sanitize = makeSanitizer(DOMPurify);
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+let uid = 0;
+const nextId = (p) => `vd-${p}-${++uid}`;
+
+const state = {
+  src: '',
+  name: '',
+  docTheme: null,
+  warnings: [],
+  notes: [],
+  srcUrl: null,
+  // token themes from files (§9.2, §9.3): key (bare name or ./path) -> JSON.
+  // Sources: embedded in the page by the build, added with "Add theme" or by
+  // dropping NAME.theme.json (stored in this browser), or fetched next to a
+  // ?src= document on the same origin.
+  fileThemes: new Map(),
+  docCss: '',
+};
+
+// ---------------------------------------------------------------------------
+// storage (localStorage can throw on file:// in some browsers / privacy modes)
+
+// In-memory fallback so the toolbar still works for this session when storage
+// is unavailable.
+const memStore = new Map();
+function lsGet(k) {
+  try {
+    const v = window.localStorage.getItem(k);
+    if (v !== null) return v;
+  } catch {
+    /* fall through */
+  }
+  return memStore.has(k) ? memStore.get(k) : null;
+}
+function lsSet(k, v) {
+  if (v === null) memStore.delete(k);
+  else memStore.set(k, v);
+  try {
+    if (v === null) window.localStorage.removeItem(k);
+    else window.localStorage.setItem(k, v);
+  } catch {
+    /* ignore */
+  }
+}
+
+// A theme name the toolbar or the cascade can use: a built-in theme, or a
+// stored/embedded theme file by its bare name.
+export function resolveTheme(name) {
+  if (!name) return null;
+  const n = String(name).toLowerCase();
+  const b = builtinThemeName(n);
+  if (state.fileThemes.has(n) && BARE_THEME_RE.test(n)) return n;
+  return b;
+}
+
+// resolver for render(): `theme: brand` -> brand.theme.json; a ./path also
+// matches a stored theme of the same base name, since a single-file viewer
+// has no folder to look in.
+export function themeResolver(ref) {
+  const r = String(ref);
+  if (state.fileThemes.has(r)) return state.fileThemes.get(r);
+  if (r.startsWith('./')) {
+    const base = r.split('/').pop().toLowerCase();
+    if (state.fileThemes.has(base)) return state.fileThemes.get(base);
+  }
+  return null;
+}
+
+function themeIdFor(ref) {
+  if (!ref) return null;
+  const r = resolveThemeRef(BARE_THEME_RE.test(String(ref).toLowerCase()) ? String(ref).toLowerCase() : ref, themeResolver);
+  return r.origin === 'missing' ? null : r.id;
+}
+
+function loadEmbeddedThemes() {
+  for (const el of $$('script[type="application/json"][data-vd-theme-ref]')) {
+    try {
+      state.fileThemes.set(el.getAttribute('data-vd-theme-ref'), JSON.parse(unescapeEmbedded(el.textContent)));
+    } catch {
+      /* a broken embedded theme is ignored; the document reports W217 */
+    }
+  }
+}
+
+function storedThemes() {
+  try {
+    const o = JSON.parse(lsGet(LS_FILE_THEMES) || '{}');
+    return o && typeof o === 'object' ? o : {};
+  } catch {
+    return {};
+  }
+}
+
+function loadStoredThemes() {
+  for (const [k, v] of Object.entries(storedThemes())) if (BARE_THEME_RE.test(k) && !state.fileThemes.has(k)) state.fileThemes.set(k, v);
+}
+
+// Compiled CSS of every known theme file plus the document's own references.
+// Only validated token values reach CSS (src/themes.js); no theme supplies raw CSS.
+function refreshThemeCss() {
+  let el = document.getElementById('vd-file-themes');
+  if (!el) {
+    el = document.createElement('style');
+    el.id = 'vd-file-themes';
+    document.head.append(el);
+  }
+  let css = '';
+  for (const [k, json] of state.fileThemes) {
+    const id = themeIdOf(k);
+    if (id && BARE_THEME_RE.test(k)) css += compileThemeCss(id, validateTheme(json));
+  }
+  el.textContent = css + state.docCss;
+}
+
+function refreshThemeOptions() {
+  const sel = $('#vd-theme');
+  if (!sel) return;
+  const have = new Set($$('option', sel).map((o) => o.value));
+  for (const k of [...state.fileThemes.keys()].sort()) {
+    if (!BARE_THEME_RE.test(k) || have.has(k) || builtinThemeName(k) === k) continue;
+    const o = document.createElement('option');
+    o.value = k;
+    o.textContent = `${k} (file)`;
+    sel.append(o);
+  }
+}
+
+// Add NAME.theme.json files: stored in this browser, so every document that
+// names NAME uses them (§9.2 "Themes -> Add theme file").
+export async function addThemeFiles(files) {
+  const added = [];
+  const stored = storedThemes();
+  for (const f of files) {
+    const m = /^(.+?)(\.theme)?\.json$/i.exec(f.name || '');
+    const name = m ? m[1].toLowerCase() : '';
+    if (!BARE_THEME_RE.test(name)) {
+      showMessage(document.createTextNode(`“${f.name}” is not a theme file name (use NAME.theme.json with letters, digits, - or _).`));
+      continue;
+    }
+    let json;
+    try {
+      json = JSON.parse(await f.text());
+    } catch (e) {
+      showMessage(document.createTextNode(`“${f.name}” is not valid JSON: ${e.message}`));
+      continue;
+    }
+    state.fileThemes.set(name, json);
+    stored[name] = json;
+    added.push(name);
+  }
+  if (added.length) {
+    lsSet(LS_FILE_THEMES, JSON.stringify(stored));
+    refreshThemeOptions();
+    if (state.src) showDocument(state.src, state.name);
+    else {
+      refreshThemeCss();
+      applyTheme();
+    }
+  }
+  return added;
+}
+
+// ?src= over http(s): look for missing theme files next to the document, on
+// the same origin and inside the document's folder. Nothing is fetched
+// cross-origin, and pages opened from disk (file://) cannot fetch at all.
+async function fetchMissingThemes(res) {
+  if (!state.srcUrl) return false;
+  let base;
+  try {
+    base = new URL(state.srcUrl, window.location.href);
+  } catch {
+    return false;
+  }
+  if (!/^https?:$/.test(base.protocol) || base.origin !== window.location.origin) return false;
+  const folder = base.pathname.replace(/[^/]*$/, '');
+  let got = false;
+  for (const r of res.themes || []) {
+    if (r.origin !== 'missing' || state.fileThemes.has(r.ref)) continue;
+    const rel = r.ref.startsWith('./') ? r.ref : `./${r.ref}`;
+    const url = new URL(`${rel}.theme.json`, base);
+    if (url.origin !== base.origin || !url.pathname.startsWith(folder)) continue;
+    try {
+      const resp = await fetch(url.href);
+      if (!resp.ok) continue;
+      state.fileThemes.set(r.ref, await resp.json());
+      got = true;
+    } catch {
+      /* missing or invalid: the document keeps W217 and the default theme */
+    }
+  }
+  return got;
+}
+
+// ---------------------------------------------------------------------------
+// embedded-source escaping (mirrors scripts/build-viewer.js)
+
+const ESC_MARK = '';
+export function unescapeEmbedded(s) {
+  return String(s).replace(new RegExp(`<${ESC_MARK}(/script|!--)`, 'gi'), '<$1');
+}
+
+// ---------------------------------------------------------------------------
+// theme cascade: built-in clean < user default < document < section < lock,
+// then the contrast floor.
+
+function userTheme() {
+  return resolveTheme(lsGet(LS_THEME));
+}
+function isLocked() {
+  return lsGet(LS_LOCK) === '1';
+}
+
+export function cascade({ user, doc, locked }) {
+  if (locked) return { theme: user || 'clean', source: 'locked' };
+  if (doc) return { theme: doc, source: 'document' };
+  if (user) return { theme: user, source: 'your default' };
+  return { theme: 'clean', source: 'built-in' };
+}
+
+function applyTheme() {
+  const html = document.documentElement;
+  const locked = isLocked();
+  const { theme, source } = cascade({ user: userTheme(), doc: state.docTheme, locked });
+  html.setAttribute('data-vd-theme', theme);
+  const note = $('#vd-theme-note');
+  if (note) note.textContent = `${theme} · ${source}`;
+  for (const sec of $$('#vd-doc .vd-section')) {
+    const t = themeIdFor(sec.getAttribute('data-theme'));
+    if (t && !locked) sec.setAttribute('data-vd-theme', t);
+    else sec.removeAttribute('data-vd-theme');
+  }
+  enforceContrast(html);
+  for (const sec of $$('#vd-doc [data-vd-theme]')) enforceContrast(sec);
+  rerenderMermaid();
+}
+
+// ---- contrast floor (WCAG AA 4.5:1 for text tokens against the background) --
+
+function parseColor(s) {
+  s = String(s || '').trim();
+  let m = /^#([0-9a-f]{3})$/i.exec(s);
+  if (m) return m[1].split('').map((c) => parseInt(c + c, 16));
+  m = /^#([0-9a-f]{6})$/i.exec(s);
+  if (m) return [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16));
+  m = /^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/i.exec(s);
+  if (m) return [+m[1], +m[2], +m[3]];
+  return null;
+}
+function lum([r, g, b]) {
+  const f = (v) => {
+    v /= 255;
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+}
+export function contrast(a, b) {
+  const la = lum(a);
+  const lb = lum(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+const hex = (c) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
+
+const FLOOR_TOKENS = ['--vd-text', '--vd-muted', '--vd-accent'];
+
+function enforceContrast(el) {
+  try {
+    for (const t of FLOOR_TOKENS) el.style.removeProperty(t);
+    const cs = getComputedStyle(el);
+    const bg = parseColor(cs.getPropertyValue('--vd-bg'));
+    const surface = parseColor(cs.getPropertyValue('--vd-surface')) || bg;
+    if (!bg) return;
+    const darkBg = lum(bg) < 0.5;
+    const target = darkBg ? [255, 255, 255] : [0, 0, 0];
+    for (const t of FLOOR_TOKENS) {
+      let c = parseColor(cs.getPropertyValue(t));
+      if (!c) continue;
+      let changed = false;
+      for (let k = 0; k < 10 && Math.min(contrast(c, bg), contrast(c, surface)) < 4.5; k++) {
+        c = c.map((v, i) => v + (target[i] - v) * 0.25);
+        changed = true;
+      }
+      if (changed) el.style.setProperty(t, hex(c));
+    }
+  } catch {
+    /* getComputedStyle may not resolve custom properties (e.g. jsdom) */
+  }
+}
+
+// ---------------------------------------------------------------------------
+// popover shared by tooltips and footnote previews
+
+let pop = null;
+let popOwner = null;
+let popPinned = false;
+
+function popover() {
+  if (!pop) {
+    pop = document.createElement('div');
+    pop.id = 'vd-pop';
+    pop.className = 'vd-pop';
+    pop.setAttribute('role', 'tooltip');
+    pop.hidden = true;
+    document.body.appendChild(pop);
+  }
+  return pop;
+}
+
+function showPop(owner, content, pinned = false) {
+  const p = popover();
+  p.replaceChildren(content);
+  p.hidden = false;
+  popOwner = owner;
+  popPinned = pinned;
+  owner.setAttribute('aria-describedby', p.id);
+  const r = owner.getBoundingClientRect();
+  const sx = window.scrollX || 0;
+  const sy = window.scrollY || 0;
+  const vw = document.documentElement.clientWidth || window.innerWidth || 800;
+  const w = Math.min(320, vw - 24);
+  p.style.maxWidth = w + 'px';
+  let left = r.left + sx + r.width / 2 - w / 2;
+  left = Math.max(sx + 12, Math.min(left, sx + vw - w - 12));
+  p.style.left = left + 'px';
+  const ph = p.offsetHeight || 0;
+  const below = r.bottom + sy + 8;
+  const above = r.top + sy - ph - 8;
+  p.style.top = (r.top - ph - 8 > 0 && r.bottom + ph + 8 > (window.innerHeight || 0) ? above : below) + 'px';
+}
+
+function hidePop(force = false) {
+  if (!pop || pop.hidden) return;
+  if (popPinned && !force) return;
+  pop.hidden = true;
+  if (popOwner) popOwner.removeAttribute('aria-describedby');
+  popOwner = null;
+  popPinned = false;
+}
+
+let lastPointer = 'mouse';
+document.addEventListener('pointerdown', (e) => {
+  lastPointer = e.pointerType || 'mouse';
+  if (pop && !pop.hidden && !pop.contains(e.target) && popOwner && !popOwner.contains(e.target)) hidePop(true);
+}, true);
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    if (pop && !pop.hidden) {
+      const o = popOwner;
+      const focusInPop = pop.contains(document.activeElement);
+      hidePop(true);
+      if (focusInPop && o && typeof o.focus === 'function') o.focus();
+    } else closeLint();
+  }
+});
+
+function tipContent(text) {
+  const d = document.createElement('div');
+  d.textContent = text;
+  return d;
+}
+
+function enhanceTooltips(root) {
+  for (const el of $$('.vd-tip', root)) {
+    const text = el.getAttribute('data-tip') || '';
+    el.setAttribute('role', 'button');
+    el.setAttribute('aria-label', `${el.textContent}: ${text}`);
+    el.addEventListener('mouseenter', () => showPop(el, tipContent(text)));
+    el.addEventListener('mouseleave', () => hidePop());
+    el.addEventListener('focus', () => showPop(el, tipContent(text)));
+    el.addEventListener('blur', () => hidePop(true));
+    el.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (popOwner === el && popPinned) hidePop(true);
+      else showPop(el, tipContent(text), true);
+    });
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        showPop(el, tipContent(text), true);
+      }
+    });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// footnotes: superscript number, hover/focus/tap preview, jump + back
+
+function flash(el) {
+  el.classList.remove('vd-flash');
+  void el.offsetWidth;
+  el.classList.add('vd-flash');
+}
+
+function enhanceFootnotes(root) {
+  for (const a of $$('sup.footnote-ref > a', root)) {
+    a.textContent = a.textContent.replace(/^\[(.+)\]$/, '$1');
+    const id = (a.getAttribute('href') || '').slice(1);
+    const note = id && Array.from(root.querySelectorAll('[id]')).find((el) => el.id === id);
+    if (!note) continue;
+    a.setAttribute('aria-label', `Footnote ${a.textContent}`);
+    const preview = () => {
+      const c = document.createElement('div');
+      c.className = 'vd-fn-preview';
+      const clone = note.cloneNode(true);
+      for (const b of $$('.footnote-backref', clone)) b.remove();
+      clone.removeAttribute('id');
+      for (const x of $$('[id]', clone)) x.removeAttribute('id');
+      c.append(...clone.childNodes);
+      const jump = document.createElement('a');
+      jump.href = '#' + id;
+      jump.className = 'vd-fn-jump';
+      jump.textContent = 'Jump to note ↓';
+      jump.addEventListener('click', (e) => {
+        e.preventDefault();
+        hidePop(true);
+        goTo(note);
+      });
+      c.append(jump);
+      return c;
+    };
+    a.addEventListener('mouseenter', () => showPop(a, preview()));
+    a.addEventListener('mouseleave', () => hidePop());
+    a.addEventListener('focus', () => showPop(a, preview()));
+    a.addEventListener('click', (e) => {
+      if (lastPointer === 'touch' && !(popOwner === a && !pop.hidden)) {
+        e.preventDefault();
+        showPop(a, preview(), true);
+        return;
+      }
+      e.preventDefault();
+      hidePop(true);
+      goTo(note);
+    });
+  }
+  for (const b of $$('a.footnote-backref', root)) {
+    b.setAttribute('aria-label', 'Back to text');
+    b.addEventListener('click', (e) => {
+      const want = (b.getAttribute('href') || '').slice(1);
+      const t = Array.from(root.querySelectorAll('[id]')).find((el) => el.id === want);
+      if (!t) return;
+      e.preventDefault();
+      goTo(t);
+    });
+  }
+}
+
+function goTo(el) {
+  if (el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
+  el.focus({ preventScroll: true });
+  flash(el);
+}
+
+// ---------------------------------------------------------------------------
+// child blocks: cards, tabs, compare, board
+
+function wrapItems(block) {
+  const kids = $$(':scope > .vd-child', block);
+  if (!kids.length) return null;
+  const wrap = document.createElement('div');
+  wrap.className = 'vd-items';
+  kids[0].before(wrap);
+  wrap.append(...kids);
+  return { wrap, kids };
+}
+
+function enhanceTabbed(block, kids, accordion = true) {
+  // tab strip (tabs always; compare uses it only on narrow + mobile=tabs)
+  const list = document.createElement('div');
+  list.className = 'vd-tablist';
+  list.setAttribute('role', 'tablist');
+  const label = $(':scope > .vd-title', block);
+  if (label) {
+    if (!label.id) label.id = nextId('title');
+    list.setAttribute('aria-labelledby', label.id);
+  }
+  const tabs = kids.map((kid, i) => {
+    const tab = document.createElement('button');
+    tab.type = 'button';
+    tab.className = 'vd-tab';
+    tab.setAttribute('role', 'tab');
+    tab.id = nextId('tab');
+    const panelId = (kid.id = kid.id || nextId('panel'));
+    tab.setAttribute('aria-controls', panelId);
+    const lab = $(':scope > .vd-label', kid);
+    tab.innerHTML = lab ? lab.innerHTML : `Tab ${i + 1}`;
+    for (const x of $$('[tabindex],a', tab)) {
+      x.removeAttribute('tabindex');
+      if (x.tagName === 'A') x.replaceWith(...x.childNodes);
+    }
+    kid.setAttribute('role', 'tabpanel');
+    kid.setAttribute('aria-labelledby', tab.id);
+    // accordion header (shown by CSS on narrow containers)
+    if (lab && accordion) {
+      lab.setAttribute('role', 'button');
+      lab.setAttribute('tabindex', '0');
+      lab.classList.add('vd-acc-head');
+      const toggle = () => {
+        const open = !kid.classList.contains('is-open');
+        kid.classList.toggle('is-open', open);
+        lab.setAttribute('aria-expanded', String(open));
+        if (open) select(i, false);
+      };
+      lab.addEventListener('click', toggle);
+      lab.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          toggle();
+        }
+      });
+    }
+    tab.addEventListener('click', () => select(i, true));
+    list.append(tab);
+    return tab;
+  });
+  function select(i, focus) {
+    tabs.forEach((t, k) => {
+      const on = k === i;
+      t.setAttribute('aria-selected', String(on));
+      t.tabIndex = on ? 0 : -1;
+      kids[k].classList.toggle('is-active', on);
+    });
+    if (focus) tabs[i].focus();
+  }
+  list.addEventListener('keydown', (e) => {
+    const cur = tabs.indexOf(document.activeElement);
+    if (cur < 0) return;
+    let n = null;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') n = (cur + 1) % tabs.length;
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') n = (cur - 1 + tabs.length) % tabs.length;
+    else if (e.key === 'Home') n = 0;
+    else if (e.key === 'End') n = tabs.length - 1;
+    if (n !== null) {
+      e.preventDefault();
+      select(n, true);
+    }
+  });
+  kids.forEach((k, i) => {
+    k.classList.toggle('is-open', i === 0);
+    const lab = $(':scope > .vd-label', k);
+    if (lab && accordion) lab.setAttribute('aria-expanded', String(i === 0));
+  });
+  select(0, false);
+  block.querySelector(':scope > .vd-items').before(list);
+}
+
+function enhanceChildBlocks(root) {
+  for (const block of $$('.vd-cards, .vd-tabs, .vd-compare, .vd-board', root)) {
+    const r = wrapItems(block);
+    if (!r) continue;
+    if (block.classList.contains('vd-tabs')) enhanceTabbed(block, r.kids);
+    else if (block.classList.contains('vd-compare') && block.getAttribute('data-mobile') === 'tabs') enhanceTabbed(block, r.kids, false);
+    // scrollable strips need keyboard focus (board; cards mobile=carousel|scroll)
+    const strip = ['carousel', 'scroll'].includes(block.getAttribute('data-mobile'));
+    if (block.classList.contains('vd-board') || (block.classList.contains('vd-cards') && strip)) {
+      r.wrap.setAttribute('tabindex', '0');
+      r.wrap.setAttribute('role', 'region');
+      r.wrap.setAttribute('aria-label', 'Scrollable ' + (block.classList.contains('vd-board') ? 'board' : 'cards'));
+    }
+  }
+  // metrics mobile=scroll: the tile row scrolls sideways on phones
+  for (const grid of $$('.vd-metrics[data-mobile="scroll"] > .vd-metric-grid', root)) {
+    grid.setAttribute('tabindex', '0');
+    grid.setAttribute('role', 'region');
+    grid.setAttribute('aria-label', 'Scrollable metrics');
+  }
+}
+
+// ---------------------------------------------------------------------------
+// tree: collapsible nodes + expand/collapse all
+
+function enhanceTrees(root) {
+  for (const tree of $$('.vd-tree', root)) {
+    const body = $(':scope > .vd-body', tree);
+    if (!body) continue;
+    const nodes = $$('li', body).filter((li) => $(':scope > ul, :scope > ol', li));
+    if (!nodes.length) continue;
+    const startCollapsed = tree.getAttribute('data-collapse') === 'true';
+    const setNode = (li, open) => {
+      li.classList.toggle('is-collapsed', !open);
+      const b = $(':scope > .vd-twisty', li);
+      if (b) b.setAttribute('aria-expanded', String(open));
+    };
+    for (const li of nodes) {
+      li.classList.add('vd-has-kids');
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'vd-twisty';
+      const sub = $(':scope > ul, :scope > ol', li);
+      sub.id = sub.id || nextId('tree');
+      b.setAttribute('aria-controls', sub.id);
+      const labelText = (li.firstChild && li.firstChild.textContent ? li.firstChild.textContent : li.textContent).trim().split('\n')[0];
+      b.setAttribute('aria-label', `Toggle ${labelText}`);
+      b.addEventListener('click', () => setNode(li, li.classList.contains('is-collapsed')));
+      li.prepend(b);
+      setNode(li, !startCollapsed);
+    }
+    const bar = document.createElement('div');
+    bar.className = 'vd-tree-tools';
+    for (const [txt, open] of [
+      ['Expand all', true],
+      ['Collapse all', false],
+    ]) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'vd-mini';
+      b.textContent = txt;
+      b.addEventListener('click', () => nodes.forEach((li) => setNode(li, open)));
+      bar.append(b);
+    }
+    body.before(bar);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// filter tables
+
+const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+const NUM_RE = /^[-+]?[$€£¥]?\d[\d,]*(\.\d+)?\s*%?$/;
+const toNum = (s) => parseFloat(String(s).replace(/[^\d.+-]/g, ''));
+const cellText = (td) => (td ? td.textContent.replace(/\s+/g, ' ').trim() : '');
+
+export function compareValues(a, b) {
+  if (a === b) return 0;
+  if (a === '') return 1;
+  if (b === '') return -1;
+  if (NUM_RE.test(a) && NUM_RE.test(b)) return toNum(a) - toNum(b);
+  return collator.compare(a, b);
+}
+
+// Filter tables (§10.1): search over the visible columns, one dropdown per
+// filter= column (a preset starts selected and can be cleared), sortable
+// headers, hide= columns behind a reveal toggle, limit= with "Show all M".
+// Rows are never permanently hidden: whenever a filter or search exists the
+// toolbar shows "N of M · Clear".
+const PRESET = '\u0000preset';
+
+function parsePreset(block) {
+  try {
+    const p = JSON.parse(block.getAttribute('data-filter-preset') || '{}');
+    return p && typeof p === 'object' ? p : {};
+  } catch {
+    return {};
+  }
+}
+
+function enhanceTables(root) {
+  for (const block of $$('.vd-table', root)) {
+    const table = $('table', block);
+    if (!table || !table.tHead || !table.tBodies[0]) continue;
+    const body = table.tBodies[0];
+    const heads = Array.from(table.tHead.rows[0].cells);
+    const names = heads.map(cellText);
+    const findCol = (n) => names.findIndex((h) => h.toLowerCase() === String(n).trim().toLowerCase());
+    const list = (attr) =>
+      (block.getAttribute(attr) || '')
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+    const hidden = new Set(list('data-hide').map(findCol).filter((i) => i >= 0));
+    const filterCols = [...new Set(list('data-filter').map(findCol).filter((i) => i >= 0))];
+    const presets = new Map();
+    for (const [col, vals] of Object.entries(parsePreset(block))) {
+      const c = findCol(col);
+      if (c >= 0 && Array.isArray(vals) && vals.length) presets.set(c, new Set(vals.map(String)));
+    }
+    const hasSearch = block.getAttribute('data-search') === 'true';
+    const limit = parseInt(block.getAttribute('data-limit') || '', 10) || 0;
+    const rows = Array.from(body.rows);
+    const total = rows.length;
+
+    // labels for the stacked-card mobile layout; hidden-column marks
+    for (const r of rows) {
+      Array.from(r.cells).forEach((td, i) => {
+        td.setAttribute('data-label', names[i] || '');
+        if (hidden.has(i)) td.classList.add('vd-col-hidden');
+      });
+    }
+    heads.forEach((th, i) => hidden.has(i) && th.classList.add('vd-col-hidden'));
+
+    // scroll wrapper
+    const scroller = document.createElement('div');
+    scroller.className = 'vd-table-scroll';
+    scroller.setAttribute('tabindex', '0');
+    scroller.setAttribute('role', 'region');
+    scroller.setAttribute('aria-label', ($(':scope > .vd-title', block) || {}).textContent || 'Table');
+    table.before(scroller);
+    scroller.append(table);
+
+    // filters: column -> Set of accepted values (a preset may hold several)
+    const st = { q: '', filters: new Map(presets), sortCol: -1, sortDir: null, revealed: false, all: false };
+    const initialSort = block.getAttribute('data-sort');
+    if (initialSort) {
+      const c = findCol(initialSort);
+      if (c >= 0) {
+        st.sortCol = c;
+        st.sortDir = block.getAttribute('data-sort-dir') === 'desc' ? 'desc' : 'asc';
+      }
+    }
+
+    let countEl = null;
+    let searchEl = null;
+    const selects = [];
+    const bar = document.createElement('div');
+    bar.className = 'vd-table-tools';
+    bar.setAttribute('role', 'group');
+    bar.setAttribute('aria-label', 'Table filters');
+    if (hasSearch) {
+      searchEl = document.createElement('input');
+      searchEl.type = 'search';
+      searchEl.className = 'vd-search';
+      searchEl.placeholder = 'Search…';
+      searchEl.setAttribute('aria-label', 'Search table');
+      searchEl.addEventListener('input', () => {
+        st.q = searchEl.value.trim().toLowerCase();
+        st.all = false;
+        update();
+      });
+      bar.append(searchEl);
+    }
+    const setSelect = (sel, c) => {
+      const f = st.filters.get(c);
+      if (!f) sel.value = '';
+      else if (f.size === 1) sel.value = [...f][0];
+      else sel.value = PRESET;
+    };
+    for (const c of filterCols) {
+      const sel = document.createElement('select');
+      sel.className = 'vd-filter';
+      sel.setAttribute('aria-label', `Filter by ${names[c]}`);
+      const add = (value, text) => {
+        const o = document.createElement('option');
+        o.value = value;
+        o.textContent = text;
+        sel.append(o);
+      };
+      add('', `${names[c]}: All`);
+      const preset = presets.get(c);
+      if (preset && preset.size > 1) add(PRESET, `${names[c]}: ${[...preset].join(' or ')}`);
+      const vals = new Set(rows.map((r) => cellText(r.cells[c])).filter(Boolean));
+      if (preset && preset.size === 1) vals.add([...preset][0]);
+      for (const v of [...vals].sort(compareValues)) add(v, v);
+      sel.addEventListener('change', () => {
+        if (sel.value === PRESET) st.filters.set(c, new Set(preset));
+        else if (sel.value) st.filters.set(c, new Set([sel.value]));
+        else st.filters.delete(c);
+        st.all = false;
+        update();
+      });
+      setSelect(sel, c);
+      selects.push([sel, c]);
+      bar.append(sel);
+    }
+    if (hasSearch || filterCols.length) {
+      const meta = document.createElement('span');
+      meta.className = 'vd-count';
+      countEl = document.createElement('span');
+      countEl.setAttribute('aria-live', 'polite');
+      const clear = document.createElement('button');
+      clear.type = 'button';
+      clear.className = 'vd-link-btn';
+      clear.textContent = 'Clear';
+      clear.addEventListener('click', () => {
+        st.q = '';
+        st.filters.clear();
+        if (searchEl) searchEl.value = '';
+        selects.forEach(([s, c]) => setSelect(s, c));
+        update();
+      });
+      meta.append(countEl, document.createTextNode(' · '), clear);
+      bar.append(meta);
+    }
+    if (hidden.size) {
+      const n = hidden.size;
+      const reveal = document.createElement('button');
+      reveal.type = 'button';
+      reveal.className = 'vd-mini vd-reveal';
+      reveal.setAttribute('aria-pressed', 'false');
+      reveal.title = [...hidden].map((i) => names[i]).join(', ');
+      const label = () => {
+        reveal.textContent = st.revealed ? `Hide ${n === 1 ? 'column' : `${n} columns`}` : `${n} hidden column${n === 1 ? '' : 's'}`;
+      };
+      label();
+      reveal.addEventListener('click', () => {
+        st.revealed = !st.revealed;
+        block.classList.toggle('is-revealed', st.revealed);
+        reveal.setAttribute('aria-pressed', String(st.revealed));
+        label();
+        update();
+      });
+      bar.append(reveal);
+    }
+    if (bar.childNodes.length) scroller.before(bar);
+
+    // limit=N: the first N matching rows, then "Show all M"
+    let more = null;
+    if (limit) {
+      more = document.createElement('button');
+      more.type = 'button';
+      more.className = 'vd-mini vd-show-all';
+      more.addEventListener('click', () => {
+        st.all = true;
+        update();
+      });
+      scroller.after(more);
+    }
+
+    // sortable headers (hidden columns too, so they sort once revealed)
+    const sortBtns = [];
+    heads.forEach((th, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'vd-sort';
+      b.append(...th.childNodes);
+      const ind = document.createElement('span');
+      ind.className = 'vd-sort-ind';
+      ind.setAttribute('aria-hidden', 'true');
+      b.append(ind);
+      th.append(b);
+      b.addEventListener('click', () => {
+        if (st.sortCol !== i) {
+          st.sortCol = i;
+          st.sortDir = 'asc';
+        } else if (st.sortDir === 'asc') st.sortDir = 'desc';
+        else {
+          st.sortCol = -1;
+          st.sortDir = null;
+        }
+        update();
+      });
+      sortBtns[i] = { th, ind };
+    });
+
+    function update() {
+      let matched = 0;
+      let shown = 0;
+      const order = rows.slice();
+      if (st.sortCol >= 0) {
+        const c = st.sortCol;
+        const m = st.sortDir === 'desc' ? -1 : 1;
+        order.sort((a, b) => m * compareValues(cellText(a.cells[c]), cellText(b.cells[c])) || rows.indexOf(a) - rows.indexOf(b));
+      }
+      for (const r of order) {
+        let ok = true;
+        for (const [c, set] of st.filters) if (!set.has(cellText(r.cells[c]))) ok = false;
+        if (ok && st.q) {
+          ok = Array.from(r.cells).some((td, i) => (st.revealed || !hidden.has(i)) && cellText(td).toLowerCase().includes(st.q));
+        }
+        if (ok) matched++;
+        const show = ok && (st.all || !limit || shown < limit);
+        if (show) shown++;
+        r.hidden = !show;
+        body.append(r);
+      }
+      sortBtns.forEach((s, i) => {
+        const on = i === st.sortCol;
+        s.th.setAttribute('aria-sort', on ? (st.sortDir === 'desc' ? 'descending' : 'ascending') : 'none');
+        s.ind.textContent = on ? (st.sortDir === 'desc' ? '↓' : '↑') : '↕';
+        s.th.classList.toggle('is-sorted', on);
+      });
+      if (countEl) countEl.textContent = `${matched} of ${total}`;
+      if (more) {
+        more.hidden = shown >= matched;
+        more.textContent = `Show all ${matched}`;
+      }
+    }
+    update();
+  }
+}
+
+
+// ---------------------------------------------------------------------------
+// mermaid (inlined, evaluated lazily and only when the document has a diagram)
+
+let mermaidApi = null;
+function loadMermaid() {
+  if (mermaidApi) return mermaidApi;
+  if (window.mermaid) return (mermaidApi = window.mermaid);
+  const holder = document.getElementById('vdmd-mermaid');
+  if (!holder) return null;
+  const s = document.createElement('script');
+  s.textContent = unescapeEmbedded(holder.textContent);
+  document.head.appendChild(s);
+  s.remove();
+  mermaidApi = window.mermaid || null;
+  return mermaidApi;
+}
+
+const SVG_PURIFY = { USE_PROFILES: { svg: true, svgFilters: true }, FORBID_TAGS: ['foreignObject', 'script'], FORBID_ATTR: ['onload', 'onerror'] };
+
+async function renderMermaid(root) {
+  const blocks = $$('pre.mermaid', root);
+  if (!blocks.length) return;
+  let m;
+  try {
+    m = loadMermaid();
+  } catch (e) {
+    m = null;
+  }
+  for (const pre of blocks) {
+    const fig = document.createElement('figure');
+    fig.className = 'vd-mermaid';
+    fig.setAttribute('data-code', pre.textContent);
+    // the figure replaces the <pre>, so it carries the source line range
+    if (pre.hasAttribute('data-vd-src')) {
+      fig.setAttribute('data-vd-src', pre.getAttribute('data-vd-src'));
+      pre.removeAttribute('data-vd-src');
+    }
+    pre.replaceWith(fig);
+    fig.append(pre);
+  }
+  if (!m) {
+    for (const f of $$('figure.vd-mermaid', root)) f.classList.add('vd-mermaid-failed');
+    return;
+  }
+  await drawMermaid(root, m);
+}
+
+async function drawMermaid(root, m) {
+  const dark = document.documentElement.getAttribute('data-vd-theme') === 'dark';
+  try {
+    m.initialize({
+      startOnLoad: false,
+      securityLevel: 'strict',
+      theme: dark ? 'dark' : 'neutral',
+      htmlLabels: false,
+      flowchart: { htmlLabels: false },
+      fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+    });
+  } catch {
+    return;
+  }
+  for (const fig of $$('figure.vd-mermaid', root)) {
+    const code = fig.getAttribute('data-code') || '';
+    try {
+      const { svg } = await m.render(nextId('mmd'), code);
+      const clean = DOMPurify.sanitize(svg, SVG_PURIFY);
+      const holder = document.createElement('div');
+      holder.className = 'vd-mermaid-svg';
+      holder.setAttribute('role', 'img');
+      holder.setAttribute('aria-label', 'Diagram');
+      holder.innerHTML = clean;
+      fig.replaceChildren(holder);
+      fig.classList.remove('vd-mermaid-failed');
+    } catch (e) {
+      const pre = document.createElement('pre');
+      pre.className = 'mermaid';
+      pre.textContent = code;
+      const note = document.createElement('figcaption');
+      note.className = 'vd-caption';
+      note.textContent = 'Diagram could not be drawn; showing its source.';
+      fig.replaceChildren(pre, note);
+      fig.classList.add('vd-mermaid-failed');
+    }
+  }
+}
+
+function rerenderMermaid() {
+  const doc = $('#vd-doc');
+  if (mermaidApi && doc && $('figure.vd-mermaid', doc)) drawMermaid(doc, mermaidApi);
+}
+
+// ---------------------------------------------------------------------------
+// lint panel
+
+function updateWarnings() {
+  const btn = $('#vd-warn');
+  const panel = $('#vd-lint');
+  if (!btn || !panel) return;
+  const all = [...state.warnings, ...state.notes];
+  const n = all.length;
+  btn.textContent = n === 1 ? '1 warning' : `${n} warnings`;
+  btn.classList.toggle('has-warnings', n > 0);
+  const listEl = $('#vd-lint-list', panel);
+  listEl.replaceChildren();
+  if (!n) {
+    const li = document.createElement('li');
+    li.className = 'vd-lint-ok';
+    li.textContent = 'No warnings. This document is lint-clean.';
+    listEl.append(li);
+  }
+  for (const w of all) {
+    const li = document.createElement('li');
+    const ln = document.createElement('span');
+    ln.className = 'vd-lint-line';
+    ln.textContent = w.line ? `Line ${w.line}` : 'Viewer';
+    const code = document.createElement('code');
+    code.textContent = w.code || 'note';
+    const msg = document.createElement('span');
+    msg.textContent = w.message;
+    li.append(ln, ' ', code, ' ', msg);
+    listEl.append(li);
+  }
+}
+
+function openLint() {
+  const panel = $('#vd-lint');
+  panel.hidden = false;
+  $('#vd-warn').setAttribute('aria-expanded', 'true');
+  $('#vd-lint-close').focus();
+}
+function closeLint() {
+  const panel = $('#vd-lint');
+  if (!panel || panel.hidden) return;
+  panel.hidden = true;
+  $('#vd-warn').setAttribute('aria-expanded', 'false');
+}
+
+// ---------------------------------------------------------------------------
+// show a document
+
+// Unclosed-block banner (§4.5): the renderer writes it as the first element;
+// the viewer turns each line number into a link to that block and adds a
+// button that opens the warnings panel (W101).
+function enhanceBanner(root) {
+  const banner = $(':scope > .vd-banner-unclosed', root);
+  if (!banner) return;
+  const lines = (banner.getAttribute('data-lines') || '').split(',').filter(Boolean);
+  const n = lines.length;
+  banner.replaceChildren(document.createTextNode(`${n === 1 ? '1 block is' : `${n} blocks are`} not closed: line${n === 1 ? '' : 's'} `));
+  lines.forEach((ln, i) => {
+    if (i) banner.append(', ');
+    const target = $(`[data-unclosed="${ln.replace(/\D/g, '')}"]`, root);
+    if (!target) {
+      banner.append(ln);
+      return;
+    }
+    if (!target.id) target.id = nextId('unclosed');
+    const a = document.createElement('a');
+    a.href = '#' + target.id;
+    a.textContent = ln;
+    a.setAttribute('aria-label', `Go to the block that starts on line ${ln}`);
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      goTo(target);
+    });
+    banner.append(a);
+  });
+  banner.append('. ');
+  const hint = document.createElement('span');
+  hint.className = 'vd-banner-hint';
+  hint.textContent = 'Each runs to its parent’s closer or the end of the file. ';
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'vd-link-btn';
+  btn.textContent = 'Show warnings';
+  btn.addEventListener('click', () => openLint());
+  banner.append(hint, btn);
+}
+
+function enhance(root) {
+  enhanceBanner(root);
+  enhanceChildBlocks(root);
+  enhanceTables(root);
+  enhanceTrees(root);
+  enhanceTooltips(root);
+  enhanceFootnotes(root);
+  for (const a of $$('a[href]', root)) {
+    const h = a.getAttribute('href') || '';
+    if (!h.startsWith('#')) {
+      a.setAttribute('target', '_blank');
+      a.setAttribute('rel', 'noopener noreferrer');
+    }
+  }
+}
+
+export function showDocument(src, name) {
+  state.src = String(src ?? '');
+  state.name = name || '';
+  const res = render(state.src, { sanitize, themes: themeResolver, sourceMap: true });
+  state.lastRender = res;
+  state.warnings = res.warnings || [];
+  state.notes = [];
+  // a missing theme falls back to the default (W217 in the warnings panel)
+  state.docTheme = themeIdFor(res.theme);
+  state.docCss = res.css || '';
+  refreshThemeCss();
+  const doc = $('#vd-doc');
+  doc.innerHTML = res.html;
+  enhance(doc);
+  $('#vd-empty').hidden = true;
+  doc.hidden = false;
+  const h1 = $('h1', doc);
+  document.title = (h1 ? h1.textContent.trim() : name) || 'vdmd viewer';
+  const fn = $('#vd-filename');
+  if (fn) fn.textContent = name || '';
+  applyTheme();
+  updateWarnings();
+  // renderMermaid swaps each diagram <pre> for a <figure> synchronously before
+  // it first awaits, so the source toggles are added after that swap.
+  const drawn = renderMermaid(doc).catch(() => {});
+  srcState.units = [];
+  srcState.active = [];
+  if (srcState.on) addSourceToggles(doc);
+  document.documentElement.setAttribute('data-vd-ready', 'true');
+  return drawn;
+}
+
+// ---------------------------------------------------------------------------
+// source toggles: a hidden viewer setting ("Settings > Show source toggles"),
+// off by default, remembered in this browser; ?source or #source turns it on
+// for one page load. Not document syntax: documents cannot turn it on.
+//
+// Units: every ::: block (data-block) and every top-level chunk of #vd-doc.
+// A top-level heading's unit is its whole section (data-vd-section): the
+// heading and everything up to the next heading of the same or a higher
+// level. The source shown is the exact lines of state.src named by the
+// renderer's data-vd-src / data-vd-section ranges (1-based, inclusive).
+// Front matter is never a unit (it renders nothing).
+
+const srcState = { on: false, units: [], active: [] };
+
+export function sourceFlagFromUrl(loc = window.location) {
+  const q = new URLSearchParams(loc.search || '');
+  if (q.has('source') && !/^(0|false|off|no)$/i.test(q.get('source'))) return true;
+  return /^#source$/i.test(loc.hash || '');
+}
+
+export function sourceSlice(src, range) {
+  const m = /^(\d+)-(\d+)$/.exec(range || '');
+  if (!m) return null;
+  const lines = String(src ?? '').replace(/\r\n?/g, '\n').replace(/\u0000/g, '�').split('\n');
+  return lines.slice(+m[1] - 1, +m[2]).join('\n');
+}
+
+const UNIT_NAMES = { p: 'paragraph', ul: 'list', ol: 'list', table: 'table', pre: 'code block', blockquote: 'quote', hr: 'rule', figure: 'diagram', dl: 'list' };
+const HEADING_TAG = /^H([1-6])$/;
+
+function unitName(el, section) {
+  const text = (n) => (n ? n.textContent.replace(/\s+/g, ' ').trim() : '');
+  if (section) return `section “${text(el)}”`;
+  const block = el.getAttribute('data-block');
+  if (block) {
+    const name = block.charAt(0).toUpperCase() + block.slice(1);
+    const title = text($(':scope > .vd-title', el));
+    return title ? `${name} “${title}”` : name;
+  }
+  return UNIT_NAMES[el.tagName.toLowerCase()] || 'block';
+}
+
+function addSourceToggles(root) {
+  removeSourceToggles(root);
+  const owner = new Map(); // inserted bar/pre -> unit
+  for (const el of $$('[data-vd-src], [data-vd-section]', root)) {
+    const top = el.parentElement === root;
+    if (!top && !el.hasAttribute('data-block')) continue;
+    const section = top && HEADING_TAG.test(el.tagName) && el.hasAttribute('data-vd-section');
+    const range = section ? el.getAttribute('data-vd-section') : el.getAttribute('data-vd-src');
+    const text = sourceSlice(state.src, range);
+    if (text === null) continue;
+    const [a, b] = range.split('-');
+    const name = unitName(el, section);
+    const bar = document.createElement('div');
+    bar.className = 'vd-src-bar' + (section ? ' is-section' : '');
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'vd-src-btn';
+    btn.textContent = 'Source';
+    btn.setAttribute('aria-pressed', 'false');
+    btn.setAttribute('aria-label', `Source of: ${name}`);
+    btn.title = a === b ? `Line ${a}` : `Lines ${a}–${b}`;
+    bar.append(btn);
+    const pre = document.createElement('pre');
+    pre.className = 'vd-src';
+    pre.hidden = true;
+    pre.setAttribute('data-vd-src-range', range);
+    const code = document.createElement('code');
+    code.textContent = text;
+    pre.append(code);
+    el.before(bar, pre);
+    const u = { el, bar, pre, btn, section, top, on: false, saved: null, level: section ? +HEADING_TAG.exec(el.tagName)[1] : 0 };
+    owner.set(bar, u);
+    owner.set(pre, u);
+    btn.addEventListener('click', () => setUnit(u, !u.on));
+    srcState.units.push(u);
+  }
+  // a section's nodes: the heading and its following siblings up to the next
+  // section of the same or a higher level (or the footnotes)
+  for (const u of srcState.units) {
+    if (!u.section) {
+      u.nodes = () => [u.el];
+      continue;
+    }
+    u.nodes = () => {
+      const out = [u.el];
+      for (let n = u.el.nextElementSibling; n; n = n.nextElementSibling) {
+        if (n.classList.contains('footnotes-sep') || n.classList.contains('footnotes')) break;
+        const o = owner.get(n);
+        if (o && o.section && o.level <= u.level) break;
+        out.push(n);
+      }
+      return out;
+    };
+  }
+  const all = $('#vd-source-all');
+  if (all && all.checked) showAllSource(true);
+}
+
+function setUnit(u, on) {
+  if (u.on === on) return;
+  u.on = on;
+  if (on) {
+    u.saved = u.nodes().map((n) => [n, n.hidden]);
+    for (const [n] of u.saved) n.hidden = true;
+    u.pre.hidden = false;
+    srcState.active.push(u);
+  } else {
+    for (const [n, h] of u.saved || []) n.hidden = h;
+    u.saved = null;
+    u.pre.hidden = true;
+    srcState.active = srcState.active.filter((x) => x !== u);
+  }
+  u.btn.setAttribute('aria-pressed', String(on));
+}
+
+// Show all: every outermost top-level unit (a section covers the units inside it).
+function showAllSource(on) {
+  if (!on) {
+    for (const u of [...srcState.active].reverse()) setUnit(u, false);
+    return;
+  }
+  const covered = new Set();
+  for (const u of srcState.units) {
+    if (!u.top || covered.has(u.el)) continue;
+    setUnit(u, true);
+    for (const [n] of u.saved) covered.add(n);
+  }
+}
+
+function removeSourceToggles(root) {
+  for (const u of [...srcState.active].reverse()) setUnit(u, false);
+  for (const u of srcState.units) {
+    u.bar.remove();
+    u.pre.remove();
+  }
+  srcState.units = [];
+  srcState.active = [];
+  if (root) for (const x of $$('.vd-src-bar, pre.vd-src', root)) x.remove();
+}
+
+function setSourceToggles(on) {
+  srcState.on = on;
+  const wrap = $('#vd-source-all-wrap');
+  const all = $('#vd-source-all');
+  if (wrap) wrap.hidden = !on;
+  if (all && !on) all.checked = false;
+  const doc = $('#vd-doc');
+  if (!doc) return;
+  if (on && state.src && !doc.hidden) addSourceToggles(doc);
+  else if (!on) removeSourceToggles(doc);
+}
+
+function initSettings() {
+  const box = $('#vd-source-setting');
+  const all = $('#vd-source-all');
+  const menu = $('#vd-settings');
+  if (!box) return;
+  // saved setting, or the ?source / #source flag for this page load only
+  const on = lsGet(LS_SOURCE) === '1' || sourceFlagFromUrl();
+  box.checked = on;
+  setSourceToggles(on);
+  box.addEventListener('change', () => {
+    lsSet(LS_SOURCE, box.checked ? '1' : null);
+    setSourceToggles(box.checked);
+  });
+  if (all) all.addEventListener('change', () => showAllSource(all.checked));
+  if (menu) {
+    const summary = $('summary', menu);
+    const sync = () => summary && summary.setAttribute('aria-expanded', String(menu.open));
+    sync();
+    menu.addEventListener('toggle', sync);
+    document.addEventListener('pointerdown', (e) => {
+      if (menu.open && !menu.contains(e.target)) menu.open = false;
+    });
+    menu.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && menu.open) {
+        e.stopPropagation();
+        menu.open = false;
+        if (summary) summary.focus();
+      }
+    });
+  }
+}
+
+function showMessage(html) {
+  const msg = $('#vd-message');
+  if (!msg) return;
+  msg.replaceChildren();
+  if (html) {
+    msg.append(html);
+    msg.hidden = false;
+  } else msg.hidden = true;
+}
+
+// Open dropped or chosen files: NAME.theme.json files are added as themes
+// first, then the first document is shown.
+async function readFiles(list) {
+  const files = Array.from(list || []);
+  const themes = files.filter((f) => /\.json$/i.test(f.name));
+  if (themes.length) await addThemeFiles(themes);
+  const docFile = files.find((f) => !/\.json$/i.test(f.name));
+  if (docFile) await readFile(docFile);
+}
+
+async function readFile(file) {
+  if (!file) return;
+  if (!/\.(vdmd|md|markdown|txt)$/i.test(file.name)) {
+    showMessage(document.createTextNode(`“${file.name}” is not a .vdmd or .md file.`));
+    return;
+  }
+  const text = await file.text();
+  showMessage(null);
+  showDocument(text, file.name);
+}
+
+// ---------------------------------------------------------------------------
+// boot
+
+function initToolbar() {
+  const sel = $('#vd-theme');
+  const lock = $('#vd-lock');
+  sel.value = userTheme() || 'clean';
+  lock.checked = isLocked();
+  sel.addEventListener('change', () => {
+    lsSet(LS_THEME, sel.value);
+    applyTheme();
+    if (!isLocked() && state.docTheme && state.docTheme !== sel.value) {
+      showMessage(document.createTextNode(`This document asks for the “${state.docTheme}” theme. Turn on “Lock my theme” to always use ${sel.value}.`));
+    }
+  });
+  lock.addEventListener('change', () => {
+    if (lock.checked && !userTheme()) lsSet(LS_THEME, sel.value);
+    lsSet(LS_LOCK, lock.checked ? '1' : null);
+    showMessage(null);
+    applyTheme();
+  });
+  const input = $('#vd-file');
+  $('#vd-open').addEventListener('click', () => input.click());
+  input.addEventListener('change', () => readFiles(input.files));
+  const themeInput = $('#vd-theme-file');
+  const addBtn = $('#vd-add-theme');
+  if (themeInput && addBtn) {
+    addBtn.addEventListener('click', () => themeInput.click());
+    themeInput.addEventListener('change', () => addThemeFiles(Array.from(themeInput.files || [])));
+  }
+  $('#vd-warn').addEventListener('click', () => ($('#vd-lint').hidden ? openLint() : closeLint()));
+  $('#vd-lint-close').addEventListener('click', () => {
+    closeLint();
+    $('#vd-warn').focus();
+  });
+
+  let depth = 0;
+  window.addEventListener('dragenter', (e) => {
+    e.preventDefault();
+    depth++;
+    document.body.classList.add('vd-dragging');
+  });
+  window.addEventListener('dragleave', () => {
+    if (--depth <= 0) {
+      depth = 0;
+      document.body.classList.remove('vd-dragging');
+    }
+  });
+  window.addEventListener('dragover', (e) => e.preventDefault());
+  window.addEventListener('drop', (e) => {
+    e.preventDefault();
+    depth = 0;
+    document.body.classList.remove('vd-dragging');
+    readFiles(e.dataTransfer && e.dataTransfer.files);
+  });
+}
+
+async function boot() {
+  loadEmbeddedThemes();
+  loadStoredThemes();
+  refreshThemeOptions();
+  refreshThemeCss();
+  initToolbar();
+  initSettings();
+  applyTheme();
+  const embedded = document.getElementById('vdmd-src');
+  if (embedded && embedded.textContent.trim()) {
+    return showDocument(unescapeEmbedded(embedded.textContent).replace(/^\n/, ''), embedded.getAttribute('data-name') || '');
+  }
+  const src = new URLSearchParams(window.location.search).get('src');
+  if (src) {
+    try {
+      const res = await fetch(src);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      state.srcUrl = src;
+      const text = await res.text();
+      const name = src.split(/[\\/]/).pop();
+      await showDocument(text, name);
+      if (await fetchMissingThemes(state.lastRender || {})) await showDocument(text, name);
+      return;
+    } catch (e) {
+      const p = document.createElement('div');
+      const strong = document.createElement('strong');
+      strong.textContent = `Couldn’t load “${src}”. `;
+      p.append(strong);
+      p.append(
+        window.location.protocol === 'file:'
+          ? 'Browsers such as Chrome block fetch() for pages opened from your disk (file://). Drag the file onto this page or use Open instead.'
+          : `(${e.message}). Drag the file onto this page or use Open instead.`,
+      );
+      showMessage(p);
+    }
+  }
+  $('#vd-empty').hidden = false;
+  updateWarnings();
+}
+
+boot();

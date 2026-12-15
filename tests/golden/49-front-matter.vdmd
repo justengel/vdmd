@@ -1,0 +1,8 @@
+---
+theme: ./themes/brand
+styles:
+  status:
+    Done: badge green
+---
+# Title
+Text.

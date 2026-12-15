@@ -1,0 +1,10 @@
+# Glossary
+
+A [SLA](# "Service level agreement") applies.[^1] The rollout is [Blocked]{.badge .red}, [over budget]{.tomato}, and [really important]{.highlight}.
+
+```mermaid
+graph TD
+  A-->B
+```
+
+[^1]: Source: the signed contract.

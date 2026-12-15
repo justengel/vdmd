@@ -1,0 +1,7 @@
+::: tree collapse
+### Repo
+- src
+  - plugin.js
+  - fmt.js
+- tests
+:::

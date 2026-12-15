@@ -1,0 +1,22 @@
+[[decision]]
+id = "block-local-style-fence"
+rule = "A style fence inside a block is a flat value map with no style name. It applies to that block automatically and wins conflicts with the block's named styles."
+why = "the author decided the block-local style fence with this refinement."
+decided_by = "Justin"
+test = "tests/decisions.test.js::a style fence inside a block applies automatically"
+explain = "Inside one block you can add a small ```style code fence that lists value: words. It styles only that block, needs no name and no style=, and beats the document-wide styles if both define the same value."
+impact = "high"
+examples = [
+  { chosen = "::: table style=status\n```style\nLate: badge red\n```\n\n| Task | State |\n|---|---|\n| Docs | Late |\n:::", alt = "::: table\n::: style\nLate: badge red\n:::\n(a ::: style block; GitHub shows its lines as one run-on paragraph)", lang = "vdmd" },
+  { before = "::: table\n```style\nLate: badge red\n```\n\n| Task | State |\n|---|---|\n| Docs | Late |\n:::", after = "Renders: Late as a red pill badge; the fence itself is not shown" },
+]
+
+[[decision.rejected]]
+value = "style-name-opt-in"
+why = "Requiring style=name on the opener to opt in to a local fence."
+patch = "block-local-style-fence.style-name-opt-in.patch"
+
+[[decision.rejected]]
+value = "style-block"
+why = "A ::: style block; YAML inside ::: collapses into one paragraph on GitHub."
+patch = "block-local-style-fence.style-block.patch"

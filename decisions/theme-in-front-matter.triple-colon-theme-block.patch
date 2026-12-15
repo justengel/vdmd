@@ -1,0 +1,12 @@
+diff --git a/src/resolve.js b/src/resolve.js
+index 949b3aa..1202cb2 100644
+--- a/src/resolve.js
++++ b/src/resolve.js
+@@ -11,6 +11,7 @@ const BARE_THEME_RE = /^[A-Za-z0-9][\w-]*$/;
+ // opts.themes: resolver(ref) -> parsed NAME.theme.json | null, or an object map
+ // opts.theme:  a theme reference that overrides the document's `theme:`
+ export function resolveDocument(sc, opts = {}) {
++  if (!(sc.frontMatter && sc.frontMatter.theme)) { const tb = (sc.blocks || []).find((b) => b.name === 'theme' || b.type === 'theme'); if (tb) { const nm = (tb.unknownWords || [])[0]; if (nm) { sc.frontMatter = sc.frontMatter || { styles: new Map() }; sc.frontMatter.theme = String(nm); } } }
+   const warn = (code, line, message) => sc.warnings.push({ code, line: line + 1, message });
+   const resolved = new Map();
+   const resolveAt = (ref, line, where) => {

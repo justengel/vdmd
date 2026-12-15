@@ -1,0 +1,13 @@
+diff --git a/src/spans.js b/src/spans.js
+index d30dae0..abcb130 100644
+--- a/src/spans.js
++++ b/src/spans.js
+@@ -114,7 +114,7 @@ export function mergeAttrs(base, over) {
+ export function spanOpenHtml(a) {
+   const tag = a.highlight ? 'mark' : 'span';
+   const cls = ['vd-span'];
+-  if (a.badge) cls.push('vd-badge');
++
+   if (a.bold) cls.push('vd-bold');
+   if (a.highlight) cls.push('vd-highlight');
+   for (const c of a.classes || []) if (/^[a-z][a-z0-9-]*$/.test(c)) cls.push('vd-cw-' + c);

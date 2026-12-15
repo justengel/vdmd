@@ -1,0 +1,13 @@
+diff --git a/viewer/main.js b/viewer/main.js
+index 2e5f2da..13b067f 100644
+--- a/viewer/main.js
++++ b/viewer/main.js
+@@ -1156,7 +1156,7 @@ function addSourceToggles(root) {
+   const owner = new Map(); // inserted bar/pre -> unit
+   for (const el of $$('[data-vd-src], [data-vd-section]', root)) {
+     const top = el.parentElement === root;
+-    if (!top && !el.hasAttribute('data-block')) continue;
++    if (!top && !el.hasAttribute('data-block') && !el.classList.contains('vd-child')) continue;
+     const section = top && HEADING_TAG.test(el.tagName) && el.hasAttribute('data-vd-section');
+     const range = section ? el.getAttribute('data-vd-section') : el.getAttribute('data-vd-src');
+     const text = sourceSlice(state.src, range);

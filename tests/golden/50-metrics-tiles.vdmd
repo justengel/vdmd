@@ -1,0 +1,13 @@
+::: metrics cols=3
+### Quarter
++++ Revenue
+$1.25M
+[+8%]{.up .green} vs Q3
+Target was $1.2M
++++ Churn
+2.1%
+[-0.4%]{.down .green} vs Q3
++++ Uptime
+[99.95%]{.green}
+[SLA met]{.badge .green}
+:::

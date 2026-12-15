@@ -1,0 +1,12 @@
+diff --git a/src/resolve.js b/src/resolve.js
+index 949b3aa..f2f670d 100644
+--- a/src/resolve.js
++++ b/src/resolve.js
+@@ -51,6 +51,7 @@ export function resolveDocument(sc, opts = {}) {
+   sc.styles = styles;
+   const checkMap = (map, what) => {
+     for (const e of map.values()) {
++      if (e.words.length === 1 && styles.has(e.words[0]) && styles.get(e.words[0]).values.get(e.key)) e.words = [...styles.get(e.words[0]).values.get(e.key).words];
+       const { attrs, unknown } = wordsToAttrs(e.words, sc.classWords);
+       e.attrs = attrs;
+       if (unknown.length) {

@@ -1,0 +1,13 @@
+::: callout tone = WARNING
+Body one.
+:::
+
+::: CALLOUT danger COLLAPSE
+### Second
+Body two.
+:::
+
+::: tabs mobile: Accordion
+### One
+A
+:::

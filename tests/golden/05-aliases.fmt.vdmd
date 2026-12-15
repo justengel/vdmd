@@ -1,0 +1,20 @@
+::: callout note
+Plain note.
+:::
+
+::: callout tip
+### Pro tip
+Use fmt.
+:::
+
+::: callout warning
+Hot surface.
+:::
+
+::: callout
+Alert form.
+:::
+
+::: callout danger
+Do not touch.
+:::

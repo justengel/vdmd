@@ -1,0 +1,7 @@
+{
+  "accent": "#0b6bcb",
+  "badge-style": "solid",
+  "classes": {
+    "brand": { "color": "#ffffff", "background": "#0b6bcb", "radius": "4px", "weight": "600", "icon": "star" }
+  }
+}

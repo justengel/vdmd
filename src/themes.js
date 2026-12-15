@@ -1,0 +1,394 @@
+// Token themes (docs/SPEC-v1.3-draft.md §9). Browser-safe: no fs.
+//
+// A theme is NAME.theme.json: a flat object of token values plus an optional
+// "classes" object of theme-defined class words (§9.3). Documents only name a
+// theme; they never supply CSS. Every value is validated (colors, lengths,
+// font names, enum words) and compiled to CSS custom properties scoped to
+// [data-vd-theme="ID"]. There is no raw CSS anywhere in a theme.
+//
+//   validateTheme(json)            -> { tokens, classes, warnings }
+//   compileThemeCss(id, theme)     -> css string (theme = validateTheme result)
+//   resolveThemeRef(ref, resolver) -> { ref, id, origin: 'file'|'builtin'|'missing', theme }
+//   BUILTIN_THEMES, BUILTIN_ALIASES, THEME_ICONS, TOKEN_NAMES
+
+import { BUILTIN_WORDS, CORE_COLORS, CSS_NAMED_COLORS } from './spans.js';
+
+// Built-in themes. These values mirror viewer/styles.css (a test keeps them
+// in sync); file themes start from `clean`, or from `dark` when "dark": true.
+const T = (o) => o;
+export const BUILTIN_THEMES = {
+  clean: T({
+    bg: '#ffffff', surface: '#f7f8fa', 'surface-2': '#eef1f5', text: '#1f2328', muted: '#59636e', border: '#d8dee4',
+    accent: '#0b5cc7', 'accent-soft': '#e7f0fd', 'on-accent': '#ffffff',
+    info: '#0b5cc7', 'info-bg': '#eaf2fd', tip: '#6a3fc0', 'tip-bg': '#f3eefc',
+    success: '#1a7f37', 'success-bg': '#e7f5eb', warning: '#8a5a00', 'warning-bg': '#fff5d9',
+    danger: '#c4202c', 'danger-bg': '#fdecec', neutral: '#57606a', 'neutral-bg': '#eef1f5',
+    dark: false,
+  }),
+  slate: T({
+    bg: '#f3f5f8', surface: '#ffffff', 'surface-2': '#e7ebf0', text: '#1b2633', muted: '#4f5d6d', border: '#cdd5df',
+    accent: '#2b5a8c', 'accent-soft': '#e3ebf5', 'on-accent': '#ffffff',
+    info: '#2b5a8c', 'info-bg': '#e3ebf5', tip: '#5b47a8', 'tip-bg': '#ece9f7',
+    success: '#24704a', 'success-bg': '#e2f1e9', warning: '#855b06', 'warning-bg': '#f8efd9',
+    danger: '#b42335', 'danger-bg': '#f8e5e8', neutral: '#4f5d6d', 'neutral-bg': '#e7ebf0',
+    dark: false,
+  }),
+  warm: T({
+    bg: '#fbf7f0', surface: '#fffdf9', 'surface-2': '#f3eadc', text: '#2b2118', muted: '#67543f', border: '#e3d5c1',
+    accent: '#a8431a', 'accent-soft': '#f8e6da', 'on-accent': '#ffffff',
+    info: '#2f5f8a', 'info-bg': '#e9eff4', tip: '#7a3f8f', 'tip-bg': '#f4e9f3',
+    success: '#3d6b21', 'success-bg': '#ecf2df', warning: '#8a5300', 'warning-bg': '#fbecd0',
+    danger: '#b0281d', 'danger-bg': '#f9e3dd', neutral: '#67543f', 'neutral-bg': '#f1e8da',
+    dark: false,
+  }),
+  dark: T({
+    bg: '#0f1217', surface: '#171b22', 'surface-2': '#212833', text: '#e6e9ee', muted: '#a3adbb', border: '#2f3844',
+    accent: '#78b6ff', 'accent-soft': '#15263c', 'on-accent': '#0f1217',
+    info: '#78b6ff', 'info-bg': '#132339', tip: '#c0a8ff', 'tip-bg': '#221a3a',
+    success: '#5ccf86', 'success-bg': '#11291b', warning: '#ecc057', 'warning-bg': '#2c2410',
+    danger: '#ff8a80', 'danger-bg': '#351816', neutral: '#b3bcc8', 'neutral-bg': '#232a34',
+    dark: true,
+  }),
+};
+export const BUILTIN_ALIASES = { default: 'clean', light: 'clean' };
+
+export function builtinThemeName(name) {
+  const n = String(name || '').toLowerCase();
+  if (n in BUILTIN_THEMES) return n;
+  if (n in BUILTIN_ALIASES) return BUILTIN_ALIASES[n];
+  return null;
+}
+
+// Badge defaults (§7.2) shared by every built-in theme.
+export const BADGE_DEFAULTS = { 'badge-shape': 'pill', 'badge-style': 'outline', 'badge-size': 'sm', 'badge-weight': '600', 'badge-case': 'none' };
+
+// ---- token table (§9.2) -----------------------------------------------------
+
+const SEMANTIC = ['info', 'tip', 'success', 'warning', 'danger', 'neutral'];
+const PALETTE = ['red', 'green', 'yellow', 'blue', 'purple', 'gray'];
+const COLOR_TOKENS = ['bg', 'surface', 'text', 'muted', 'accent'];
+for (const n of [...SEMANTIC, ...PALETTE]) COLOR_TOKENS.push(n, `${n}-bg`);
+// Foreground tokens held to the contrast floor against bg and surface.
+const FG_TOKENS = ['text', 'muted', 'accent', ...SEMANTIC, ...PALETTE];
+
+const ENUMS = {
+  density: ['cozy', 'compact'],
+  'badge-shape': ['pill', 'rounded', 'square'],
+  'badge-style': ['outline', 'soft', 'solid'],
+  'badge-size': ['xs', 'sm', 'md'],
+  'badge-case': ['none', 'upper'],
+};
+
+export const TOKEN_NAMES = [...COLOR_TOKENS, 'font', 'mono-font', 'radius', 'density', 'dark', 'badge-shape', 'badge-style', 'badge-size', 'badge-weight', 'badge-case'];
+
+// Metadata keys a theme file may carry; they have no effect.
+const META_KEYS = new Set(['$schema', 'name', 'description']);
+
+// Built-in icon set for theme class words (§9.3 `icon`). Names map to plain
+// Unicode symbols, so no fonts or images are fetched.
+export const THEME_ICONS = {
+  check: '✓', cross: '✗', x: '✗', warning: '⚠', info: 'ℹ', star: '★', flag: '⚑', dot: '●', circle: '○',
+  square: '■', diamond: '◆', heart: '♥', bolt: 'ϟ', clock: '◷', lock: '⚿', 'arrow-up': '↑', 'arrow-down': '↓',
+  'arrow-right': '→', plus: '+', minus: '−', question: '?', pin: '⚲',
+};
+
+export const CLASS_PROPS = ['color', 'background', 'border', 'radius', 'icon', 'weight'];
+
+// ---- value validation ---------------------------------------------------------
+
+// Colors are #rgb, #rrggbb or rgb(r, g, b). CSS color names are document
+// words (§7.2); theme files use exact values so contrast can be checked.
+export function parseColor(v) {
+  const s = String(v).trim();
+  let m = /^#([0-9a-f]{3})$/i.exec(s);
+  if (m) return m[1].split('').map((c) => parseInt(c + c, 16));
+  m = /^#([0-9a-f]{6})$/i.exec(s);
+  if (m) return [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16));
+  m = /^rgb\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)$/i.exec(s);
+  if (m && [m[1], m[2], m[3]].every((x) => +x <= 255)) return [+m[1], +m[2], +m[3]];
+  return null;
+}
+const hex = (c) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
+
+function lum([r, g, b]) {
+  const f = (v) => {
+    v /= 255;
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+}
+export function contrastRatio(a, b) {
+  const la = lum(a);
+  const lb = lum(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+export const CONTRAST_FLOOR = 4.5; // WCAG AA for body text
+
+// Move fg toward black or white until it meets the floor against every bg.
+// Both directions are tried; the one that meets the floor in fewer steps
+// wins (for a mid-gray background only one direction can reach 4.5:1).
+export function meetFloor(fg, bgs) {
+  const worst = (c) => Math.min(...bgs.map((b) => contrastRatio(c, b)));
+  const walk = (target) => {
+    let c = fg;
+    let k = 0;
+    for (; k < 30 && worst(c) < CONTRAST_FLOOR; k++) c = c.map((v, i) => v + (target[i] - v) * 0.2);
+    c = c.map((v) => Math.round(v));
+    return { c, ok: worst(c) >= CONTRAST_FLOOR, k };
+  };
+  const [a, b] = lum(bgs[0]) < 0.5 ? [walk([255, 255, 255]), walk([0, 0, 0])] : [walk([0, 0, 0]), walk([255, 255, 255])];
+  if (a.ok && (!b.ok || a.k <= b.k)) return a.c;
+  if (b.ok) return b.c;
+  return worst(a.c) >= worst(b.c) ? a.c : b.c;
+}
+
+const LENGTH_RE = /^(0|\d{1,3}(\.\d{1,3})?(px|em|rem))$/;
+const GENERIC_FONTS = new Set(['serif', 'sans-serif', 'monospace', 'cursive', 'fantasy', 'system-ui', 'ui-serif', 'ui-sans-serif', 'ui-monospace', 'ui-rounded', 'emoji', 'math']);
+
+// Font family list: names of letters, digits, spaces and hyphens, separated by
+// commas. Re-emitted with our own quoting, so a value can never break out.
+export function parseFontList(v) {
+  if (typeof v !== 'string' || v.length > 300) return null;
+  const fams = v.split(',').map((f) => f.trim().replace(/^(["'])(.*)\1$/, '$2').trim());
+  if (!fams.length || fams.some((f) => !/^[A-Za-z0-9][A-Za-z0-9 -]{0,63}$/.test(f))) return null;
+  return fams.map((f) => (GENERIC_FONTS.has(f.toLowerCase()) ? f.toLowerCase() : `"${f}"`)).join(', ');
+}
+
+function parseWeight(v) {
+  const s = String(v).trim().toLowerCase();
+  if (s === 'normal' || s === 'bold') return s;
+  if (/^[1-9]00$/.test(s)) return s;
+  return null;
+}
+
+// border: "1px #0b6bcb", "#0b6bcb" (1px) or "2px solid #0b6bcb".
+function parseBorder(v) {
+  const parts = String(v).trim().split(/\s+/);
+  let width = '1px';
+  let color = null;
+  for (const p of parts) {
+    if (LENGTH_RE.test(p)) width = p;
+    else if (p === 'solid') continue;
+    else if (parseColor(p)) color = parseColor(p);
+    else return null;
+  }
+  return color ? { width, color } : null;
+}
+
+// A theme class word: lowercase letters, digits and hyphens, not a built-in
+// word or a CSS color name (those always keep their built-in meaning).
+export function isClassWordName(n) {
+  return /^[a-z][a-z0-9-]{0,31}$/.test(n) && !BUILTIN_WORDS.has(n) && !(n in CORE_COLORS) && !CSS_NAMED_COLORS.has(n);
+}
+
+// ---- validateTheme -------------------------------------------------------------
+
+export function validateTheme(json) {
+  const warnings = [];
+  const tokens = {};
+  const classes = {};
+  const warn = (m) => warnings.push(m);
+  if (!json || typeof json !== 'object' || Array.isArray(json)) {
+    warn('a theme file must be a JSON object of tokens');
+    return { tokens, classes, warnings };
+  }
+  for (const [k, raw] of Object.entries(json)) {
+    if (META_KEYS.has(k)) continue;
+    if (k === 'classes') continue;
+    if (!TOKEN_NAMES.includes(k)) {
+      warn(`unknown token "${k}" ignored`);
+      continue;
+    }
+    if (COLOR_TOKENS.includes(k)) {
+      const c = typeof raw === 'string' ? parseColor(raw) : null;
+      if (!c) warn(`token "${k}": "${raw}" is not a color (#rgb, #rrggbb or rgb(r, g, b)); ignored`);
+      else tokens[k] = hex(c);
+    } else if (k === 'font' || k === 'mono-font') {
+      const f = parseFontList(raw);
+      if (!f) warn(`token "${k}": "${raw}" is not a list of font names; ignored`);
+      else tokens[k] = f;
+    } else if (k === 'radius') {
+      if (typeof raw === 'string' && LENGTH_RE.test(raw.trim())) tokens[k] = raw.trim();
+      else warn(`token "radius": "${raw}" is not a length (px, em or rem); ignored`);
+    } else if (k === 'dark') {
+      if (typeof raw === 'boolean') tokens.dark = raw;
+      else warn('token "dark" must be true or false; ignored');
+    } else if (k === 'badge-weight') {
+      const w = parseWeight(raw);
+      if (!w) warn(`token "badge-weight": "${raw}" is not a font weight; ignored`);
+      else tokens[k] = w;
+    } else if (ENUMS[k]) {
+      const s = String(raw).toLowerCase();
+      if (!ENUMS[k].includes(s)) warn(`token "${k}": "${raw}" must be one of ${ENUMS[k].join(', ')}; ignored`);
+      else tokens[k] = s;
+    }
+  }
+  const cls = json.classes;
+  if (cls !== undefined) {
+    if (!cls || typeof cls !== 'object' || Array.isArray(cls)) warn('"classes" must be an object of class words');
+    else {
+      for (const [name, def] of Object.entries(cls)) {
+        const n = name.toLowerCase();
+        if (!isClassWordName(n)) {
+          warn(`class word "${name}" ignored: use lowercase letters, digits and hyphens, and not a built-in word or CSS color name`);
+          continue;
+        }
+        if (!def || typeof def !== 'object' || Array.isArray(def)) {
+          warn(`class word "${name}" must be an object of properties`);
+          continue;
+        }
+        const out = {};
+        for (const [p, v] of Object.entries(def)) {
+          if (!CLASS_PROPS.includes(p)) {
+            warn(`class word "${name}": property "${p}" is not allowed (${CLASS_PROPS.join(', ')}); ignored`);
+            continue;
+          }
+          if (p === 'color' || p === 'background') {
+            const c = typeof v === 'string' ? parseColor(v) : null;
+            if (c) out[p] = c;
+            else warn(`class word "${name}": ${p} "${v}" is not a color; ignored`);
+          } else if (p === 'border') {
+            const b = parseBorder(v);
+            if (b) out.border = b;
+            else warn(`class word "${name}": border "${v}" must be "[width] color"; ignored`);
+          } else if (p === 'radius') {
+            if (typeof v === 'string' && LENGTH_RE.test(v.trim())) out.radius = v.trim();
+            else warn(`class word "${name}": radius "${v}" is not a length; ignored`);
+          } else if (p === 'icon') {
+            const i = String(v).toLowerCase();
+            if (i in THEME_ICONS) out.icon = i;
+            else warn(`class word "${name}": unknown icon "${v}" (${Object.keys(THEME_ICONS).join(', ')}); ignored`);
+          } else if (p === 'weight') {
+            const w = parseWeight(v);
+            if (w) out.weight = w;
+            else warn(`class word "${name}": weight "${v}" is not a font weight; ignored`);
+          }
+        }
+        classes[n] = out;
+      }
+    }
+  }
+  // Contrast floor (§9.1): foreground tokens against bg and surface; class
+  // word colors against their own background, or the page background.
+  const base = BUILTIN_THEMES[tokens.dark ? 'dark' : 'clean'];
+  const bg = parseColor(tokens.bg || base.bg);
+  const surface = parseColor(tokens.surface || base.surface);
+  for (const k of FG_TOKENS) {
+    if (!tokens[k]) continue;
+    const c = parseColor(tokens[k]);
+    if (Math.min(contrastRatio(c, bg), contrastRatio(c, surface)) < CONTRAST_FLOOR) {
+      const fixed = hex(meetFloor(c, [bg, surface]));
+      warn(`token "${k}" ${tokens[k]} is below the ${CONTRAST_FLOOR}:1 contrast floor; adjusted to ${fixed}`);
+      tokens[k] = fixed;
+    }
+  }
+  for (const [n, d] of Object.entries(classes)) {
+    if (!d.color) continue;
+    const against = d.background ? [d.background] : [bg, surface];
+    if (Math.min(...against.map((b) => contrastRatio(d.color, b))) < CONTRAST_FLOOR) {
+      const fixed = meetFloor(d.color, against);
+      warn(`class word "${n}": color ${hex(d.color)} is below the ${CONTRAST_FLOOR}:1 contrast floor; adjusted to ${hex(fixed)}`);
+      d.color = fixed;
+    }
+  }
+  return { tokens, classes, warnings };
+}
+
+// ---- CSS ---------------------------------------------------------------------
+
+const BADGE_RADIUS = { pill: '999px', rounded: '4px', square: '0' };
+const BADGE_SIZE = { xs: '.7em', sm: '.8em', md: '.9em' };
+
+const cssString = (s) => '"' + [...s].map((ch) => '\\' + ch.codePointAt(0).toString(16) + ' ').join('') + '"';
+
+// Theme ids are bare names or relative paths ([\w./-]); they go inside a
+// quoted attribute selector, so only those characters are allowed.
+export function themeIdOf(ref) {
+  const s = String(ref || '').replace(/^\.\//, '');
+  return /^[\w./-]+$/.test(s) ? s.toLowerCase() : null;
+}
+
+export function compileThemeCss(id, theme) {
+  if (!/^[\w./-]+$/.test(id)) throw new Error(`invalid theme id ${id}`);
+  const t = theme.tokens || {};
+  const base = { ...BUILTIN_THEMES[t.dark ? 'dark' : 'clean'] };
+  const vars = {};
+  for (const [k, v] of Object.entries(base)) if (k !== 'dark') vars[`--vd-${k}`] = v;
+  for (const k of COLOR_TOKENS) if (t[k]) vars[`--vd-${k}`] = t[k];
+  if (t.accent && !t['accent-soft']) vars['--vd-accent-soft'] = `color-mix(in srgb, ${t.accent} 12%, ${vars['--vd-bg']})`;
+  if (t.font) vars['--vd-font'] = t.font;
+  if (t['mono-font']) vars['--vd-mono'] = t['mono-font'];
+  if (t.radius) vars['--vd-radius'] = t.radius;
+  if (t.density === 'compact') vars['--vd-gap'] = '10px';
+  if (t.density === 'cozy') vars['--vd-gap'] = '16px';
+  const b = { ...BADGE_DEFAULTS, ...pick(t, Object.keys(BADGE_DEFAULTS)) };
+  vars['--vd-badge-radius'] = BADGE_RADIUS[b['badge-shape']];
+  vars['--vd-badge-size'] = BADGE_SIZE[b['badge-size']];
+  vars['--vd-badge-weight'] = b['badge-weight'];
+  vars['--vd-badge-case'] = b['badge-case'] === 'upper' ? 'uppercase' : 'none';
+  // class words: custom properties inherit, so the nearest theme scope wins
+  for (const [n, d] of Object.entries(theme.classes || {})) {
+    if (d.color) vars[`--vd-cw-${n}-color`] = hex(d.color);
+    if (d.background) vars[`--vd-cw-${n}-bg`] = hex(d.background);
+    if (d.border) vars[`--vd-cw-${n}-border`] = `${d.border.width} solid ${hex(d.border.color)}`;
+    if (d.radius) vars[`--vd-cw-${n}-radius`] = d.radius;
+    if (d.weight) vars[`--vd-cw-${n}-weight`] = d.weight;
+    if (d.icon) vars[`--vd-cw-${n}-icon`] = cssString(THEME_ICONS[d.icon] + ' ');
+    if (d.background || d.border) vars[`--vd-cw-${n}-pad`] = '0 .35em';
+  }
+  const sel = `[data-vd-theme="${id}"]`;
+  let css = `${sel}{${Object.entries(vars).map(([k, v]) => `${k}:${v}`).join(';')};color-scheme:${t.dark ? 'dark' : 'light'}}\n`;
+  // badge look (§7.2); outline is the default in viewer/styles.css
+  if (b['badge-style'] === 'soft') css += `${sel} .vd-badge{border-color:transparent}\n`;
+  if (b['badge-style'] === 'solid') css += `${sel} .vd-badge{background:var(--vd-span-color);color:var(--vd-bg)}\n`;
+  if (b['badge-style'] === 'outline') css += `${sel} .vd-badge{background:var(--vd-span-bg);border-color:var(--vd-span-color);color:var(--vd-span-color)}\n`;
+  css += classWordCss(Object.keys(theme.classes || {}));
+  return css;
+}
+
+// One rule per class word name; values come from the theme scope's custom
+// properties (unset properties leave the text plain).
+export function classWordCss(names) {
+  let css = '';
+  for (const n of names) {
+    if (!isClassWordName(n)) continue;
+    css +=
+      `.vd-cw-${n}{color:var(--vd-cw-${n}-color);background:var(--vd-cw-${n}-bg);border:var(--vd-cw-${n}-border);` +
+      `border-radius:var(--vd-cw-${n}-radius);font-weight:var(--vd-cw-${n}-weight);padding:var(--vd-cw-${n}-pad)}\n` +
+      `.vd-cw-${n}::before{content:var(--vd-cw-${n}-icon)}\n`;
+  }
+  return css;
+}
+
+function pick(o, keys) {
+  const r = {};
+  for (const k of keys) if (o[k] !== undefined) r[k] = o[k];
+  return r;
+}
+
+// ---- resolution (§9.3) ---------------------------------------------------------
+//
+// resolver(ref) returns the parsed JSON of the theme file the reference names
+// (NAME.theme.json next to the document, or ./path/NAME.theme.json), or
+// null/undefined if there is none. `theme: brand` resolves the local file
+// first, then the built-in themes. A missing theme falls back to the default.
+
+export function resolveThemeRef(ref, resolver) {
+  const r = String(ref || '');
+  let json = null;
+  let error = null;
+  if (typeof resolver === 'function') {
+    try {
+      json = resolver(r);
+    } catch (e) {
+      error = e && e.message ? e.message : String(e);
+    }
+  } else if (resolver && typeof resolver === 'object') json = resolver[r] ?? null;
+  if (json !== null && json !== undefined) {
+    const theme = validateTheme(json);
+    return { ref: r, id: themeIdOf(r), origin: 'file', theme };
+  }
+  const b = r.startsWith('./') ? null : builtinThemeName(r);
+  if (b) return { ref: r, id: b, origin: 'builtin', theme: null };
+  return { ref: r, id: null, origin: 'missing', theme: null, error };
+}

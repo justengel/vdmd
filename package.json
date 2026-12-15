@@ -1,0 +1,37 @@
+{
+  "name": "vdmd",
+  "version": "0.1.0",
+  "description": "vdoc markdown: Markdown for standard browser UI components",
+  "author": "Justin Engel",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/justengel/vdmd.git"
+  },
+  "homepage": "https://justengel.github.io/vdmd/",
+  "bugs": {
+    "url": "https://github.com/justengel/vdmd/issues"
+  },
+  "private": true,
+  "type": "module",
+  "bin": {
+    "vdmd": "bin/vdmd.js"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "fmt": "node bin/vdmd.js fmt",
+    "lint": "node bin/vdmd.js lint",
+    "build": "node scripts/build-viewer.js"
+  },
+  "dependencies": {
+    "dompurify": "^3.5.1",
+    "jsdom": "^31.3.0",
+    "markdown-it": "^15.0.3",
+    "markdown-it-footnote": "^4.0.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "mermaid": "^12.4.1",
+    "vitest": "^5.1.2"
+  }
+}

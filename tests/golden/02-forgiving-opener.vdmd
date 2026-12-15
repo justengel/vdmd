@@ -1,0 +1,16 @@
+::: {Cards}
+### Alice
+Owns the API.
+### Bob
+Owns the UI.
+:::
+
+:::cards
+### Carol
+Owns the docs.
+:::
+
+::: block=cards
+### Dan
+Owns the build.
+:::

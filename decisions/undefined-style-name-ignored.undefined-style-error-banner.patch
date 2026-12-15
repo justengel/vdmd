@@ -1,0 +1,33 @@
+diff --git a/src/plugin.js b/src/plugin.js
+index bbe2341..410ae96 100644
+--- a/src/plugin.js
++++ b/src/plugin.js
+@@ -415,6 +415,7 @@ function vdmdBlock(state, startLine, endLine, silent) {
+ // ---- core pass (after inline parsing) ---------------------------------------
+ 
+ function bannerHtml(unclosed) {
++  if (globalThis.__vdUndefinedStyle) return '<div class="vd-banner" role="alert">undefined style</div>';
+   const n = unclosed.length;
+   const ls = unclosed.map((w) => w.line);
+   const what = n === 1 ? '1 block is not closed' : `${n} blocks are not closed`;
+@@ -453,7 +454,7 @@ function postRule(state) {
+     }
+   }
+   const unclosed = sc.warnings.filter((w) => w.code === 'W101');
+-  if (unclosed.length) {
++  if (unclosed.length || globalThis.__vdUndefinedStyle) {
+     const t = new state.Token('vdmd_html', '', 0);
+     t.block = true;
+     t.content = bannerHtml(unclosed);
+diff --git a/src/resolve.js b/src/resolve.js
+index 949b3aa..3fd6ffc 100644
+--- a/src/resolve.js
++++ b/src/resolve.js
+@@ -65,6 +65,7 @@ export function resolveDocument(sc, opts = {}) {
+     for (const ref of (b.opts && b.opts.style) || []) {
+       if (!styles.has(ref.name)) {
+         warn('W214', b.line, `style "${ref.name}" is not defined under "styles:" in front matter; ignored`);
++      globalThis.__vdUndefinedStyle = true;
+         continue;
+       }
+       b.styleRefs.push({ name: ref.name, column: ref.column || null, columnSeen: false, applied: false });

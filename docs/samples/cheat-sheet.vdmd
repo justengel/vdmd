@@ -1,0 +1,386 @@
+---
+theme: brand
+styles:
+  status:
+    Done: badge green
+    Blocked: badge red
+    On hold: badge yellow
+    Launch: badge brand
+  risk:
+    High: red bold
+    Low: gray
+---
+
+# vdoc md cheat sheet
+
+Every example from the cheat sheet in SPEC.md, in one file. `theme: brand` loads `brand.theme.json` from this folder, which defines the class word [New]{.brand}.
+
+One short section per component. In the viewer, Settings > Show source toggles (or `?source` in the address) adds a Source button to every block and section.
+
+## Themes
+
+The front matter above names the theme: `theme: brand`. Without it the reader's default theme applies.
+
+## Theme class words
+
+Theme class word: [Launch day]{.brand} and [Launch]{.badge .brand}.
+
+## Badges
+
+[In progress]{.badge .blue}
+
+The release is [Blocked]{.badge .red} until the KMS quota lands.
+
+## Colors
+
+Budget is [12% over plan]{.red}; [finance must sign off by Jan 8]{.highlight}.
+
+Any CSS color name works: [tomato]{.tomato}, [teal]{.teal}, [slate blue]{.slateblue}. The core six follow the theme: [red]{.red} [green]{.green} [yellow]{.yellow} [blue]{.blue} [purple]{.purple} [gray]{.gray}.
+
+Plain text works too: 🟢 Benchmarks · 🟡 Runbooks · 🔴 Security review
+
+## Highlight and bold
+
+[Finance must sign off by Jan 8]{.highlight}, and [this part is bold]{.bold}.
+
+## Up, down and flat
+
+Signups are [12%]{.up .green} this week; support tickets are [8%]{.down .green}.
+Error rate is [0%]{.flat} week over week.
+
+## Properties
+
+::: props
+- Owner: Platform team
+- Reviewers: Data, SRE, Security
+- Decision due: 2027-01-15
+:::
+
+## Tooltips
+
+The primary is an [OLTP](# "Online transaction processing: many small, concurrent reads and writes") database close to its write ceiling.
+
+## Footnotes
+
+Replication lag breaks the 2 second target on busy days[^1].
+
+## Cards
+
+::: cards cols=2 mobile=carousel
+### Build
+[Done]{.badge .green}
+
+All services compile on the release branch.
+
+### QA
+[Blocked]{.badge .red}
+#### Waiting on
+- Staging database refresh
+:::
+
+## Children with +++
+
+::: cards cols=2
++++ Build
+## Compile
+All services compile on the release branch.
+
++++ QA
+## Waiting on
+- Staging database refresh
+:::
+
+## Intro before the first child
+
+::: cards cols=2
+Text before the first child title is an intro above the cards.
+
+### Ready
+Runbooks reviewed.
+
+### Pending
+Security sign-off.
+:::
+
+## Tabs
+
+::: tabs mobile=accordion
+### Schema
+No schema change. We add a `sync_version` column.
+
+### Replication
+Logical replication slots per region.
+
+---
+
+Slots older than 24 hours page the on-call engineer.
+
+### Rollback
+Keep the old primary writable for 7 days.
+:::
+
+## Compare
+
+::: compare mobile=tabs
+### PostgreSQL 17
+- Mature logical replication
+- Team already runs it
+
+### CockroachDB
+- Horizontal writes across regions
+- Higher licence cost
+:::
+
+## Board
+
+::: board mobile=scroll
+### To do
+- Failover runbook
+- Cost alerts
+
+### Doing
+- Load test harness [At risk]{.badge .yellow}
+
+### Done
+- Benchmarks
+- Schema review
+:::
+
+## Metrics
+
+::: metrics
+### Quarter
+- Revenue: $1.25M [+8%]{.up .green} vs Q3
+- New customers: 312 [+14%]{.up .green} vs Q3
+- Churn: 2.1% [-0.4%]{.down .green} vs Q3
+- Uptime: 99.95%
+:::
+
+## Metric tiles
+
+::: metrics cols=3
+### Quarter
++++ Revenue
+$1.25M
+[+8%]{.up .green} vs Q3
+Target was $1.2M
+
++++ Churn
+2.1%
+[-0.4%]{.down .green} vs Q3
+
++++ p95 latency
+182 ms
+[+12 ms]{.up .red} vs last week
+:::
+
+## Metrics that swipe on phones
+
+On phones, metrics and cards show at most 2 per row. `mobile=scroll` puts them in one row you swipe sideways instead.
+
+::: metrics cols=4 mobile=scroll
+- Revenue: $1.25M
+- Customers: 312
+- Churn: 2.1%
+- Uptime: 99.95%
+:::
+
+## Your own tiles
+
+::: cards cols=2
+### Revenue
+**$1.25M**
+
+[+8%]{.up .green} vs Q3
+
+### Pipeline
+**$4.2M**
+
+[+$0.3M]{.badge .up .green} since Monday
+- 14 deals in legal review
+:::
+
+## Callout
+
+::: callout warning
+### Freeze window
+Don't deploy on Friday. The billing freeze starts Dec 18.
+:::
+
+::: callout
+A plain note: no tone, neutral colors.
+:::
+
+## Callout tones
+
+::: callout note
+### Note
+A neutral aside.
+:::
+
+::: callout info
+### Info
+Background the reader may need.
+:::
+
+::: callout tip
+### Tip
+A faster way to do it.
+:::
+
+::: callout success
+### Success
+The migration dry run passed.
+:::
+
+::: callout danger
+### Danger
+Dropping the old table deletes history.
+:::
+
+## Collapsible callout
+
+::: callout info collapse
+### Why a freeze?
+Billing runs month-end jobs; a deploy during them risks double charges.
+:::
+
+## Table
+
+::: table search filter=Status:Open|Blocked,Area sort=Due hide=Notes limit=20 style=status:Status
+### Open questions
+
+| Question | Area | Owner | Status | Due | Notes |
+|---|---|---|---|---|---|
+| Replication lag target | Product | Priya | Done | 2026-12-05 | 2 s agreed |
+| Encryption keys | Security | Lena | Blocked | 2027-01-08 | waiting on KMS quota |
+| Read replica sizing | Data | Sam | Open | 2027-01-12 | none |
+| Export format | Data | Sam | On hold | 2027-02-01 | after cutover |
+| Cost alerts | SRE | Marco | Shipped | 2026-12-10 | none |
+| Launch page | Web | Ana | Launch | 2027-02-10 | none |
+
+:::
+
+## Named styles
+
+::: table style=status
+### Open questions
+
+| Question | Owner | Status |
+|---|---|---|
+| Replication lag target | Priya | Done |
+| Encryption keys | Lena | Blocked |
+| Export format | Sam | On hold |
+
+:::
+
+The KMS quota is [Blocked]{.status} until January.
+
+::: table style=status,risk
+### Risks
+
+| Item | Level |
+|---|---|
+| Vendor delay | High |
+| Docs | Low |
+| Keys | Blocked |
+
+:::
+
+## Style fence
+
+::: table style=status
+```style
+Late: badge red
+```
+
+| Task | State |
+|---|---|
+| Docs | Late |
+| Build | Done |
+
+:::
+
+## Details
+
+::: details
+### Rejected alternative: stay on the current store
+Sharding by customer buys about six months, but every report needs a fan-out query.
+:::
+
+::: details open
+### Open by default
+`open` shows the body until the reader closes it.
+:::
+
+## Tree
+
+::: tree collapse
+### Affected services
+- billing
+  - ledger-writer
+  - invoice-api
+- sync
+  - sync-worker
+:::
+
+## Steps
+
+::: steps
+### Cutover procedure
+1. Enable dual writes behind the `ledger_pg` flag
+2. Backfill history and compare checksums
+3. Switch reads region by region
+4. Disable writes to the old primary
+:::
+
+## Progress
+
+::: progress
+### Readiness
+- Benchmarks: 100%
+- Runbooks: 60%
+- Security review: 3/5
+:::
+
+## Timeline
+
+::: timeline dir=across
+### Milestones
+- 2026-12-01: Review opened
+- 2026-12-18: Billing freeze
+- 2027-01-15: Decision
+- 2027-02: Cutover
+:::
+
+## Figure
+
+::: figure width=wide
+![Request flow from billing to the regional replicas](images/flow.png)
+Figure 1. Writes go to the primary; reads are served by the nearest replica.
+:::
+
+## Mermaid
+
+```mermaid
+graph LR
+  Billing[Billing service] --> Primary[(Postgres primary)]
+  Primary -->|replication| EU[(EU replica)]
+  Primary -->|replication| US[(US replica)]
+```
+
+## Section
+
+::: section theme=warm density=compact
+### Finance sign-off
+
+Finance needs the cost model before the decision meeting.
+
+::: callout tip
+### Budget
+The 2027 budget already includes $10K per month for ledger storage.
+:::
+
+:::
+
+[^1]: Measured over the last 30 days on the production primary.

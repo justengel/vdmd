@@ -1,0 +1,30 @@
+---
+theme: ocean
+---
+
+# Q4 Launch
+
+::: props
+- Owner: Ops
+- Due: 2026-12-20
+:::
+
+::: metrics
+- Revenue: $1.25M [+8%]{.up .green} vs Q3
+- Churn: 2.1% [-0.4%]{.down .green} vs Q3
+:::
+
+::: cards cols=2
+### Build
+[Done]{.badge .green}
+
+### QA
+[Blocked]{.badge .red}
+:::
+
+::: callout warning
+### Heads up
+Vendor freeze starts Dec 18.
+:::
+
+## Rollout

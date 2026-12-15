@@ -1,0 +1,15 @@
+diff --git a/viewer/styles.css b/viewer/styles.css
+index 003200a..fc5e8e5 100644
+--- a/viewer/styles.css
++++ b/viewer/styles.css
+@@ -344,9 +344,7 @@ sup.footnote-ref a { text-decoration: none; padding: 0 2px; border-radius: 4px;
+ 
+ /* ---------- narrow containers (mobile) ---------- */
+ @container vdblock (max-width: 600px) {
+-  /* cols= is a maximum on phones: at most 2 cards per row; cols=1 stays 1 */
+-  .vd-cards > .vd-items { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+-  .vd-cards[data-cols="1"] > .vd-items { grid-template-columns: minmax(0, 1fr); }
++  .vd-cards > .vd-items { grid-template-columns: minmax(0, 1fr); }
+   .vd-cards[data-mobile="carousel"] > .vd-items, .vd-cards[data-mobile="scroll"] > .vd-items {
+     display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; padding-bottom: 6px;
+   }

@@ -1,0 +1,10 @@
+::: cards
++++ A
+::: callout
+Inner note, never closed.
+:::
+## Still inside A
+Card text.
+:::
+
+After the cards.

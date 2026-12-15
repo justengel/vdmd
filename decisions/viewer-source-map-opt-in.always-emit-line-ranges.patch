@@ -1,0 +1,13 @@
+diff --git a/src/render.js b/src/render.js
+index 24aef52..e8b6a7e 100644
+--- a/src/render.js
++++ b/src/render.js
+@@ -54,7 +54,7 @@ function resolveSanitizer(s) {
+ export function render(src, opts = {}) {
+   if (!md) md = createMarkdown();
+   const sanitize = resolveSanitizer(opts.sanitize);
+-  const env = { vdmdOptions: { themes: opts.themes, theme: opts.theme, sourceMap: !!opts.sourceMap } };
++  const env = { vdmdOptions: { themes: opts.themes, theme: opts.theme, sourceMap: true } };
+   const raw = md.render(String(src ?? ''), env);
+   const sc = env.vdmd;
+   return {

@@ -1,0 +1,1601 @@
+[[decision]]
+id = "agent-p1-01"
+rule = "Missing closers are attributed to the innermost open blocks: a `:::` closes the outermost blocks that have no later closer of their own, and an inner unclosed block ends at its parent's closer. This is the prototype's existing pairing pre-pass."
+why = "judgment call P1-01 in docs/judgment-calls-rev6.md. §4.5 and D13 say an unclosed block \"runs to its parent's closer, or to the end of the file\". That phrase only has meaning if a closer can belong to the parent. It also limits the damage: everything after the parent's closer stays outside."
+decided_by = "agent"
+explain = "When closing ::: lines are missing, each ::: that is there is matched to the outer block, and a forgotten inner block simply ends where its parent ends. Text after the parent's closer stays outside, so one missing line doesn't swallow the rest of the document."
+impact = "high"
+examples = [
+  { chosen = "::: section\n::: callout\nInner note\n:::\nAfter the section.", alt = "Same text: the ::: closes the callout, so the section swallows 'After the section.' and everything below", lang = "vdmd" },
+  { before = "::: section\n::: callout\nInner note\n:::\nAfter the section.", after = "Renders: the callout ends with the section; 'After the section.' is normal page text; lint W101 says the callout runs to its parent's closer on line 4" },
+]
+
+[[decision.rejected]]
+value = "a-pure-stack-where-every-closes"
+why = "A pure stack, where every `:::` closes the innermost block. Then an outer block with a missing closer swallows the rest of the file, and \"parent's closer\" never applies."
+
+[[decision]]
+id = "agent-p1-02"
+rule = "`fmt` proposes every missing closer in one pass. Each closer goes before the first `#` or `##` heading in the block's range that is not a title or child title, not in a fence or list, and not inside a closed nested block (unclosed nested blocks are transparent). Otherwise it goes at the parent's closer or EOF."
+why = "judgment call P1-02 in docs/judgment-calls-rev6.md. This follows §4.5's \"before the next `#` or `##` heading outside a fence\". Doing all closers in one pass stops a proposed closer from being re-paired to the outer block."
+decided_by = "agent"
+explain = "When fmt (the auto-formatter) adds missing closing ::: lines, it puts each one just before the next # or ## heading inside the block, or at the parent's end or the file's end if there is none. All missing closers are added in one go so each lands in the right place."
+impact = "medium"
+examples = [
+  { chosen = "::: callout warning\n### Heads up\nFreeze starts Dec 18.\n:::\n\n## Risks\nVendor delay.", alt = "Closers added one at a time, which pushed every closer to the end of the file", lang = "vdmd" },
+  { before = "::: callout warning\n### Heads up\nFreeze starts Dec 18.\n## Risks\nVendor delay.", after = "fmt inserts ::: just before ## Risks, so the callout ends there" },
+]
+
+[[decision.rejected]]
+value = "inserting-one-closer-per-rescan-innermost"
+why = "Inserting one closer per rescan, innermost first. The pairing pass then gave the new closer to the outermost block, and every closer ended up at EOF."
+
+[[decision]]
+id = "agent-p1-03"
+rule = "A bare opener word that is a valid value of some option gets W208. Any other bare word gets W206 (one per opener, listing the words)."
+why = "judgment call P1-03 in docs/judgment-calls-rev6.md. §2.2 rule 4 (W208) is about values that belong to an option. W206 is about words such as old V1 titles. The split decides which fix `fmt` can offer."
+decided_by = "agent"
+explain = "Extra words on an opener line get one of two warnings. A word that is a known option value (like carousel) gets W208, 'write it as key=value'; any other word (like an old-style title) gets W206, 'not shown'."
+impact = "medium"
+examples = [
+  { chosen = "::: cards carousel         -> W208: write mobile=carousel\n::: cards Release status   -> W206: words not rendered", alt = "::: cards Release status   -> W208: write key=value (unhelpful for a title)", lang = "vdmd" },
+]
+
+[[decision.rejected]]
+value = "w208-for-every-bare-word-which"
+why = "W208 for every bare word, which would tell people to write `key=value` for a title."
+
+[[decision]]
+id = "agent-p1-04"
+rule = "`fmt` rewrites a bare value to `key=value` only when exactly one option accepts it and that option is not already given."
+why = "judgment call P1-04 in docs/judgment-calls-rev6.md. §2.2 says \"when exactly one option accepts it\". If the option is already set, the rewrite would change the rendering."
+decided_by = "agent"
+explain = "fmt turns a loose option word into key=value only when exactly one option accepts it and that option isn't already set. That way tidying the source never changes how the page looks."
+impact = "medium"
+examples = [
+  { chosen = "::: cards mobile=stack carousel\n(left alone: mobile is already set)", alt = "::: cards mobile=carousel\n(rewritten, silently overriding the author's mobile=stack)", lang = "vdmd" },
+  { before = "::: cards carousel", after = "fmt writes: ::: cards mobile=carousel" },
+]
+
+[[decision.rejected]]
+value = "always-rewriting-which-would-override-an"
+why = "Always rewriting, which would override an explicit `mobile=stack`."
+
+[[decision]]
+id = "agent-p1-05"
+rule = "Moved opener titles (W206). In a panel block, the title becomes `### Title` on the first body line. In a child block, it becomes a heading above the block: the child level minus one in heading mode, and `##` in marker mode or when the children were V1 `--- Label`."
+why = "judgment call P1-05 in docs/judgment-calls-rev6.md. §2.1/§2.4 say \"one level higher than the child titles\". `+++` titles have no level, so `##` is one level above the recommended `###` child titles."
+decided_by = "agent"
+explain = "When fmt moves an old-style title off the opener line, it becomes a heading: ### Title inside a single box like a callout, or a heading just above a block of cards or tabs, one level bigger than the card titles."
+impact = "medium"
+examples = [
+  { chosen = "## Release status\n\n::: cards\n+++ Build\nDone.\n:::", alt = "### Release status\n\n::: cards\n+++ Build\nDone.\n:::\n(same level as card titles, confusing the outline)", lang = "vdmd" },
+  { before = "::: callout warning Heads up\nFreeze starts Dec 18.\n:::", after = "fmt writes: ::: callout warning, then ### Heads up as the first body line" },
+]
+
+[[decision.rejected]]
+value = "above-marker-mode-blocks-which-would"
+why = "`###` above marker-mode blocks, which would compete with child titles in the outline."
+
+[[decision]]
+id = "agent-p1-06"
+rule = "Unknown blocks get no title extraction and no W206. Their opener words stay on the opener under `fmt`."
+why = "judgment call P1-06 in docs/judgment-calls-rev6.md. We don't know what the words mean (A34: \"nothing is guessed\"). W201 already reports the block."
+decided_by = "agent"
+explain = "If a block type isn't recognized (say ::: gallery), vdoc doesn't guess what the words on its opener mean. It reports the unknown block (W201), shows the content in a plain box, and fmt leaves those words where they are."
+impact = "medium"
+examples = [
+  { chosen = "::: gallery Summer trip\nPhotos below.\n:::\n(fmt leaves the opener as is)", alt = "fmt moves 'Summer trip' into the body as ### Summer trip", lang = "vdmd" },
+  { before = "::: gallery Summer trip\nPhotos below.\n:::", after = "Renders: a plain container tagged 'unknown block: gallery'; lint W201 only, no W206" },
+]
+
+[[decision.rejected]]
+value = "treating-unknown-blocks-as-panels-with"
+why = "Treating unknown blocks as panels with a heading title."
+
+[[decision]]
+id = "agent-p1-07"
+rule = "A `+++` line outside any block is plain text with no lint. Inside a panel block, `+++` other than on the first body line is literal text with W302."
+why = "judgment call P1-07 in docs/judgment-calls-rev6.md. §5: `+++` is read only inside a `:::` block (Hugo and MyST use it elsewhere). Inside a panel, the author probably meant something, so a hint helps."
+decided_by = "agent"
+explain = "A +++ line only means 'new card or tab' inside a ::: block; elsewhere it is ordinary text with no warning, since other tools (Hugo, MyST) use +++ too. Inside a single box like a callout, a stray +++ line shows as text with a hint (W302)."
+impact = "medium"
+examples = [
+  { chosen = "+++\ntitle = \"x\"\n+++\n(outside any block: plain text, no lint)", alt = "Same lines: a warning on every +++ line", lang = "vdmd" },
+  { before = "::: callout\n### Note\nFirst line.\n+++ More\n:::", after = "Renders: '+++ More' as literal text inside the callout, with hint W302" },
+]
+
+[[decision.rejected]]
+value = "warning-on-every-line-which-flags"
+why = "Warning on every `+++` line, which flags legitimate Hugo or MyST text."
+
+[[decision]]
+id = "agent-p1-08"
+rule = "W303 and the `fmt` rewrite of V1 `--- Label` apply only in blocks that can have children (cards, tabs, compare, board, metrics)."
+why = "judgment call P1-08 in docs/judgment-calls-rev6.md. In a panel block, `+++ Label` would not be a child either, so the rewrite would be wrong there."
+decided_by = "agent"
+explain = "The old --- Label child marker is only flagged (W303) and rewritten to +++ Label inside blocks that hold several children: cards, tabs, compare, board and metrics. In a single box like a callout it is left alone, because +++ wouldn't make a child there either."
+impact = "medium"
+examples = [
+  { chosen = "::: cards\n--- QA\nWaiting on staging.\n:::\n(W303; fmt writes +++ QA)", alt = "::: callout\n--- QA\nText\n:::\n(also rewritten to +++ QA, which means nothing in a callout)", lang = "vdmd" },
+]
+
+[[decision.rejected]]
+value = "rewriting-label-in-every-block"
+why = "Rewriting `--- Label` in every block."
+
+[[decision]]
+id = "agent-p1-09"
+rule = "A panel title is the first non-blank body line if it is an ATX heading or `+++ Label`. A leading ` ```style ` fence is skipped."
+why = "judgment call P1-09 in docs/judgment-calls-rev6.md. §3.1 says compact and spaced input must render the same. §3.1/§10.3 put the style fence before the title."
+decided_by = "agent"
+explain = "A single box such as a callout or details gets its title from the first non-blank line inside it, if that line is a heading or +++ Label. A blank line after the opener changes nothing, and a leading ```style fence is skipped over."
+impact = "high"
+examples = [
+  { chosen = "::: callout warning\n\n### Freeze window\nDon't deploy Friday.\n:::", alt = "Same text: no title, because the literal first line is blank", lang = "vdmd" },
+  { before = "::: callout warning\n\n### Freeze window\nDon't deploy Friday.\n:::", after = "Renders: a warning callout titled Freeze window" },
+]
+
+[[decision.rejected]]
+value = "the-literal-first-line-only-which"
+why = "The literal first line only, which would make a blank line after the opener change the meaning."
+
+[[decision]]
+id = "agent-p1-10"
+rule = "\"Skip lists and blockquotes\" (§4.2 rule 1) is an indentation-based tracker in the scanner. A heading indented to a list item's content column is list content."
+why = "judgment call P1-10 in docs/judgment-calls-rev6.md. It keeps the scanner line-based and shared by render, lint and fmt. Headings can't be lazy continuation lines, so indentation is enough for them."
+decided_by = "agent"
+explain = "A heading that is indented as part of a list item belongs to that list item. It does not start a new card, tab or column."
+impact = "medium"
+examples = [
+  { chosen = "::: cards\n### Build\n- Parser\n  ### Notes\n  Ships Friday.\n### QA\nOwns tests.\n:::", alt = "Same text: ### Notes starts a third card", lang = "vdmd" },
+  { before = "- Parser\n  ### Notes\n  Ships Friday.", after = "Renders: two cards, Build and QA; Notes is a heading inside Build's list item" },
+]
+
+[[decision.rejected]]
+value = "running-markdown-it-to-find-top"
+why = "Running markdown-it to find top-level headings, which would split the source of truth."
+
+[[decision]]
+id = "agent-p1-11"
+rule = "W401 (bold first line) fires only when the child or panel has no title: panels without a title, bare `+++` children, and W404 blocks."
+why = "judgment call P1-11 in docs/judgment-calls-rev6.md. The spec's own §8.4 sample puts `$1.25M` under `### Revenue` on purpose. W401's hint (\"use ### Title\") only makes sense where a title is missing."
+decided_by = "agent"
+explain = "W401 ('bold first line looks like a title; use ### Title') only fires when the box or card has no real title. A bold number under a ### heading, like a revenue tile, is fine."
+impact = "medium"
+examples = [
+  { chosen = "::: cards\n### Revenue\n**$1.25M**\n:::\n(no warning)", alt = "Same text: W401 on **$1.25M**", lang = "vdmd" },
+  { before = "::: callout\n**Heads up**\nFreeze starts Dec 18.\n:::", after = "Lint W401: bold first line 'Heads up' is not a title; use ### Heads up or +++ Heads up" },
+]
+
+[[decision.rejected]]
+value = "w401-on-every-bold-first-line"
+why = "W401 on every bold first line, which flags the spec's recommended DIY tile."
+
+[[decision]]
+id = "agent-p1-12"
+rule = "An intro that ends in a heading stays compact before the first child (`### Quarter` directly followed by `+++ Revenue`). Any other intro gets one blank line."
+why = "judgment call P1-12 in docs/judgment-calls-rev6.md. The spec's metrics tile samples (§8.3 and the cheat sheet) are compact here. A heading needs no blank line after it."
+decided_by = "agent"
+explain = "When fmt tidies spacing, an intro that ends in a heading sits directly on top of the first child with no blank line. Any other intro gets one blank line before the first child."
+impact = "medium"
+examples = [
+  { chosen = "::: metrics cols=3\n### Quarter\n+++ Revenue\n$1.25M\n:::", alt = "::: metrics cols=3\n### Quarter\n\n+++ Revenue\n$1.25M\n:::", lang = "vdmd" },
+  { before = "::: cards\nTwo teams own this.\n+++ Build\nDone.\n:::", after = "fmt adds one blank line between 'Two teams own this.' and +++ Build" },
+]
+
+[[decision.rejected]]
+value = "3-1-s-general-an-intro"
+why = "§3.1's general \"an intro gets a blank line after it\", which would make `fmt` rewrite the spec's own samples."
+
+[[decision]]
+id = "agent-p1-13"
+rule = "Built-in span words and color names are matched case-insensitively (`.Green` = `.green`). Other words keep their case, for style names in pass 2."
+why = "judgment call P1-13 in docs/judgment-calls-rev6.md. This is input tolerance with exactly one meaning (A23). Style lookup is exact and case-sensitive by spec."
+decided_by = "agent"
+explain = "Built-in look words and color names ignore capital letters, so .Badge and .Green work like .badge and .green. Your own style names stay case-sensitive."
+impact = "high"
+examples = [
+  { chosen = "[Done]{.Badge .Green}", alt = "[Done]{.Badge .Green}  -> words not recognized; plain text", lang = "vdmd" },
+  { before = "[Done]{.Badge .Green}", after = "Renders: a green pill badge reading Done, same as {.badge .green}" },
+]
+
+[[decision.rejected]]
+value = "case-sensitive-built-ins-which-would"
+why = "Case-sensitive built-ins, which would silently ignore `.Badge`."
+
+[[decision]]
+id = "agent-p1-14"
+rule = "`.grey` maps to the core `gray` token, like `amber` → `yellow`."
+why = "judgment call P1-14 in docs/judgment-calls-rev6.md. CSS defines `grey` = `gray`. The literal CSS grey would not adapt to dark mode, which would surprise authors (T4)."
+decided_by = "agent"
+explain = "The British spelling .grey works and means the theme's gray, just like .gray. So it adapts to dark mode instead of being one fixed gray."
+impact = "medium"
+examples = [
+  { chosen = "[Archived]{.badge .grey}", alt = "[Archived]{.badge .grey}  -> fixed CSS grey that ignores the theme and dark mode", lang = "vdmd" },
+  { before = "[Archived]{.badge .grey}", after = "Renders: a pill in the theme's gray, same as .gray" },
+]
+
+[[decision.rejected]]
+value = "treating-grey-as-a-literal-css"
+why = "Treating `grey` as a literal CSS color."
+
+[[decision]]
+id = "agent-p1-15"
+rule = "In one span, a later color word or direction word wins over an earlier one."
+why = "judgment call P1-15 in docs/judgment-calls-rev6.md. This matches `style=a,b` (\"later wins\")."
+decided_by = "agent"
+explain = "If one span lists two colors or two arrow directions, the last one wins. It is the same 'later wins' rule as style=a,b."
+impact = "medium"
+examples = [
+  { chosen = "[8%]{.red .green}  -> green", alt = "[8%]{.red .green}  -> a warning, and no color (or the first one)", lang = "vdmd" },
+  { before = "[8%]{.up .down}", after = "Renders: ▼ 8% (the later .down wins)" },
+]
+
+[[decision.rejected]]
+value = "lint-and-ignore-both-or-first"
+why = "Lint and ignore both, or first wins."
+
+[[decision]]
+id = "agent-p1-16"
+rule = "`.highlight` renders as `<mark class=\"vd-span vd-highlight\">`."
+why = "judgment call P1-16 in docs/judgment-calls-rev6.md. `<mark>` is the standard HTML element for highlighted text. Screen readers and print styles know it."
+decided_by = "agent"
+explain = "Highlighted text uses the standard HTML highlight element. Readers just see a marker background, but screen readers and printing also understand it as highlighted."
+impact = "low"
+examples = [
+  { chosen = "[key date]{.highlight}  ->  <mark class=\"vd-span vd-highlight\">key date</mark>", alt = "<span class=\"vd-highlight\">key date</span>", lang = "html" },
+]
+
+[[decision.rejected]]
+value = "span-class-vd-highlight"
+why = "`<span class=\"vd-highlight\">`."
+
+[[decision]]
+id = "agent-p1-17"
+rule = "Direction words render `<span class=\"vd-arrow\" aria-hidden=\"true\">▲</span><span class=\"vd-sr\">up </span>`, then the text. Flat uses `–` and \"no change\"."
+why = "judgment call P1-17 in docs/judgment-calls-rev6.md. This follows §7.2: the arrow is decorative and hidden, and screen readers hear the word."
+decided_by = "agent"
+explain = "An arrow word shows a small ▲, ▼ or – before the text. The arrow itself is hidden from screen readers, which hear 'up', 'down' or 'no change' instead."
+impact = "medium"
+examples = [
+  { chosen = "[12%]{.up}   -> ▲ 12%  (screen reader: 'up 12%')\n[0%]{.flat}  -> – 0%  (screen reader: 'no change 0%')", alt = "Arrow drawn by CSS only; screen readers get no word", lang = "vdmd" },
+  { before = "[-0.4%]{.down .green}", after = "Renders: green ▼ -0.4%; screen readers hear 'down -0.4%'" },
+]
+
+[[decision.rejected]]
+value = "a-css-before-arrow-which-can"
+why = "A CSS `::before` arrow, which can't carry screen-reader text that DOMPurify keeps."
+
+[[decision]]
+id = "agent-p1-18"
+rule = "Literal CSS colors are rendered as `data-color=\"tomato\" data-color-kind=\"css\"`. The viewer build generates one CSS rule per CSS named color (148). The core six use theme tokens."
+why = "judgment call P1-18 in docs/judgment-calls-rev6.md. Documents never carry `style=` (D16, sanitizer forbids it). Generated rules keep the CSP and allow-list intact."
+decided_by = "agent"
+explain = "Extra web color names like tomato are applied through a prepared list of 148 color rules in the viewer, never by putting raw CSS into the page. Readers see the same color, and the page stays safe."
+impact = "low"
+examples = [
+  { chosen = "[Late]{.tomato}  ->  <span data-color=\"tomato\" data-color-kind=\"css\">Late</span>", alt = "<span style=\"color:tomato\">Late</span>  (inline style, forbidden by the sanitizer)", lang = "html" },
+]
+
+[[decision.rejected]]
+value = "an-inline-style-color-tomato-which"
+why = "An inline `style=\"color:tomato\"`, which is forbidden."
+
+[[decision]]
+id = "agent-p1-19"
+rule = "Every span word that has no effect (`#id`, `key=value`, a word without a dot, or a `.word` that is not built in) gives one W209 per span, listing the words. `.words` that are not built in are kept on the token as candidate style or theme class names for pass 2."
+why = "judgment call P1-19 in docs/judgment-calls-rev6.md. The spec says these words are \"ignored with lint W209\". One warning per span keeps the panel readable."
+decided_by = "agent"
+explain = "Words in a span's braces that do nothing (such as #id, key=value, or an unknown .word) are ignored, with one W209 warning per span that lists them all. Unknown .words are still checked against your styles and theme first."
+impact = "medium"
+examples = [
+  { chosen = "[Done]{.badge #x size=big .shiny}\n-> one W209 listing #x, size=big, .shiny", alt = "Three separate W209 warnings for the same span", lang = "vdmd" },
+  { before = "[Done]{.badge #x size=big .shiny}", after = "Renders: a Done pill badge; one warning lists the three ignored words" },
+]
+
+[[decision.rejected]]
+value = "one-w209-per-word"
+why = "One W209 per word."
+
+[[decision]]
+id = "agent-p1-20"
+rule = "Tooltips stay on the standard link-title form `[term](# \"definition\")` (A29). Spans have no tooltip attribute."
+why = "judgment call P1-20 in docs/judgment-calls-rev6.md. §7.2 ignores `key=value` in spans, and A29 already decides the tooltip syntax."
+decided_by = "agent"
+explain = "A hover tooltip uses the normal Markdown link-title form: [term](# \"definition\"). Spans in curly braces don't take a tooltip option."
+impact = "high"
+examples = [
+  { chosen = "[OLTP](# \"Online transaction processing\")", alt = "[OLTP]{title=\"Online transaction processing\"}", lang = "vdmd" },
+  { before = "[OLTP](# \"Online transaction processing\")", after = "Renders: OLTP with the definition shown as a tooltip on hover or focus" },
+]
+
+[[decision.rejected]]
+value = "term-title"
+why = "`[term]{title=\"...\"}`."
+
+[[decision]]
+id = "agent-p1-21"
+rule = "`[x]{}` renders as a plain `<span class=\"vd-span\">`."
+why = "judgment call P1-21 in docs/judgment-calls-rev6.md. It is Pandoc's empty attribute set: explicit and harmless."
+decided_by = "agent"
+explain = "Empty braces after bracketed text, [x]{}, are allowed and just show the text normally. The brackets and braces are not printed."
+impact = "medium"
+examples = [
+  { chosen = "[plain words]{}", alt = "[plain words]{}  -> shown literally, brackets and braces included", lang = "vdmd" },
+  { before = "[plain words]{}", after = "Renders: plain words (no styling, no braces)" },
+]
+
+[[decision.rejected]]
+value = "rendering-literally"
+why = "Rendering `{}` literally."
+
+[[decision]]
+id = "agent-p1-22"
+rule = "Metric tiles: blank lines inside a tile are ignored. Every other line is one inline row, so a `- x` line shows literally."
+why = "judgment call P1-22 in docs/judgment-calls-rev6.md. §8.3: \"each source line is its own row\", and \"tiles hold inline content only\"."
+decided_by = "agent"
+explain = "Inside a metric tile, blank lines are ignored and every other line is one row of plain inline text. Lists and other block Markdown aren't read there, so '- x' shows as typed; use cards for richer content."
+impact = "medium"
+examples = [
+  { chosen = "::: metrics\n+++ Revenue\n$1.25M\n\n- up from Q3\n:::", alt = "Same text: '- up from Q3' becomes a bulleted list inside the tile", lang = "vdmd" },
+  { before = "+++ Revenue\n$1.25M\n\n- up from Q3", after = "Renders: a Revenue tile with two rows: $1.25M and the literal text '- up from Q3'" },
+]
+
+[[decision.rejected]]
+value = "parsing-block-markdown-inside-tiles-that"
+why = "Parsing block Markdown inside tiles (that is what cards are for, §8.4)."
+
+[[decision]]
+id = "agent-p1-23"
+rule = "List blocks (metrics list form, progress, timeline, props) accept any list marker or bare `Label: value` lines. If any body line is not an item, the body renders as plain Markdown."
+why = "judgment call P1-23 in docs/judgment-calls-rev6.md. §3 lists these forms. Falling back to the text drops nothing."
+decided_by = "agent"
+explain = "List-style blocks (metrics list, progress, timeline, props) accept any bullet style or plain 'Label: value' lines. If any line isn't an item, the whole body is shown as normal Markdown, so nothing is lost."
+impact = "medium"
+examples = [
+  { chosen = "::: props\n* Owner: Sam\nDue: Friday\n:::", alt = "::: progress\n- Docs: 60%\nSee notes below\n:::\n(the 'See notes below' line silently dropped)", lang = "vdmd" },
+  { before = "::: progress\n- Docs: 60%\nSee notes below\n:::", after = "Renders: the body as ordinary Markdown text with no bars; nothing is dropped" },
+]
+
+[[decision.rejected]]
+value = "dropping-the-lines-that-don-t"
+why = "Dropping the lines that don't parse."
+
+[[decision]]
+id = "agent-p1-24"
+rule = "Progress: an item that is not `N%` or `a/b` renders its text with no bar (W211). The other items keep their bars."
+why = "judgment call P1-24 in docs/judgment-calls-rev6.md. A9/W211 are per value, and one bad item shouldn't hide the rest."
+decided_by = "agent"
+explain = "In a progress block, an item that isn't a percent or a fraction shows its text with no bar and a W211 warning. The other items still get their bars."
+impact = "medium"
+examples = [
+  { chosen = "::: progress\n- Docs: 60%\n- Tests: 9/10\n- Security: soon\n:::", alt = "Same text: the whole block falls back to plain Markdown because of 'soon'", lang = "vdmd" },
+  { before = "- Docs: 60%\n- Tests: 9/10\n- Security: soon", after = "Renders: bars for Docs (60%) and Tests (9/10); Security shows 'soon' with no bar (W211)" },
+]
+
+[[decision.rejected]]
+value = "the-v1-behaviour-where-one-bad"
+why = "The V1 behaviour, where one bad item made the whole block plain Markdown."
+
+[[decision]]
+id = "agent-p1-25"
+rule = "Timeline labels are shown verbatim. `<time datetime>` is added only when the label is `YYYY`, `YYYY-MM` or `YYYY-MM-DD`."
+why = "judgment call P1-25 in docs/judgment-calls-rev6.md. A4 allows the invisible standard attribute."
+decided_by = "agent"
+explain = "Timeline labels are shown exactly as written. Real dates like 2026-03 also carry an invisible machine-readable date; labels like 'Q4 2026' don't."
+impact = "low"
+examples = [
+  { chosen = "::: timeline\n- 2026-03: Kickoff\n- Q4 2026: General availability\n:::", alt = "No hidden date on any label", lang = "vdmd" },
+  { before = "- 2026-03: Kickoff\n- Q4 2026: General availability", after = "Renders: both labels as written; only 2026-03 gets <time datetime=\"2026-03\">" },
+]
+
+[[decision.rejected]]
+value = "no-datetime"
+why = "No `datetime`."
+
+[[decision]]
+id = "agent-p1-26"
+rule = "Front matter is recognised only when line 1 is `---`, a closing `---`/`...` exists, and every line in between looks like YAML. Pass 1 reads only `theme:` (`styles:` is pass 2). Front matter is not rendered."
+why = "judgment call P1-26 in docs/judgment-calls-rev6.md. It is standard Jekyll/Pandoc front matter. The YAML check stops a leading hr plus prose from being hidden (T4)."
+decided_by = "agent"
+explain = "The --- block at the top of a file counts as settings (front matter) only if it starts on line 1, has a closing --- or ..., and every line inside looks like YAML (key: value). That way a divider line followed by ordinary text is never hidden by mistake."
+impact = "high"
+examples = [
+  { chosen = "---\ntheme: brand\n---\n# Launch plan", alt = "---\nQuick summary of the week\nmore notes\n---\n(hidden as front matter)", lang = "vdmd" },
+  { before = "---\nQuick summary of the week\nmore notes\n---", after = "Not front matter: renders as a divider line plus the text as a heading; nothing is hidden" },
+]
+
+[[decision.rejected]]
+value = "treating-any-pair-at-the-top"
+why = "Treating any `---` … `---` pair at the top as front matter."
+
+[[decision]]
+id = "agent-p1-27"
+rule = "`fmt` rewrites a line-1 `uses: theme=X` to front matter `---` / `theme: x` / `---`."
+why = "judgment call P1-27 in docs/judgment-calls-rev6.md. §9.3 and W105 call it a trivial rewrite."
+decided_by = "agent"
+explain = "fmt converts the old 'uses: theme=X' first line into standard front matter. You get the same theme with the standard syntax."
+impact = "medium"
+examples = [
+  { chosen = "---\ntheme: ocean\n---\n\n# Status", alt = "uses: theme=Ocean\n# Status\n(left for the author to fix; lint W105)", lang = "vdmd" },
+  { before = "uses: theme=Ocean\n# Status", after = "fmt writes: ---, theme: ocean, --- above # Status" },
+]
+
+[[decision.rejected]]
+value = "leaving-it-for-the-author"
+why = "Leaving it for the author."
+
+[[decision]]
+id = "agent-p1-28"
+rule = "`theme=` on a section accepts a name or a `./relative/path` with no `..` segment. Front matter keeps the path verbatim and lowercases bare names."
+why = "judgment call P1-28 in docs/judgment-calls-rev6.md. §9.3: a relative path stays inside the document's folder tree."
+decided_by = "agent"
+explain = "A section can switch theme with theme=NAME or theme=./folder/NAME, but a path may not climb out of the document's folder with '..'. Theme names are lowercased; paths are kept as written."
+impact = "medium"
+examples = [
+  { chosen = "::: section theme=./themes/warm\n### Finance sign-off\nThe cost model is due Friday.\n:::", alt = "::: section theme=../shared/warm", lang = "vdmd" },
+  { before = "::: section theme=../shared/warm", after = "Not loaded: lint W217, and the default theme is used" },
+]
+
+[[decision.rejected]]
+value = "allowing"
+why = "Allowing `../`."
+
+[[decision]]
+id = "agent-p1-29"
+rule = "The unclosed-block banner is emitted by the renderer as the first element of the HTML: `<div class=\"vd-banner\" role=\"alert\" data-lines=\"…\">N block(s) not closed: line(s) …</div>`. The CLI and the viewer both show it. Linking to the line is left to the viewer (pass 3)."
+why = "judgment call P1-29 in docs/judgment-calls-rev6.md. D13 asks for it at the top of the page. Putting it in the HTML means no host can drop it."
+decided_by = "agent"
+explain = "The 'block not closed' warning banner is built into the rendered page itself, as its first element. So every place that shows the page, the command-line output and the viewer alike, shows it."
+impact = "medium"
+examples = [
+  { chosen = "<div class=\"vd-banner\" role=\"alert\">1 block is not closed: line 1</div>\n(first element of the rendered HTML)", alt = "Banner added only by the viewer app; other hosts could drop it", lang = "html" },
+  { before = "::: callout\nNever closed", after = "Renders: a warning banner at the top: '1 block is not closed: line 1'" },
+]
+
+[[decision.rejected]]
+value = "viewer-only-banner"
+why = "Viewer-only banner."
+
+[[decision]]
+id = "agent-p1-30"
+rule = "`fmt` checks the whole document's rendered HTML before and after spacing. If anything differs, it keeps the author's spacing everywhere."
+why = "judgment call P1-30 in docs/judgment-calls-rev6.md. §3.1 says \"applies a spacing change only if the rendered HTML is unchanged\". Checking per spot would mean one render per gap."
+decided_by = "agent"
+explain = "fmt only changes blank-line spacing if the whole page renders exactly the same afterwards. If anything differs, it keeps your original spacing everywhere."
+impact = "medium"
+examples = [
+  { chosen = "fmt renders the file before and after respacing; any difference -> keep the author's spacing in the whole file", alt = "Check each gap separately and skip only the risky ones", lang = "text" },
+]
+
+[[decision.rejected]]
+value = "checking-each-gap-separately-which-is"
+why = "Checking each gap separately, which is not implemented (known gap: no lint is reported when spacing is skipped)."
+
+[[decision]]
+id = "agent-p1-31"
+rule = "`fmt` trims trailing whitespace except two or more trailing spaces before a following text line (a hard break)."
+why = "judgment call P1-31 in docs/judgment-calls-rev6.md. A hard break carries meaning in CommonMark."
+decided_by = "agent"
+explain = "fmt removes stray spaces at line ends, except two or more spaces before a following text line, because in Markdown that means a forced line break."
+impact = "medium"
+examples = [
+  { chosen = "Line one  \nLine two\n(the 2 trailing spaces after 'one' are kept: line break)", alt = "Line one\nLine two\n(trimmed: renders as 'Line one Line two' on one line)", lang = "vdmd" },
+]
+
+[[decision.rejected]]
+value = "trimming-all-trailing-whitespace-which-the"
+why = "Trimming all trailing whitespace, which the V1 fmt did."
+
+[[decision]]
+id = "agent-p1-32"
+rule = "`fmt` writes list-block items as `- Label: value`. It writes steps as a `1.` list only when every body line is a one-line item with the same bullet."
+why = "judgment call P1-32 in docs/judgment-calls-rev6.md. §3's \"Canonical (fmt)\" column. The guard keeps the rendered list identical."
+decided_by = "agent"
+explain = "fmt writes items in list blocks as '- Label: value'. It turns a steps list into a numbered 1. list only when every line is a simple one-line item with the same bullet, so the result looks the same."
+impact = "medium"
+examples = [
+  { chosen = "::: steps\n- Write a file\n- Run fmt\n:::\n-> fmt writes 1. Write a file / 2. Run fmt", alt = "Renumber any steps list, even one with nested items, which can break it", lang = "vdmd" },
+  { before = "::: props\n* Owner: Sam\nDue: Friday\n:::", after = "fmt writes: - Owner: Sam and - Due: Friday" },
+]
+
+[[decision.rejected]]
+value = "renumbering-any-steps-list-which-can"
+why = "Renumbering any steps list, which can break nested items."
+
+[[decision]]
+id = "agent-p1-33"
+rule = "Around nested blocks outside a section, `fmt` keeps the author's spacing (normalised to 0 or 1 blank lines)."
+why = "judgment call P1-33 in docs/judgment-calls-rev6.md. §3.1 specifies nested-block spacing only for sections. Everything else says \"compact\"."
+decided_by = "agent"
+explain = "Around a block nested inside another block (other than a section), fmt keeps your spacing, only trimming it to zero or one blank line. It doesn't force blank lines in."
+impact = "medium"
+examples = [
+  { chosen = "::: cards\n### Build\n::: callout\nShips Friday.\n:::\n:::\n(kept compact)", alt = "Blank lines forced before and after every nested block", lang = "vdmd" },
+]
+
+[[decision.rejected]]
+value = "forcing-blank-lines-around-every-nested"
+why = "Forcing blank lines around every nested block."
+
+[[decision]]
+id = "agent-p1-34"
+rule = "Table `filter=`, `sort=` and `hide=` match header names case-insensitively, and write the header's own spelling (as in V1). Filter presets go to `data-filter-preset`."
+why = "judgment call P1-34 in docs/judgment-calls-rev6.md. Input tolerance with one meaning. The exact-match rule in §10.2 applies to `style=` columns, which are pass 2."
+decided_by = "agent"
+explain = "Table options filter=, sort= and hide= find columns regardless of capital letters, so filter=status finds the Status column. Labels use the header's own spelling."
+impact = "medium"
+examples = [
+  { chosen = "::: table filter=status sort=due\n| Task | Status | Due |\n|---|---|---|\n| Docs | Done | 2026-12-01 |\n:::", alt = "Same text: filter=status dropped with W204 because the header is Status", lang = "vdmd" },
+  { before = "::: table filter=status sort=due", after = "Renders: a Status filter dropdown, and rows sorted by Due" },
+]
+
+[[decision.rejected]]
+value = "exact-match-which-would-drop-filter"
+why = "Exact match, which would drop `filter=status` with W204."
+
+[[decision]]
+id = "agent-p1-35"
+rule = "`note` is a tone (`data-tone=\"note\"`). A callout with no tone has no `data-tone`. `::: note` means `::: callout note`."
+why = "judgment call P1-35 in docs/judgment-calls-rev6.md. §6 lists `note` among the tones and separately says \"no tone = plain note\". Keeping them distinct lets themes style them differently."
+decided_by = "agent"
+explain = "note is a callout tone of its own: ::: note means ::: callout note and shows a note icon. A callout with no tone at all is a plain box, and themes can style the two differently."
+impact = "medium"
+examples = [
+  { chosen = "::: note\n### Reminder\nRotate keys.\n:::", alt = "::: note  -> treated as info (V1), or as a plain untoned callout", lang = "vdmd" },
+  { before = "::: note\n### Reminder\nRotate keys.\n:::", after = "Renders: a neutral-colored callout titled ✎ Reminder; fmt writes the opener as ::: callout note" },
+]
+
+[[decision.rejected]]
+value = "mapping-note-to-info-v1-or"
+why = "Mapping `note` to `info` (V1) or to no tone."
+
+[[decision]]
+id = "agent-p1-36"
+rule = "`style=` is accepted on every block opener. It is parsed (`a,b`, `name:Column`) and emitted as `data-style`; resolution is pass 2."
+why = "judgment call P1-36 in docs/judgment-calls-rev6.md. §2.4/§10.2: `style=` works on any block."
+decided_by = "agent"
+explain = "style= can go on any block's opener, not just tables. It switches on named styles for the tables inside that block."
+impact = "high"
+examples = [
+  { chosen = "::: cards style=status\n### Build\n| Task | Status |\n|---|---|\n| Docs | Done |\n:::", alt = "::: cards style=status  -> W202 unknown option (style= only on tables)", lang = "vdmd" },
+  { before = "::: cards style=status\n### Build\n| Task | Status |\n|---|---|\n| Docs | Done |\n:::", after = "Renders: a Build card whose table shows Done as a status badge" },
+]
+
+[[decision.rejected]]
+value = "w202-for-style-until-pass-2"
+why = "W202 for `style=` until pass 2."
+
+[[decision]]
+id = "agent-p1-37"
+rule = "An opener needs a letter or `{` right after `:::` (`::: cards`, `:::{x}`). `::::` is not an opener."
+why = "judgment call P1-37 in docs/judgment-calls-rev6.md. Prose such as `::: -)` should not open a block, and the spec uses exactly three colons."
+decided_by = "agent"
+explain = "A block opener is exactly three colons followed by a letter or {, like ::: cards. Text such as '::: -)' or a line of four colons stays ordinary text."
+impact = "high"
+examples = [
+  { chosen = "::: cards\n:::{cards}", alt = "::: -) see you then\n(would open a block)", lang = "vdmd" },
+  { before = "::: -) see you then\n:::: not an opener", after = "Renders: both lines as plain paragraph text; no block opens" },
+]
+
+[[decision.rejected]]
+value = "any-text-after"
+why = "Any text after `:::`."
+
+[[decision]]
+id = "agent-p1-38"
+rule = "Cards `mobile=` values are `stack|carousel` (default `stack`). Tabs default to `accordion`."
+why = "judgment call P1-38 in docs/judgment-calls-rev6.md. §13 grammar table."
+decided_by = "agent"
+explain = "On a phone, cards either stack vertically (the default) or swipe sideways with mobile=carousel. Tabs turn into an accordion on phones by default."
+impact = "medium"
+examples = [
+  { chosen = "::: cards cols=3 mobile=carousel", alt = "::: cards mobile=scroll  (the V1 value)", lang = "vdmd" },
+  { before = "::: tabs\n### npm\nRun the installer.\n### Manual\nCopy the bundle.\n:::", after = "On a phone: an accordion; tap a title to open it" },
+]
+
+[[decision.rejected]]
+value = "v1-s-stack-scroll"
+why = "V1's `stack|scroll`."
+
+[[decision]]
+id = "agent-p1-39"
+rule = "Child labels stay `<div class=\"vd-label\">`. Untitled children get `vd-untitled` and no label element."
+why = "judgment call P1-39 in docs/judgment-calls-rev6.md. It keeps the viewer's tab and accordion code working (pass 3 may move to heading tags)."
+decided_by = "agent"
+explain = "Card and tab labels keep their existing HTML shape, so the viewer's tabs and accordions keep working. A card with no title gets no empty label box."
+impact = "low"
+examples = [
+  { chosen = "<div class=\"vd-label\">Build</div>  (titled card)\n<article class=\"vd-child vd-untitled\">  (untitled: no label element)", alt = "Untitled card renders an empty <div class=\"vd-label\"></div>", lang = "html" },
+]
+
+[[decision.rejected]]
+value = "rendering-an-empty-label"
+why = "Rendering an empty label."
+
+[[decision]]
+id = "agent-p1-40"
+rule = "Figure: when an image line is followed directly by text (the compact canonical form), the image is the media and the rest is the caption."
+why = "judgment call P1-40 in docs/judgment-calls-rev6.md. §3.1 makes the figure compact. Under the V1 \"first paragraph\" rule, the caption would have become part of the media."
+decided_by = "agent"
+explain = "In a figure, an image line followed directly by text is read as picture plus caption. You don't need a blank line between them."
+impact = "medium"
+examples = [
+  { chosen = "::: figure width=wide\n![Request flow](images/flow.png)\nFigure 1. Writes go to the primary.\n:::", alt = "Same text: a blank line is required after the image, otherwise the caption is swallowed into the image part", lang = "vdmd" },
+  { before = "![Request flow](images/flow.png)\nFigure 1. Writes go to the primary.", after = "Renders: the image with 'Figure 1. Writes go to the primary.' as its caption" },
+]
+
+[[decision.rejected]]
+value = "requiring-a-blank-line-between-image"
+why = "Requiring a blank line between image and caption."
+
+[[decision]]
+id = "agent-p1-41"
+rule = "The GitHub-readability test no longer requires every `:::` line to stand alone. It checks that an opener or `+++` title is never appended to ordinary text before it. Closers may trail."
+why = "judgment call P1-41 in docs/judgment-calls-rev6.md. §3.1 accepts that GitHub shows a compact closer as trailing ` :::` text."
+decided_by = "agent"
+explain = "An internal test that checks documents still read well on GitHub was relaxed. It now only makes sure an opener or +++ title never gets glued onto the line of text before it; a closing ::: trailing a line is accepted."
+impact = "low"
+examples = [
+  { chosen = "Passes: 'Don't deploy on Friday. :::' (closer trailing, as GitHub shows a compact callout)\nFails: 'Some text ::: cards' (opener glued to text)", alt = "Every ::: line must stand alone on GitHub, which contradicts the compact form", lang = "text" },
+]
+
+[[decision.rejected]]
+value = "keeping-the-old-check-which-contradicts"
+why = "Keeping the old check, which contradicts the canonical compact form."
+
+[[decision]]
+id = "agent-p1-42"
+rule = "The samples in `docs/samples` were converted to V1.3 by hand. `sloppy-ai.vdmd` was rewritten as sloppy V1.3 input: case, braces, `key: value`, spacing, unclosed blocks, an unknown option."
+why = "judgment call P1-42 in docs/judgment-calls-rev6.md. V1 syntax is not carried forward. The sample exists to show what `fmt` repairs."
+decided_by = "agent"
+explain = "The example documents in docs/samples were converted to the new syntax by hand. The 'sloppy' sample now shows typical V1.3 mistakes (odd capitals, braces, key: value, bad spacing, unclosed blocks, an unknown option) for fmt to repair."
+impact = "low"
+examples = [
+  { chosen = "::: Cards  cols: 3\n:::Callout  WARNING  sparkle=yes", alt = "Keep the old V1 sloppy input, which would mostly render as plain text", lang = "vdmd" },
+]
+
+[[decision.rejected]]
+value = "keeping-v1-sloppy-input-which-would"
+why = "Keeping V1 sloppy input, which would mostly render as text."
+
+[[decision]]
+id = "agent-p1-43"
+rule = "Viewer: `data-hide` replaces `data-exclude`, so hidden columns are hidden and not searched. The reveal toggle is pass 3."
+why = "judgment call P1-43 in docs/judgment-calls-rev6.md. It is the minimum change that keeps the viewer working."
+decided_by = "agent"
+explain = "hide= replaces exclude=: hidden columns are not shown and not searched. (A button to reveal them came later, in pass 3.)"
+impact = "medium"
+examples = [
+  { chosen = "::: table search hide=Notes\n| Task | Notes |\n|---|---|\n| API | waiting |\n:::", alt = "hide= ignored until pass 3; Notes stays visible", lang = "vdmd" },
+  { before = "::: table search hide=Notes", after = "Renders: only the Task column; searching 'waiting' finds nothing" },
+]
+
+[[decision.rejected]]
+value = "leaving-hide-unsupported-until-pass-3"
+why = "Leaving `hide=` unsupported until pass 3."
+
+[[decision]]
+id = "agent-p1-44"
+rule = "`lint()` now runs the markdown-it parser, without rendering, so it can report span warnings (W209) with line numbers."
+why = "judgment call P1-44 in docs/judgment-calls-rev6.md. W209 needs inline parsing, and there is one source of truth."
+decided_by = "agent"
+explain = "The lint checker now uses the same Markdown parser as the renderer, without drawing the page. That lets it report span warnings like W209 with the right line number."
+impact = "low"
+examples = [
+  { chosen = "lint: line 12 W209 unknown span word .shiny  (found by the real parser)", alt = "A separate pattern scan of spans that could disagree with the renderer", lang = "text" },
+]
+
+[[decision.rejected]]
+value = "regex-scanning-spans-in-lint-separately"
+why = "Regex-scanning spans in lint separately."
+
+[[decision]]
+id = "agent-p2-01"
+rule = "Front matter is read by a small YAML subset parser (`src/yaml-lite.js`): block maps, quoted keys and values, comments, `- item` and `[a, b]` lists, and `|`/`>` scalars. Tabs, anchors, aliases, tags and flow maps are errors."
+why = "judgment call P2-01 in docs/judgment-calls-rev6.md. `styles:` and `theme:` need only maps and scalars. No new dependency."
+decided_by = "agent"
+explain = "The settings block at the top (front matter) is read by a small built-in YAML reader that handles maps, quotes, comments, lists and multi-line text. Rare YAML features such as tabs, anchors or tags count as errors."
+impact = "low"
+examples = [
+  { chosen = "---\ntheme: brand\nstyles:\n  status:\n    \"On hold\": badge yellow  # comments are fine\n---", alt = "Bundle the full js-yaml library (about 40 KB more in the viewer)", lang = "vdmd" },
+  { before = "styles:\n  base: &b\n    Done: badge green", after = "Error: anchors (&b) are not supported; reported as W214 because it is under styles:" },
+]
+
+[[decision.rejected]]
+value = "adding-js-yaml-about-40-kb"
+why = "Adding `js-yaml` (about 40 KB more in the single-file viewer for features vdoc md never reads)."
+
+[[decision]]
+id = "agent-p2-02"
+rule = "YAML errors are reported (W214) only inside the `styles:` entry. Errors in other keys are ignored."
+why = "judgment call P2-02 in docs/judgment-calls-rev6.md. vdoc md reads only `theme:` and `styles:`. Other keys belong to other tools (Jekyll, Quarto)."
+decided_by = "agent"
+explain = "Only YAML mistakes inside styles: are reported (W214). Odd or broken lines in other front-matter keys are ignored, because those keys belong to other tools such as Jekyll or Quarto."
+impact = "medium"
+examples = [
+  { chosen = "---\ntitle: Weekly\nlayout: {wide: true}\nstyles:\n  status:\n    Done: badge green\n---", alt = "Any YAML error rejects the whole front matter, so the styles are lost too", lang = "vdmd" },
+  { before = "layout: {wide: true}   (a flow map vdoc doesn't support)", after = "No warning, and the status style still applies" },
+]
+
+[[decision.rejected]]
+value = "rejecting-the-whole-front-matter-on"
+why = "Rejecting the whole front matter on any YAML error."
+
+[[decision]]
+id = "agent-p2-03"
+rule = "A style value's words are split on spaces (commas allowed). A leading dot is tolerated (`.badge .green` = `badge green`). Built-in words match case-insensitively, as in spans (P1-13)."
+why = "judgment call P2-03 in docs/judgment-calls-rev6.md. Input tolerance with one meaning (A23)."
+decided_by = "agent"
+explain = "In a style value, words are separated by spaces (commas are fine), a leading dot is allowed, and built-in words ignore capitals. So '.badge .green', 'badge, green' and 'Badge Green' all mean the same."
+impact = "medium"
+examples = [
+  { chosen = "Done: .badge .green\nBlocked: badge, red", alt = "Done: .badge .green  -> refused with W214", lang = "vdmd" },
+  { before = "Done: Badge Green", after = "Done cells render as a green pill, same as 'badge green'" },
+]
+
+[[decision.rejected]]
+value = "rejecting-dotted-words-with-w214"
+why = "Rejecting dotted words with W214."
+
+[[decision]]
+id = "agent-p2-04"
+rule = "A style name must be `[A-Za-z][\\w-]*`. A style named like a built-in word (`green`, `badge`) is ignored with W214."
+why = "judgment call P2-04 in docs/judgment-calls-rev6.md. §7.2: \"A name that is also a built-in word is never read as a style name.\" A lint explains why the style does nothing."
+decided_by = "agent"
+explain = "A style name must start with a letter. A style named after a built-in word, like green or badge, is ignored with a W214 warning that explains why."
+impact = "medium"
+examples = [
+  { chosen = "styles:\n  status:\n    Done: badge green", alt = "styles:\n  green:\n    Done: badge\n(silently ignored)", lang = "vdmd" },
+  { before = "styles:\n  green:\n    Done: badge", after = "Style ignored; lint W214: 'green' is a built-in class word and is never read as a style; rename it" },
+]
+
+[[decision.rejected]]
+value = "silently-ignoring-it"
+why = "Silently ignoring it."
+
+[[decision]]
+id = "agent-p2-05"
+rule = "A duplicate style name or value key: the later one is used, with W214."
+why = "judgment call P2-05 in docs/judgment-calls-rev6.md. It matches \"later wins\" elsewhere. Strict YAML calls duplicates an error, so the author should hear about it."
+decided_by = "agent"
+explain = "If the same style name or the same value appears twice, the later one is used and W214 warns you. It matches the 'later wins' rule used elsewhere."
+impact = "medium"
+examples = [
+  { chosen = "status:\n  Done: badge green\n  Done: badge blue\n-> blue, with W214", alt = "First one wins (green), or no warning", lang = "vdmd" },
+  { before = "Done: badge green\nDone: badge blue", after = "Done renders as a blue pill; lint W214: value 'Done' is listed twice" },
+]
+
+[[decision.rejected]]
+value = "first-one-wins-or-no-lint"
+why = "First one wins, or no lint."
+
+[[decision]]
+id = "agent-p2-06"
+rule = "A cell matches on its source text, trimmed. `Done` does not match `Done`."
+why = "judgment call P2-06 in docs/judgment-calls-rev6.md. \"Cells stay plain words\" (§10.2). The source is what the author sees, so the result is predictable (T4)."
+decided_by = "agent"
+explain = "A table cell matches a style value by the text you typed, trimmed of spaces. So a cell written **Done** (bold) does not match the value Done."
+impact = "medium"
+examples = [
+  { chosen = "| **Done** |  -> not styled (its typed text is **Done**)\n| Done |      -> styled", alt = "| **Done** |  -> styled, because its visible text is Done", lang = "vdmd" },
+  { before = "::: table style=status\n| Task | Status |\n|---|---|\n| Web | **Done** |\n:::", after = "Renders: bold Done, no badge" },
+]
+
+[[decision.rejected]]
+value = "matching-the-rendered-text-content"
+why = "Matching the rendered text content."
+
+[[decision]]
+id = "agent-p2-07"
+rule = "Only body cells (`<td>`) are styled. Header cells are never styled."
+why = "judgment call P2-07 in docs/judgment-calls-rev6.md. The headers name the columns that the column filter matches on. A header that happens to equal a value should not turn into a badge (T4)."
+decided_by = "agent"
+explain = "Only body cells get styled, never the header row. A column header that happens to be the word Done stays a normal header."
+impact = "medium"
+examples = [
+  { chosen = "::: table style=status\n| Task | Done |\n|---|---|\n| Docs | Done |\n:::\n(only the body cell becomes a badge)", alt = "The header 'Done' turns into a badge too", lang = "vdmd" },
+]
+
+[[decision.rejected]]
+value = "styling-header-cells-too"
+why = "Styling header cells too."
+
+[[decision]]
+id = "agent-p2-08"
+rule = "A matching cell's content is wrapped in the same `<span class=\"vd-span …\">` that an inline span produces. No class goes on the `<td>`."
+why = "judgment call P2-08 in docs/judgment-calls-rev6.md. One output shape for badges, so cell badges and inline badges look the same."
+decided_by = "agent"
+explain = "A styled table cell gets exactly the same badge markup as an inline [Done]{.badge .green}, so table badges and sentence badges look identical."
+impact = "low"
+examples = [
+  { chosen = "<td><span class=\"vd-span vd-badge\" data-color=\"green\">Done</span></td>", alt = "<td class=\"vd-badge vd-green\">Done</td>", lang = "html" },
+]
+
+[[decision.rejected]]
+value = "classes-on-the-td"
+why = "Classes on the `<td>`."
+
+[[decision]]
+id = "agent-p2-09"
+rule = "`style=a,b`: when both define a value, the later definition replaces the earlier word list. The words are not merged."
+why = "judgment call P2-09 in docs/judgment-calls-rev6.md. §10.2: \"the later one wins\". Merging would make `Done: red` plus `Done: badge` a red badge nobody wrote."
+decided_by = "agent"
+explain = "With style=a,b, if both styles define the same value, the later style's words replace the earlier ones completely. They are not mixed together."
+impact = "medium"
+examples = [
+  { chosen = "styles:\n  a:\n    Done: red\n  b:\n    Done: badge\n::: table style=a,b  -> Done is a plain badge", alt = "Words merged: Done becomes a red badge that nobody wrote", lang = "vdmd" },
+]
+
+[[decision.rejected]]
+value = "merging-the-words"
+why = "Merging the words."
+
+[[decision]]
+id = "agent-p2-10"
+rule = "`style=` on any block applies to every table inside it, including tables in nested blocks. Rules are ordered outer to inner, and each block's fence comes after its own named styles. Tables outside a `:::` block are never styled."
+why = "judgment call P2-10 in docs/judgment-calls-rev6.md. §13: a section's `style=` \"opts in table cells inside\". The innermost scope is the most specific."
+decided_by = "agent"
+explain = "style= on any block applies to every table inside it, including tables in nested blocks, and the innermost block's rules win. Tables that are not inside any ::: block are never styled."
+impact = "high"
+examples = [
+  { chosen = "::: section style=status\n::: table\n| Task | Status |\n|---|---|\n| Docs | Done |\n:::\n:::", alt = "Same text: the nested table is not styled, because style= only covers the section's own top-level tables", lang = "vdmd" },
+  { before = "| Task | Status |\n|---|---|\n| Docs | Done |\n(outside any ::: block)", after = "Renders: plain Done; no style ever applies here" },
+]
+
+[[decision.rejected]]
+value = "applying-only-to-the-block-s"
+why = "Applying only to the block's own top-level tables."
+
+[[decision]]
+id = "agent-p2-11"
+rule = "`style=name:Column` where no table in scope has a header exactly `Column` gives W214."
+why = "judgment call P2-11 in docs/judgment-calls-rev6.md. Without it, a case typo (`status` for `Status`) would fail silently."
+decided_by = "agent"
+explain = "If style=status:Status names a column that no table in that block has, exactly as spelled, you get a W214 warning. It catches typos such as status vs Status."
+impact = "medium"
+examples = [
+  { chosen = "::: table style=status:status\n| Task | Status |\n|---|---|\n| Docs | Done |\n:::", alt = "No warning; the style silently does nothing", lang = "vdmd" },
+  { before = "::: table style=status:status", after = "Lint W214: no table here has a column headed exactly 'status'" },
+]
+
+[[decision.rejected]]
+value = "no-lint"
+why = "No lint."
+
+[[decision]]
+id = "agent-p2-12"
+rule = "Inline lookup: the key is the span's source text between the brackets, trimmed. Words written on the span win over the style's words for color and direction; flags add up. With several style names in one span, the later one wins."
+why = "judgment call P2-12 in docs/judgment-calls-rev6.md. The author's explicit words are the most specific. It matches \"later wins\"."
+decided_by = "agent"
+explain = "In [Done]{.status}, the text inside the brackets is the lookup key. Look words written on the span itself beat the style's color or arrow, and extras like bold add up."
+impact = "medium"
+examples = [
+  { chosen = "[Done]{.status .red}  -> a red badge, even though status says Done: badge green", alt = "The style overrides the span: a green badge", lang = "vdmd" },
+  { before = "---\nstyles:\n  status:\n    Done: badge green\n---\n[Done]{.status .red}", after = "Renders: a red Done pill badge" },
+]
+
+[[decision.rejected]]
+value = "the-style-overrides-the-span-s"
+why = "The style overrides the span's own words."
+
+[[decision]]
+id = "agent-p2-13"
+rule = "A `.name` that is not built in, not a style and not a theme class word stays W209. W216 is only for a style that exists but has no entry for the text."
+why = "judgment call P2-13 in docs/judgment-calls-rev6.md. D10's pin says `{.foo}` gives W209. §7.2 gives W216 the \"no entry\" case."
+decided_by = "agent"
+explain = "An unknown .name in a span (not built in, not a style, not a theme word) gets W209. W216 is only for a real style that has no entry for that text."
+impact = "medium"
+examples = [
+  { chosen = "[Maybe]{.foo}     -> W209 unknown span word\n[Maybe]{.status}  -> W216 style 'status' has no entry for 'Maybe'", alt = "Both get W216", lang = "vdmd" },
+]
+
+[[decision.rejected]]
+value = "w216-for-every-unknown-name"
+why = "W216 for every unknown `.name`."
+
+[[decision]]
+id = "agent-p2-14"
+rule = "In a span, built-in words come first, then style names, then theme class words. A style and a theme class word with the same name: the style wins."
+why = "judgment call P2-14 in docs/judgment-calls-rev6.md. Built-ins are never styles (§7.2). The document's own definition is more specific than the theme's."
+decided_by = "agent"
+explain = "When a span word could mean several things, built-in words are checked first, then the document's styles, then the theme's class words. If a style and a theme word share a name, the document's style wins."
+impact = "medium"
+examples = [
+  { chosen = "theme: brand (defines .brand) + styles: brand: Launch: badge red\n[Launch]{.brand}  -> red badge from the document's style", alt = "The theme's .brand class word wins over the document's style", lang = "vdmd" },
+]
+
+[[decision.rejected]]
+value = "the-theme-class-word-wins"
+why = "The theme class word wins."
+
+[[decision]]
+id = "agent-p2-15"
+rule = "W215 for a named style: a value that matches no cell (and no inline lookup) in any scope where the style is applied with `style=`. A style that is never applied gives no W215. For a fence: a value that matches no cell in its block."
+why = "judgment call P2-15 in docs/judgment-calls-rev6.md. A shared `status` style legitimately lists values that a given table lacks. Checking across the whole document still catches `Blokced`."
+decided_by = "agent"
+explain = "W215 warns when a style value never matches anything, for example a typo like Blokced. For a shared style it checks every place the style is used, so values one particular table doesn't need are not flagged."
+impact = "medium"
+examples = [
+  { chosen = "styles:\n  status:\n    Blokced: badge red\n-> W215: value 'Blokced' matches no table cell where the style is applied", alt = "Warn per table: every status value missing from that one table is flagged", lang = "vdmd" },
+]
+
+[[decision.rejected]]
+value = "w215-per-block-which-would-flag"
+why = "W215 per block, which would flag every value a table doesn't use."
+
+[[decision]]
+id = "agent-p2-16"
+rule = "The style fence must be the first non-blank line inside the block. Its lines are not content. A `style` fence anywhere else renders as code, with W214 (\"only applies as the first thing inside a block\"). A file-level `style` fence also renders as code, with W214 pointing to front matter."
+why = "judgment call P2-16 in docs/judgment-calls-rev6.md. §10.3 places the fence first and leaves file-level fences unspecified. Showing it as code loses nothing, and the lint explains why it does nothing."
+decided_by = "agent"
+explain = "A ```style fence only works as the very first thing inside a block. Anywhere else, including the top level of the file, it is shown as a code block with a W214 warning saying why."
+impact = "medium"
+examples = [
+  { chosen = "::: table\n```style\nLate: badge red\n```\n\n| Task | State |\n|---|---|\n| Docs | Late |\n:::", alt = "A style fence after the table, or at file level, still applied", lang = "vdmd" },
+  { before = "# Plan\n```style\nLate: badge red\n```", after = "Renders: a code block showing 'Late: badge red'; W214 suggests styles: in front matter" },
+]
+
+[[decision.rejected]]
+value = "treating-a-later-fence-or-a"
+why = "Treating a later fence or a top-of-file fence as styles."
+
+[[decision]]
+id = "agent-p2-17"
+rule = "In child blocks, a leading style fence is allowed before the first child, and it is not an intro."
+why = "judgment call P2-17 in docs/judgment-calls-rev6.md. The fence \"applies to that block\", and a block can be cards that hold tables."
+decided_by = "agent"
+explain = "Blocks with children, such as cards, can also start with a ```style fence before the first card. The fence is a setting for the block, not intro text."
+impact = "medium"
+examples = [
+  { chosen = "::: cards\n```style\nLate: badge red\n```\n### Build\n| Task | State |\n|---|---|\n| Docs | Late |\n:::", alt = "Style fences allowed only in ::: table", lang = "vdmd" },
+  { before = "(same cards block)", after = "Renders: one Build card whose Late cell is a red badge; no intro above the cards" },
+]
+
+[[decision.rejected]]
+value = "allowing-fences-only-in-table"
+why = "Allowing fences only in `::: table`."
+
+[[decision]]
+id = "agent-p2-18"
+rule = "New lint code W217: a theme problem (not found, not a valid reference, unreadable JSON, invalid token, contrast adjusted). It is a W2xx code, so `vdmd lint` still exits 0."
+why = "judgment call P2-18 in docs/judgment-calls-rev6.md. The spec requires \"a missing theme falls back to default\" and a lint for unknown class words, but defines no code for theme problems (A35: \"visible in the warnings panel\")."
+decided_by = "agent"
+explain = "Theme problems (theme not found, bad path, broken JSON, an invalid value, or a color adjusted for readability) are reported as warning W217. It is only a warning, so lint still passes."
+impact = "medium"
+examples = [
+  { chosen = "---\ntheme: missing\n---\n-> W217: theme not found; default theme used; lint exits 0", alt = "Reuse an unrelated code (W204), or make it an error that fails lint", lang = "vdmd" },
+]
+
+[[decision.rejected]]
+value = "reusing-w204-or-making-it-an"
+why = "Reusing W204, or making it an error."
+
+[[decision]]
+id = "agent-p2-19"
+rule = "A theme reference is a bare name `[A-Za-z0-9][\\w-]*` (lowercased) or a `./path` with no `..`. Anything else (`../x`, `/x`, URLs) gives W217 and the default theme, and the resolver is never called."
+why = "judgment call P2-19 in docs/judgment-calls-rev6.md. §9.3: \"A relative path stays inside the document's folder tree, and nothing is fetched cross-origin.\""
+decided_by = "agent"
+explain = "A theme reference is either a plain name like brand or a path starting with ./ that stays inside the document's folder. Anything else (../x, /x, web addresses) gets W217 and the default theme, and nothing is loaded."
+impact = "medium"
+examples = [
+  { chosen = "theme: brand\ntheme: ./themes/brand", alt = "theme: https://example.com/brand.theme.json  (fetched from anywhere)", lang = "vdmd" },
+  { before = "---\ntheme: ../shared/brand\n---", after = "Default theme; lint W217: not a name or a ./relative path inside the document's folder" },
+]
+
+[[decision.rejected]]
+value = "passing-any-string-to-the-resolver"
+why = "Passing any string to the resolver."
+
+[[decision]]
+id = "agent-p2-20"
+rule = "A bare name resolves to the local file first, then to a built-in theme. A `./path` never falls back to a built-in. A local `warm.theme.json` replaces the built-in `warm`."
+why = "judgment call P2-20 in docs/judgment-calls-rev6.md. §9.3 gives the order. A path names a file, not a built-in."
+decided_by = "agent"
+explain = "theme: warm first looks for warm.theme.json next to the document, then the built-in warm theme. A ./path only ever means a file, so a local file can replace a built-in theme of the same name."
+impact = "medium"
+examples = [
+  { chosen = "theme: warm  -> ./warm.theme.json if present, else built-in warm", alt = "Built-in warm always wins; a local warm.theme.json is ignored", lang = "vdmd" },
+  { before = "theme: ./warm   (no warm.theme.json in the folder)", after = "Default theme with W217; it does not fall back to built-in warm" },
+]
+
+[[decision.rejected]]
+value = "built-in-themes-first"
+why = "Built-in themes first."
+
+[[decision]]
+id = "agent-p2-21"
+rule = "Theme colors are `#rgb`, `#rrggbb` or `rgb(r, g, b)`. CSS color names are not accepted in theme files."
+why = "judgment call P2-21 in docs/judgment-calls-rev6.md. The contrast floor needs exact values. §9.2's example uses hex. Color names are the document's vocabulary (§7.2)."
+decided_by = "agent"
+explain = "Colors inside a theme file are written as #rgb, #rrggbb or rgb(r, g, b). Color names like teal are for documents, not theme files."
+impact = "medium"
+examples = [
+  { chosen = "{ \"accent\": \"#0b6bcb\" }", alt = "{ \"accent\": \"teal\" }", lang = "json" },
+  { before = "{ \"accent\": \"teal\" }", after = "Lint W217: invalid token; the value is ignored and the default accent stays" },
+]
+
+[[decision.rejected]]
+value = "accepting-the-148-css-names-which"
+why = "Accepting the 148 CSS names, which would need a name-to-RGB table."
+
+[[decision]]
+id = "agent-p2-22"
+rule = "The contrast floor is applied when a theme is compiled. Foreground tokens (text, muted, accent, semantic, palette) are checked against bg and surface. A class word's color is checked against its own background, or against the page if it has none. A failing color moves toward black or white, whichever reaches 4.5:1 first, and W217 reports it."
+why = "judgment call P2-22 in docs/judgment-calls-rev6.md. §9.1 and §9.3: \"the contrast floor applies\". Fixing at compile time works in the CLI too. The viewer's existing runtime floor still covers text, muted and accent."
+decided_by = "agent"
+explain = "When a theme is loaded, any text color that is too faint against its background is nudged darker or lighter until it is readable (4.5:1 contrast), and W217 tells you. The theme is never rejected."
+impact = "medium"
+examples = [
+  { chosen = "{ \"text\": \"#bbbbbb\" }  on a white page -> darkened until readable; W217 'contrast adjusted'", alt = "Reject the whole theme, or only fix colors in the browser at view time", lang = "json" },
+]
+
+[[decision.rejected]]
+value = "rejecting-the-theme-or-checking-only"
+why = "Rejecting the theme, or checking only at view time."
+
+[[decision]]
+id = "agent-p2-23"
+rule = "A file theme starts from the complete `clean` token set (`dark` when `\"dark\": true`) and compiles to a full token block. `accent-soft` is derived with `color-mix` when `accent` is set."
+why = "judgment call P2-23 in docs/judgment-calls-rev6.md. §9.2: \"Anything a theme leaves out comes from the built-in theme.\" A full block means a local file named like a built-in fully replaces it."
+decided_by = "agent"
+explain = "A theme file only needs the colors you want to change; everything else comes from the built-in clean theme (or dark, if the file says \"dark\": true). Setting an accent color also gives a matching soft tint automatically."
+impact = "medium"
+examples = [
+  { chosen = "{ \"dark\": true, \"accent\": \"#ff7a00\" }  -> a full dark theme with an orange accent", alt = "Only accent is output; the rest leaks in from whichever built-in theme shares the name", lang = "json" },
+]
+
+[[decision.rejected]]
+value = "emitting-only-the-given-tokens-which"
+why = "Emitting only the given tokens, which would inherit from whichever built-in rule shares the name."
+
+[[decision]]
+id = "agent-p2-24"
+rule = "The theme id is the reference without `./`, lowercased (`brand`, `themes/brand`). It is used as the `data-vd-theme` value."
+why = "judgment call P2-24 in docs/judgment-calls-rev6.md. Two files with the same base name in different folders stay distinct. Only `[\\w./-]` is allowed, inside a quoted attribute selector."
+decided_by = "agent"
+explain = "Each loaded theme gets an internal id from its reference, such as brand or themes/brand. Two files with the same name in different folders stay separate."
+impact = "low"
+examples = [
+  { chosen = "theme: ./themes/brand  -> data-vd-theme=\"themes/brand\"", alt = "data-vd-theme=\"brand\" (base name only; collides with ./brand)", lang = "text" },
+]
+
+[[decision.rejected]]
+value = "base-name-only"
+why = "Base name only."
+
+[[decision]]
+id = "agent-p2-25"
+rule = "Class words compile to `.vd-cw-NAME` rules whose values are custom properties set on the theme scope. Unset properties leave the text plain."
+why = "judgment call P2-25 in docs/judgment-calls-rev6.md. Custom properties inherit, so the nearest theme scope (document or section) decides the look. It stays a fixed property set, with no raw CSS."
+decided_by = "agent"
+explain = "Theme class words like .brand become CSS that reads its values from the nearest theme, so a section with its own theme can recolor them. A class word with no values set shows as plain text."
+impact = "low"
+examples = [
+  { chosen = ".vd-cw-brand { color: var(--...) }   values set on each theme's scope", alt = "[data-vd-theme=brand] .vd-cw-brand { ... }   an outer theme can override an inner one", lang = "css" },
+]
+
+[[decision.rejected]]
+value = "one-rule-per-theme-selector-data"
+why = "One rule per theme selector (`[data-vd-theme=X] .vd-cw-NAME`), where an outer theme could override an inner one."
+
+[[decision]]
+id = "agent-p2-26"
+rule = "Class word names are lowercase letters, digits and hyphens (at most 32 characters). They may not be a built-in word or a CSS color name. Documents match them case-insensitively."
+why = "judgment call P2-26 in docs/judgment-calls-rev6.md. Built-in words must keep their meaning (§7.2)."
+decided_by = "agent"
+explain = "Names of theme class words use lowercase letters, digits and hyphens (up to 32 characters) and can't reuse a built-in word or a color name. In documents they ignore capitals, so .Brand works."
+impact = "medium"
+examples = [
+  { chosen = "\"classes\": { \"brand\": { \"background\": \"#0b6bcb\" } }", alt = "\"classes\": { \"green\": { \"background\": \"#ff0000\" } }  (a theme redefining green)", lang = "json" },
+  { before = "\"classes\": { \"green\": { ... } }", after = "Refused with W217; .green keeps its normal meaning" },
+]
+
+[[decision.rejected]]
+value = "letting-a-theme-redefine-green"
+why = "Letting a theme redefine `green`."
+
+[[decision]]
+id = "agent-p2-27"
+rule = "`icon` is one name from a fixed built-in set of Unicode symbols (check, cross, warning, info, star, flag, dot, …). It renders with `::before`."
+why = "judgment call P2-27 in docs/judgment-calls-rev6.md. §9.3: \"an icon from a built-in icon set, by name\". Unicode needs no font or network."
+decided_by = "agent"
+explain = "A theme class word can show an icon picked by name from a small built-in set (check, cross, warning, info, star, flag, dot, ...). Icons are plain Unicode symbols, so no fonts or downloads are needed."
+impact = "medium"
+examples = [
+  { chosen = "\"brand\": { \"icon\": \"star\" }", alt = "\"brand\": { \"icon\": \"🚀\" }  (any character), or an SVG icon font", lang = "json" },
+  { before = "[Launch day]{.brand}   (brand has \"icon\": \"star\")", after = "Renders: Launch day in brand colors with a star symbol before it" },
+]
+
+[[decision.rejected]]
+value = "an-svg-icon-font-or-arbitrary"
+why = "An SVG icon font, or arbitrary characters."
+
+[[decision]]
+id = "agent-p2-28"
+rule = "`border` is `\"[width] [solid] color\"` (width defaults to 1px). A class word with a background or border gets a small inline padding."
+why = "judgment call P2-28 in docs/judgment-calls-rev6.md. It is the smallest readable form of \"border color and width\"."
+decided_by = "agent"
+explain = "A class word's border is written as '[width] [solid] color', for example \"2px solid #0b6bcb\"; the width defaults to 1px. Words with a background or border get a little padding so the text doesn't touch the edge."
+impact = "medium"
+examples = [
+  { chosen = "\"border\": \"2px solid #0b6bcb\"", alt = "\"border\": \"2px dashed #0b6bcb\"  (any raw CSS border)", lang = "json" },
+]
+
+[[decision.rejected]]
+value = "raw-css-border-shorthand"
+why = "Raw CSS border shorthand."
+
+[[decision]]
+id = "agent-p2-29"
+rule = "Badge tokens: shape, size, weight and case are CSS variables read by `.vd-badge`. `badge-style` is a rule scoped to the theme (`[data-vd-theme=ID] .vd-badge`). `solid` uses the page background as text color."
+why = "judgment call P2-29 in docs/judgment-calls-rev6.md. The other badge tokens can't be computed per badge from inherited variables. `--vd-bg` is light on light themes and dark on dark themes, which gives readable text on a filled pill."
+decided_by = "agent"
+explain = "Themes control badge shape, size, weight and letter case. With \"badge-style\": \"solid\", badges are filled with their color and the text uses the page background color, so it stays readable in light and dark themes."
+impact = "medium"
+examples = [
+  { chosen = "{ \"badge-style\": \"solid\" }  -> filled pill, text in the page background color", alt = "Pick a text color per badge color with JavaScript", lang = "json" },
+  { before = "[Done]{.badge .green}   (theme: badge-style solid)", after = "Renders: a filled green pill with light text on a light theme, dark text on a dark theme" },
+]
+
+[[decision.rejected]]
+value = "per-color-text-choices-computed-in"
+why = "Per-color text choices computed in JS."
+
+[[decision]]
+id = "agent-p2-30"
+rule = "Theme files may carry `$schema`, `name` and `description` without warnings. Other unknown keys give W217 and are ignored."
+why = "judgment call P2-30 in docs/judgment-calls-rev6.md. Common JSON metadata. Unknown tokens are probably typos."
+decided_by = "agent"
+explain = "Theme files may include $schema, name and description without warnings. Any other unknown key is probably a typo, so it gets W217 and is ignored."
+impact = "medium"
+examples = [
+  { chosen = "{ \"name\": \"Brand\", \"description\": \"Team colors\", \"accent\": \"#0b6bcb\" }", alt = "Warn on name and description too", lang = "json" },
+  { before = "{ \"accnet\": \"#0b6bcb\" }", after = "Lint W217: unknown key 'accnet' ignored" },
+]
+
+[[decision.rejected]]
+value = "warning-on-every-non-token-key"
+why = "Warning on every non-token key."
+
+[[decision]]
+id = "agent-p2-31"
+rule = "The `density` token (`cozy` or `compact`) sets `--vd-gap`."
+why = "judgment call P2-31 in docs/judgment-calls-rev6.md. The token is listed in §9.2 without values. These match `section density=`."
+decided_by = "agent"
+explain = "A theme's density can be cozy or compact, which sets the spacing between elements. These are the same values as a section's density= option."
+impact = "medium"
+examples = [
+  { chosen = "{ \"density\": \"compact\" }", alt = "The density token is ignored", lang = "json" },
+]
+
+[[decision.rejected]]
+value = "ignoring-the-token"
+why = "Ignoring the token."
+
+[[decision]]
+id = "agent-p2-32"
+rule = "CLI: `lint` and `render` resolve themes next to the document. `--theme FILE` overrides the document's theme. `vdmd lint NAME.theme.json` checks a theme file, and exits 1 only if the JSON can't be read."
+why = "judgment call P2-32 in docs/judgment-calls-rev6.md. §9.2 proposes `--theme` and `vdmd lint --theme FILE`. A theme file passed to lint is unambiguous."
+decided_by = "agent"
+explain = "The command-line tool finds themes next to the document. --theme FILE overrides the document's theme, and 'vdmd lint NAME.theme.json' checks a theme file on its own."
+impact = "low"
+examples = [
+  { chosen = "vdmd render plan.vdmd --theme brand.theme.json\nvdmd lint brand.theme.json", alt = "vdmd theme brand.theme.json   (a separate command)", lang = "sh" },
+]
+
+[[decision.rejected]]
+value = "a-separate-vdmd-theme-command"
+why = "A separate `vdmd theme` command."
+
+[[decision]]
+id = "agent-p2-33"
+rule = "The Node resolver refuses any theme path outside the document's folder, including through symlinks (`realpath`)."
+why = "judgment call P2-33 in docs/judgment-calls-rev6.md. §9.3: a path \"stays inside the document's folder tree\"."
+decided_by = "agent"
+explain = "On a computer, the theme loader refuses any theme file outside the document's folder, even when reached through a shortcut (symlink). A document can't make the tool read files elsewhere on disk."
+impact = "low"
+examples = [
+  { chosen = "theme: ./themes/brand, where themes/ is a symlink pointing outside the folder -> refused", alt = "Check only the text of the path, so a symlink can escape the folder", lang = "text" },
+]
+
+[[decision.rejected]]
+value = "checking-the-string-only"
+why = "Checking the string only."
+
+[[decision]]
+id = "agent-p2-34"
+rule = "The viewer gets file themes from three places. (1) Theme files embedded by the build: `--theme FILE`, plus sample pages embed the themes their document names. (2) Add theme or dropping `NAME.theme.json` together with the document: these are stored in the browser under NAME. (3) For `?src=` over http(s), it fetches `NAME.theme.json` next to the document on the same origin, inside its folder. In the viewer, a `./path` reference falls back to a stored theme with the same base name."
+why = "judgment call P2-34 in docs/judgment-calls-rev6.md. §9.2 lists build inlining, \"Add theme file\" and dropping a file. Same-origin fetch is \"resolved like an image path\" (§9.3) with no cross-origin request. A single-file viewer has no folder to look in."
+decided_by = "agent"
+explain = "The browser viewer can get theme files three ways: built into the page, added by you (Add theme or drag-and-drop, then remembered by name), or fetched from next to the document when it is opened from a web address. It never fetches from other sites."
+impact = "medium"
+examples = [
+  { chosen = "Drop plan.vdmd together with brand.theme.json -> theme: brand works and is remembered as brand", alt = "Fetch themes from file:// paths (browsers block it), or ignore theme paths in the viewer", lang = "text" },
+]
+
+[[decision.rejected]]
+value = "fetching-from-file-which-browsers-block"
+why = "Fetching from `file://`, which browsers block. Ignoring paths in the viewer."
+
+[[decision]]
+id = "agent-p2-35"
+rule = "Stored and embedded file themes appear in the Theme menu as \"NAME (file)\", so a reader can pick one as their default."
+why = "judgment call P2-35 in docs/judgment-calls-rev6.md. It uses the existing cascade (user default < document)."
+decided_by = "agent"
+explain = "Theme files you added, or that came built into the page, appear in the viewer's Theme menu as 'NAME (file)'. You can pick one as your own default; a document that names a theme still uses its own."
+impact = "medium"
+examples = [
+  { chosen = "Theme menu: ... brand (file)", alt = "File themes only apply to the document that names them, and are not in the menu", lang = "text" },
+]
+
+[[decision.rejected]]
+value = "document-only-file-themes"
+why = "Document-only file themes."
+
+[[decision]]
+id = "agent-p2-36"
+rule = "W217 from the renderer replaces the viewer's own \"theme is not built in\" notes."
+why = "judgment call P2-36 in docs/judgment-calls-rev6.md. One message source for the CLI and the viewer."
+decided_by = "agent"
+explain = "Theme warnings now come from one place, W217 from the renderer, instead of the viewer also adding its own 'theme is not built in' note. The command line and the viewer show the same message."
+impact = "low"
+examples = [
+  { chosen = "Warnings panel: W217 document theme 'ocean' was not found; the default theme is used", alt = "Two messages for one problem: W217 plus the viewer's own note", lang = "text" },
+]
+
+[[decision.rejected]]
+value = "keeping-both"
+why = "Keeping both."
+
+[[decision]]
+id = "agent-p2-37"
+rule = "Added `docs/samples/ocean.theme.json`, so the samples' `theme: ocean` resolves. The sample lint test now resolves themes from the sample folder. Golden lint files 01, 27 and 49 now expect W217, because their themes don't exist."
+why = "judgment call P2-37 in docs/judgment-calls-rev6.md. The samples were written to show a custom theme. Missing themes are now visible, as A35 asks."
+decided_by = "agent"
+explain = "A sample ocean.theme.json was added so the sample documents' theme: ocean loads. Three golden test files whose themes don't exist now expect a W217 warning."
+impact = "low"
+examples = [
+  { chosen = "docs/samples/ocean.theme.json added -> theme: ocean resolves in the samples", alt = "Remove theme: ocean from the samples instead", lang = "text" },
+]
+
+[[decision.rejected]]
+value = "removing-theme-ocean-from-the-samples"
+why = "Removing `theme: ocean` from the samples (pass 4 owns the samples)."
+
+[[decision]]
+id = "agent-p2-38"
+rule = "The spec's own `style-fence` sample now lints W214, because it says `style=status` without defining `status`. The spec-sample test expects that."
+why = "judgment call P2-38 in docs/judgment-calls-rev6.md. Revision 6 decided that an undefined style name gives a lint warning. The spec is not edited in this pass."
+decided_by = "agent"
+explain = "One example in the spec uses style=status without defining status, so it now gets a W214 warning, and its test expects that. The spec text itself was not edited."
+impact = "low"
+examples = [
+  { chosen = "::: table style=status   (status not defined) -> W214, expected by the test", alt = "Hide W214 just for that sample", lang = "vdmd" },
+]
+
+[[decision.rejected]]
+value = "suppressing-w214-for-that-sample"
+why = "Suppressing W214 for that sample."
+
+[[decision]]
+id = "agent-p2-39"
+rule = "Class words from every theme the document references (the document theme and section themes) are known throughout the document. The CSS only gives them values inside a scope where the defining theme applies."
+why = "judgment call P2-39 in docs/judgment-calls-rev6.md. It is simple and predictable. Outside that scope the word renders plain, which §9.3 allows."
+decided_by = "agent"
+explain = "Class words from any theme the document uses (the page theme or a section theme) are recognized everywhere in the document. They only get their colors inside the part of the page that uses that theme; elsewhere they show as plain text."
+impact = "medium"
+examples = [
+  { chosen = "::: section theme=./team   (team defines .cozy)\n[Hi]{.cozy}  -> styled\n:::\n[Hi]{.cozy}  -> plain text, no warning", alt = "Resolve class words per section, so .cozy outside the section gets W209", lang = "vdmd" },
+]
+
+[[decision.rejected]]
+value = "resolving-class-words-per-section-at"
+why = "Resolving class words per section at render time."
+
+[[decision]]
+id = "agent-p2-40"
+rule = "`render(src, { themes, theme })`: `themes` is a resolver function or an object map, and `theme` overrides the document's `theme:`. `render` also returns `themes` (resolved references) and `css` (the compiled CSS of the file themes used)."
+why = "judgment call P2-40 in docs/judgment-calls-rev6.md. The renderer stays browser-safe with no `fs`, and the CLI and viewer each supply their own loader."
+decided_by = "agent"
+explain = "For developers: render(src, { themes, theme }) takes a theme loader and an optional theme override, and also returns the resolved themes and their CSS. The renderer itself never reads files, so it runs in the browser too."
+impact = "low"
+examples = [
+  { chosen = "render(src, { themes: (ref) => loadTheme(ref), theme: 'brand' })\n-> { html, themes, css, ... }", alt = "The renderer reads theme files from disk itself", lang = "js" },
+]
+
+[[decision.rejected]]
+value = "the-renderer-reading-files"
+why = "The renderer reading files."
+
+[[decision]]
+id = "agent-p3-01"
+rule = "The renderer marks each unclosed block with `data-unclosed=\"LINE\"` (its opener's line). The viewer turns each line number in the banner into a link that scrolls to and focuses that block, and adds a \"Show warnings\" button that opens the warnings panel. Unclosed blocks get a dashed warning outline."
+why = "judgment call P3-01 in docs/judgment-calls-rev6.md. §4.5 asks for the banner to link to the line. A single-file viewer has no source pane, so the nearest standard target is the rendered block that starts on that line."
+decided_by = "agent"
+explain = "In the viewer, each line number in the 'not closed' banner is a link that jumps to that block, and a Show warnings button opens the warnings list. Unclosed blocks also get a dashed warning outline."
+impact = "medium"
+examples = [
+  { chosen = "Banner: 1 block is not closed: line [12] · [Show warnings]\n(12 scrolls to and focuses that block)", alt = "Banner with plain text only, or a link to a source view the viewer doesn't have", lang = "text" },
+]
+
+[[decision.rejected]]
+value = "linking-to-a-source-view-there"
+why = "Linking to a source view (there is none), or a banner with plain text only."
+
+[[decision]]
+id = "agent-p3-02"
+rule = "The banner adds the sentence \"Each runs to its parent's closer or the end of the file.\""
+why = "judgment call P3-02 in docs/judgment-calls-rev6.md. It says what happened to the content, so the reader is not surprised by where the block ends (T4)."
+decided_by = "agent"
+explain = "The banner also says what happened to the text: 'Each runs to its parent's closer or the end of the file.' Readers aren't surprised by where the block ends."
+impact = "medium"
+examples = [
+  { chosen = "1 block is not closed: line 12. Each runs to its parent's closer or the end of the file.", alt = "1 block is not closed: line 12.", lang = "text" },
+]
+
+[[decision.rejected]]
+value = "line-numbers-only"
+why = "Line numbers only."
+
+[[decision]]
+id = "agent-p3-03"
+rule = "`data-filter-preset` is now JSON (`{\"Status\":[\"Open\",\"Blocked\"]}`) instead of `Status:Open|Blocked,…`."
+why = "judgment call P3-03 in docs/judgment-calls-rev6.md. Column names and quoted values may contain commas and colons; JSON is unambiguous. Invisible to authors."
+decided_by = "agent"
+explain = "Internally, a table's preset filter is stored as JSON so column names or values containing commas and colons are read correctly. Authors write filter= exactly as before."
+impact = "low"
+examples = [
+  { chosen = "data-filter-preset='{\"Status\":[\"Open\",\"Blocked\"]}'", alt = "data-filter-preset=\"Status:Open|Blocked\"", lang = "html" },
+]
+
+[[decision.rejected]]
+value = "keeping-the-comma-form-and-guessing"
+why = "Keeping the comma form and guessing where values end."
+
+[[decision]]
+id = "agent-p3-04"
+rule = "A filter with a multi-value preset is still one native `<select>`. It gets an extra option \"Status: Open or Blocked\" that starts selected, next to \"Status: All\" and each single value. A single-value preset just selects that value."
+why = "judgment call P3-04 in docs/judgment-calls-rev6.md. §10.1 says presets \"start with those values selected\". A native select is the standard browser control and works on phones."
+decided_by = "agent"
+explain = "A filter preset with several values (filter=Status:Open|Blocked) adds one dropdown option, 'Status: Open or Blocked', that starts selected. The dropdown is the normal phone-friendly kind."
+impact = "medium"
+examples = [
+  { chosen = "::: table filter=Status:Open|Blocked", alt = "A custom checkbox pop-up for picking several values", lang = "vdmd" },
+  { before = "::: table filter=Status:Open|Blocked", after = "Renders: a Status dropdown with 'Status: All', 'Status: Open or Blocked' (selected), then each single value" },
+]
+
+[[decision.rejected]]
+value = "a-custom-checkbox-dropdown-multi-select"
+why = "A custom checkbox dropdown (multi-select popover), which is new UI to build and learn."
+
+[[decision]]
+id = "agent-p3-05"
+rule = "`Clear` resets search and every filter, including presets, to \"All\". The preset option stays available in its dropdown."
+why = "judgment call P3-05 in docs/judgment-calls-rev6.md. §10.1: rows are never permanently hidden, and the preset always shows \"N of M · Clear\"."
+decided_by = "agent"
+explain = "The Clear button resets the search and every filter, including a preset, to All. The preset option stays in its dropdown so you can pick it again."
+impact = "medium"
+examples = [
+  { chosen = "Press Clear -> all rows shown; 'Status: Open or Blocked' is still in the dropdown", alt = "Clear goes back to the preset view", lang = "text" },
+]
+
+[[decision.rejected]]
+value = "clear-restoring-the-preset"
+why = "Clear restoring the preset."
+
+[[decision]]
+id = "agent-p3-06"
+rule = "The reveal toggle reads \"2 hidden columns\" (`aria-pressed=false`), and \"Hide 2 columns\" when pressed. Its tooltip lists the hidden column names. It sits in the table toolbar, which is created even if there is no search or filter."
+why = "judgment call P3-06 in docs/judgment-calls-rev6.md. §10.1 names the toggle '\"2 hidden columns\"'. The pressed label says what a second press does."
+decided_by = "agent"
+explain = "When a table has hidden columns, a toolbar button reads '2 hidden columns'; pressing it shows them and the label becomes 'Hide 2 columns'. Hovering lists the hidden column names."
+impact = "medium"
+examples = [
+  { chosen = "::: table hide=Notes,Owner", alt = "A per-column menu, or always-visible column chips", lang = "vdmd" },
+  { before = "::: table hide=Notes,Owner", after = "Renders: a '2 hidden columns' button above the table; its tooltip lists Notes and Owner" },
+]
+
+[[decision.rejected]]
+value = "a-per-column-menu-or-always"
+why = "A per-column menu, or always-visible column chips."
+
+[[decision]]
+id = "agent-p3-07"
+rule = "While columns are hidden they are not searched. Once revealed they are searched and sortable. `filter=` and `sort=` on a hidden column still apply (the dropdown names the column)."
+why = "judgment call P3-07 in docs/judgment-calls-rev6.md. §10.1: search \"covers the visible columns\". The author wrote both options, so dropping one would be a guess."
+decided_by = "agent"
+explain = "Hidden columns aren't searched until you reveal them; then they are searchable and sortable. A filter= or sort= on a hidden column still works, and the dropdown names the column."
+impact = "medium"
+examples = [
+  { chosen = "::: table search filter=Owner sort=Due hide=Owner,Due", alt = "filter= and sort= on hidden columns silently dropped", lang = "vdmd" },
+  { before = "::: table search filter=Owner sort=Due hide=Owner,Due", after = "The Owner filter and the Due sort still apply while both columns are hidden" },
+]
+
+[[decision.rejected]]
+value = "dropping-filter-sort-on-hidden-columns"
+why = "Dropping filter/sort on hidden columns (the pass 1 viewer did this)."
+
+[[decision]]
+id = "agent-p3-08"
+rule = "`limit=N` shows the first N rows that match the current search and filters, in the current sort order, then a \"Show all M\" button where M is the matching count. Changing search or a filter re-applies the limit; \"Show all\" lasts until then. The \"N of M\" count always reports matching rows, not the limited view."
+why = "judgment call P3-08 in docs/judgment-calls-rev6.md. It keeps the count honest and the limit meaningful while filtering."
+decided_by = "agent"
+explain = "limit=20 shows the first 20 rows that match the current search and filters, then a 'Show all M' button. The 'N of M' count always counts every matching row, not just the ones shown."
+impact = "medium"
+examples = [
+  { chosen = "::: table search limit=20", alt = "Cut the table to its first 20 rows before filtering, which can hide matches", lang = "vdmd" },
+  { before = "::: table search limit=20   (60 rows; 35 match 'Data')", after = "Shows 20 rows, a 'Show all 35' button, and the count '35 of 60'" },
+]
+
+[[decision.rejected]]
+value = "limiting-the-source-rows-before-filtering"
+why = "Limiting the source rows before filtering, which can hide matches."
+
+[[decision]]
+id = "agent-p3-09"
+rule = "Hidden columns stay hidden in print; the show-all and reveal buttons are not printed."
+why = "judgment call P3-09 in docs/judgment-calls-rev6.md. Print mirrors what the author chose to show."
+decided_by = "agent"
+explain = "When printed, hidden columns stay hidden, and the Show all and reveal buttons are left off the page. The printout matches what the author chose to show."
+impact = "medium"
+examples = [
+  { chosen = "Print of ::: table hide=Notes -> no Notes column, no buttons", alt = "Print every column", lang = "text" },
+]
+
+[[decision.rejected]]
+value = "printing-every-column"
+why = "Printing every column."
+
+[[decision]]
+id = "agent-p3-10"
+rule = "Cards `mobile=carousel` uses horizontal scroll-snap on narrow containers, and the strip is a focusable `role=region`. The stale `data-mobile=\"scroll\"` CSS for cards was renamed."
+why = "judgment call P3-10 in docs/judgment-calls-rev6.md. Scroll-snap is the standard CSS carousel; no JS, no auto-advance."
+decided_by = "agent"
+explain = "With mobile=carousel, cards on a narrow screen become a sideways swipe strip that snaps card by card. It needs no JavaScript and never moves by itself."
+impact = "medium"
+examples = [
+  { chosen = "::: cards cols=3 mobile=carousel", alt = "A JavaScript carousel with arrows and dots", lang = "vdmd" },
+  { before = "::: cards cols=3 mobile=carousel\n### Build\n...\n### QA\n...\n:::", after = "On a phone: one card at a time; swipe sideways to the next" },
+]
+
+[[decision.rejected]]
+value = "a-js-carousel-with-arrows-and"
+why = "A JS carousel with arrows and dots."
+
+[[decision]]
+id = "agent-p3-11"
+rule = "Toned callouts get a decorative Unicode icon before the title (note ✎, info ℹ, tip ✦, success ✓, warning ⚠, danger ✕). Untitled callouts show no icon. A callout with no tone uses neutral colors and no icon; `note` uses the neutral palette with an icon."
+why = "judgment call P3-11 in docs/judgment-calls-rev6.md. §6 says no tone means \"no tone icon\", which implies toned callouts have one. Unicode needs no font or network."
+decided_by = "agent"
+explain = "Callouts with a tone and a title show a small symbol before the title: note ✎, info ℹ, tip ✦, success ✓, warning ⚠, danger ✕. Untitled callouts and callouts with no tone show no icon."
+impact = "medium"
+examples = [
+  { chosen = "::: callout warning\n### Freeze window\nDon't deploy on Friday.\n:::", alt = "No icons, or SVG icon images", lang = "vdmd" },
+  { before = "::: callout warning\n### Freeze window\nDon't deploy on Friday.\n:::", after = "Renders: a warning-colored box titled ⚠ Freeze window" },
+]
+
+[[decision.rejected]]
+value = "no-icons-or-svg-icons"
+why = "No icons, or SVG icons."
+
+[[decision]]
+id = "agent-p3-12"
+rule = "Removed dead V1 CSS: `.vd-status` auto pills and the `good`/`bad` metric delta tones."
+why = "judgment call P3-12 in docs/judgment-calls-rev6.md. Their markup no longer exists (A2, A7)."
+decided_by = "agent"
+explain = "Old V1 styling that nothing uses any more was deleted: automatic status pills and good/bad metric colors. Nothing visible changes."
+impact = "low"
+examples = [
+  { chosen = "Removed CSS: .vd-status auto pills, good/bad metric delta tones", alt = "Keep the unused rules", lang = "text" },
+]
+
+[[decision.rejected]]
+value = "keeping-unused-rules"
+why = "Keeping unused rules."
+
+[[decision]]
+id = "agent-p3-13"
+rule = "`dist/showcase.html` (from `docs/samples/showcase.vdmd`) is now built, as the page that shows every V1.3 component."
+why = "judgment call P3-13 in docs/judgment-calls-rev6.md. One page to check the viewer by eye and in tests."
+decided_by = "agent"
+explain = "The build now also produces dist/showcase.html from docs/samples/showcase.vdmd, one page that shows every V1.3 component. It is used to check the viewer by eye and in tests."
+impact = "low"
+examples = [
+  { chosen = "dist/showcase.html built from docs/samples/showcase.vdmd", alt = "Only the two existing sample pages", lang = "text" },
+]
+
+[[decision.rejected]]
+value = "only-the-two-existing-sample-pages"
+why = "Only the two existing sample pages."
+
+[[decision]]
+id = "agent-p3-14"
+rule = "`fmt` does not remove a blank line between a figure's image and its caption, although §3.1 lists the figure as compact."
+why = "judgment call P3-14 in docs/judgment-calls-rev6.md. §3.1's rule \"never touches blank lines between ordinary Markdown blocks\" is more specific, and both forms render the same caption (P1-40)."
+decided_by = "agent"
+explain = "fmt leaves a blank line between a figure's image and its caption if you wrote one. Both forms render the same caption, and fmt never touches blank lines between ordinary Markdown blocks."
+impact = "medium"
+examples = [
+  { chosen = "::: figure\n![Flow](flow.png)\n\nFigure 1. The flow.\n:::\n(blank line kept)", alt = "fmt removes the blank line to make the figure compact", lang = "vdmd" },
+]
+
+[[decision.rejected]]
+value = "compacting-the-figure-which-breaks-that"
+why = "Compacting the figure, which breaks that rule."
+
+[[decision]]
+id = "agent-p3-15"
+rule = "Fixed the opener parser: `filter=A, B` still joins to `A,B`, but a space after a comma inside double quotes is kept (`\"Sea, port\"`)."
+why = "judgment call P3-15 in docs/judgment-calls-rev6.md. §2.3: values with spaces or commas use double quotes."
+decided_by = "agent"
+explain = "In option values, a space after a comma is dropped (filter=A, B means A,B), but inside double quotes it is kept, so \"Sea, port\" stays one column name with its space."
+impact = "medium"
+examples = [
+  { chosen = "::: table filter=\"Sea, port\",Status\n-> columns 'Sea, port' and 'Status'", alt = "\"Sea, port\" turned into Sea,port, which matches no column", lang = "vdmd" },
+]
+
+[[decision.rejected]]
+value = "the-pass-1-regex-which-turned"
+why = "The pass 1 regex, which turned `\"Sea, port\"` into `Sea,port`."
+
+[[decision]]
+id = "agent-p3-16"
+rule = "The lint, fmt rewrites and spacing for pass 3 were already present from passes 1–2; pass 3 adds tests for every code in the spec's lint table, the dropped codes, and each spacing rule, rather than new codes."
+why = "judgment call P3-16 in docs/judgment-calls-rev6.md. Nothing in the lint table was missing."
+decided_by = "agent"
+explain = "Pass 3 found no lint codes missing, so it added tests for every lint code, every dropped code and each spacing rule instead of new codes. Nothing changes for authors."
+impact = "low"
+examples = [
+  { chosen = "Tests cover every code in the spec's lint table", alt = "Invent new lint codes", lang = "text" },
+]
+
+[[decision.rejected]]
+value = "adding-new-codes"
+why = "Adding new codes."
+
+[[decision]]
+id = "agent-p4-mobile-tables-scroll"
+rule = "On narrow screens, wide tables in mobile=scroll keep cells on one line and scroll sideways inside the table."
+why = "pass 4 wrap-up. Screenshots at 390 px showed words and badges broken mid-word (\"Questio n\", \"Bloc ked\")."
+decided_by = "agent"
+explain = "On a phone, wide tables keep each cell on one line and scroll sideways inside the table, instead of breaking words in the middle. Badges and long questions stay readable."
+impact = "medium"
+examples = [
+  { chosen = "::: table mobile=scroll\n-> 'Question' and [Blocked] stay whole; swipe the table sideways", alt = "Cells wrap and split words: 'Questio n', 'Bloc ked'", lang = "vdmd" },
+]
+
+[[decision.rejected]]
+value = "wrap-cells"
+why = "Letting cells wrap and break long words, which made badges and questions unreadable."
+
+[[decision]]
+id = "agent-p4-build-copies-sample-images"
+rule = "The viewer build copies docs/samples/images into dist/images, so relative image paths in built sample pages resolve."
+why = "pass 4 wrap-up. The cheat-sheet figure pointed at images/flow.png, which was missing next to dist/."
+decided_by = "agent"
+explain = "The build copies the sample images into dist/images, so image links in the built sample pages work."
+impact = "low"
+examples = [
+  { chosen = "![Request flow](images/flow.png)  -> dist/images/flow.png exists next to the page", alt = "Embed each image inside the page as data, which makes every page larger", lang = "vdmd" },
+]
+
+[[decision.rejected]]
+value = "embed-images"
+why = "Embedding images as data URIs in each built page, which makes the single-file pages larger."
+
+[[decision]]
+id = "agent-pdt-behavior-pins"
+rule = "The 19 pdt records that only checked spec wording now run behavior tests in tests/pdt-behavior.test.js, and their rejected options are code changes instead of spec-text edits."
+why = "wrap-up. A spec-text patch cannot make a behavior test fail, so the old pins did not prove the code follows the decision."
+decided_by = "agent"
+explain = "19 decision records that only checked the spec's wording now run real behavior tests. Their rejected options are real code changes, so a test fails if the code stops following the decision."
+impact = "low"
+examples = [
+  { chosen = "tests/pdt-behavior.test.js runs the renderer; the rejected patch changes src/ and the test fails", alt = "Keep checks on spec wording, which pass even if the code ignores the decision", lang = "text" },
+]
+
+[[decision.rejected]]
+value = "wording-checks"
+why = "Keeping the spec-wording checks, which pass even if the implementation ignores the decision."

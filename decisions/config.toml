@@ -1,0 +1,6 @@
+budget = 5
+timeout = 300
+
+[runner.vitest]
+match = "tests/**/*.test.js"
+command = "npx vitest run {file} -t \"{test_id}\""

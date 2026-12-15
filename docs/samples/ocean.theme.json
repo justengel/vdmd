@@ -1,0 +1,12 @@
+{
+  "description": "Sample token theme for docs/samples (theme: ocean). Every token is optional.",
+  "bg": "#f4f8fb",
+  "surface": "#ffffff",
+  "accent": "#0b6bcb",
+  "info": "#0b6bcb",
+  "green": "#1a7f37",
+  "badge-style": "soft",
+  "classes": {
+    "brand": { "color": "#ffffff", "background": "#0b6bcb", "radius": "4px", "weight": "600" }
+  }
+}

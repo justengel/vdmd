@@ -1,0 +1,145 @@
+---
+theme: default
+---
+
+# vdoc md showcase
+
+[In progress]{.badge .blue}
+
+::: props
+- Owner: Docs team
+- Updated: 2026-12-13
+:::
+
+Every V1.3 block in one canonical file. It reads fine as plain Markdown, too. A [tooltip](# "Hover or focus to read the definition") and a footnote[^1] work inline.
+
+::: callout tip
+### Read this first
+Callouts hold any Markdown, including **bold** and `code`.
+:::
+
+::: callout warning
+### Careful
+The alias form ::: warning is the same as ::: callout warning.
+:::
+
+::: callout
+A plain note: no tone, neutral colors.
+:::
+
+::: metrics
+### Quarter
+- Revenue: $1.25M [+8%]{.up .green} vs Q3
+- Churn: 2.1% [-0.4%]{.down .green} vs Q3
+- Customers: 3,400 [+120]{.up} since launch
+:::
+
+::: progress
+### Readiness
+- Docs: 60%
+- Tests: 9/10
+:::
+
+## Layout blocks
+
+::: cards cols=auto mobile=stack
+### Build
+Ships the parser.
+
+### QA
+[Blocked]{.badge .red}
+
+### Design
+Owns the themes.
+:::
+
+::: tabs mobile=accordion
+### npm
+Run the installer from the project folder.
+
+### Manual
+Copy the bundle next to your documents.
+:::
+
+::: compare
+### Build
+Cheaper over time.
+
+### Buy
+Faster to start.
+:::
+
+::: board
+### Todo
+- Write the viewer
+- Open
+
+### Doing
+- Parser
+
+### Done
+- Scaffold
+:::
+
+## Lists as components
+
+::: timeline
+### Roadmap
+- 2026-03: Kickoff
+- 2026-06-15: Beta
+- Q4 2026: General availability
+:::
+
+::: steps
+### Getting started
+1. Write a file
+2. Run the formatter
+3. Open the viewer
+:::
+
+::: tree collapse
+### Repository
+- src
+  - plugin.js
+  - fmt.js
+- tests
+:::
+
+## Inline
+
+The release is [Blocked]{.badge .red} until the KMS quota lands. Budget is [12% over plan]{.red}; [finance must sign off by Jan 8]{.highlight}. Signups are [12%]{.up .green} this week, and the brand color is [teal]{.teal}.
+
+## Data
+
+::: table search filter=Status,Category sort=Due:desc hide=Notes
+### Tasks
+
+| Task | Status | Category | Due | Notes |
+|---|---|---|---|---|
+| Docs | Done | Writing | 2026-12-01 | none |
+| API | Blocked | Code | 2026-12-10 | waiting |
+| Tests | In progress | Code | 2026-12-12 | flaky |
+
+:::
+
+::: details
+### Why no HTML
+Documents are script-free so they are safe to open from anywhere.
+:::
+
+::: figure width=wide
+![System diagram](diagram.png)
+The system at a glance.
+:::
+
+::: section theme=ocean density=compact
+This part of the page uses the ocean theme.
+
+:::
+
+```mermaid
+graph TD
+  Source-->Viewer
+```
+
+[^1]: Footnotes use the standard GitHub syntax.

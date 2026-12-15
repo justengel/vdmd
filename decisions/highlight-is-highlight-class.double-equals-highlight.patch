@@ -1,0 +1,24 @@
+diff --git a/src/plugin.js b/src/plugin.js
+index bbe2341..1fa9280 100644
+--- a/src/plugin.js
++++ b/src/plugin.js
+@@ -472,6 +472,19 @@ export default function vdmdPlugin(md) {
+     alt: ['paragraph', 'reference', 'blockquote', 'list'],
+   });
+   md.inline.ruler.before('link', 'vdmd_span', spanRule);
++md.inline.ruler.before('emphasis', 'vdmd_mark_rejected', (state, silent) => {
++  const s = state.src, p = state.pos;
++  if (s.charCodeAt(p) !== 0x3D || s.charCodeAt(p + 1) !== 0x3D) return false;
++  const end = s.indexOf('==', p + 2);
++  if (end < 0 || end === p + 2) return false;
++  if (!silent) {
++    state.push('mark_open', 'mark', 1);
++    const t = state.push('text', '', 0); t.content = s.slice(p + 2, end);
++    state.push('mark_close', 'mark', -1);
++  }
++  state.pos = end + 2;
++  return true;
++});
+   md.core.ruler.push('vdmd_post', (state) => {
+     if (state.inlineMode) return;
+     postRule(state);

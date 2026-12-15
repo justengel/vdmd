@@ -1,0 +1,16 @@
+diff --git a/src/plugin.js b/src/plugin.js
+index bbe2341..c02772f 100644
+--- a/src/plugin.js
++++ b/src/plugin.js
+@@ -84,9 +84,9 @@ function renderChildren(state, b, lines, childClass) {
+   }
+   const first = b.parts[0].line;
+   if (hasContent(lines, start, first)) {
+-    pushHtml(state, '<div class="vd-intro">');
++    pushHtml(state, '<article class="vd-child vd-untitled"><div class="vd-intro">');
+     tokenizeRange(state, start, first);
+-    pushHtml(state, '</div>');
++    pushHtml(state, '</div></article>');
+   }
+   b.parts.forEach((p, k) => {
+     const cEnd = k + 1 < b.parts.length ? b.parts[k + 1].line : end;

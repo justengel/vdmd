@@ -1,0 +1,23 @@
+---
+theme: brand
+styles:
+  status:
+    Done: badge green
+    Launch: badge brand
+---
+
+# Report
+
+[New]{.brand}
+
+::: table style=status
+| Task | Status |
+|---|---|
+| Docs | Done |
+| Site | Launch |
+
+:::
+
+::: section theme=./themes/night
+Night section.
+:::

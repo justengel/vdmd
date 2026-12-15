@@ -1,0 +1,19 @@
+import { createMarkdown } from './render.js';
+
+let md = null;
+
+// lint(src) -> [{ code, line (1-based), message }]
+// Structure warnings come from the scanner; span warnings (W209) need the
+// inline parser, so lint parses the document without rendering it.
+// opts: { themes, theme } as for render().
+export function lint(src, opts = {}) {
+  if (!md) md = createMarkdown();
+  const env = { vdmdOptions: { themes: opts.themes, theme: opts.theme } };
+  md.parse(String(src ?? ''), env);
+  return env.vdmd.warnings.map((w) => ({ ...w }));
+}
+
+// W1xx (structure) and W3xx (nesting/children) make `vdmd lint` exit non-zero.
+export function isError(w) {
+  return /^W[13]/.test(w.code);
+}

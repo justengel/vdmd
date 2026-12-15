@@ -1,0 +1,13 @@
+diff --git a/viewer/styles.css b/viewer/styles.css
+index 8f9d55c..9ea2397 100644
+--- a/viewer/styles.css
++++ b/viewer/styles.css
+@@ -203,7 +203,7 @@ code, kbd, pre { font-family: var(--vd-mono); font-size: .9em; }
+    inside the box. */
+ .vd-tablist {
+   display: flex; gap: 2px; margin-bottom: 12px;
+-  overflow-x: auto; overflow-y: hidden;
++  overflow: hidden;
+   box-shadow: inset 0 -1px 0 var(--vd-border);
+ }
+ .vd-tab {

@@ -1,0 +1,138 @@
+// Builds the single-file viewer and the sample pages.
+//   npm run build
+// Outputs (everything inlined; no network at view time):
+//   dist/vdmd-viewer.html   empty viewer (drag-drop / Open / ?src=)
+//   dist/design-review.html viewer + docs/samples/design-review.vdmd embedded
+//   dist/sloppy-ai.html     viewer + docs/samples/sloppy-ai.vdmd embedded (unclosed-block banner)
+//   dist/showcase.html      viewer + docs/samples/showcase.vdmd embedded (every V1.3 component)
+//   dist/cheat-sheet.html   viewer + docs/samples/cheat-sheet.vdmd embedded (the SPEC cheat sheet)
+//
+//   node scripts/build-viewer.js --theme ./ocean.theme.json [--theme ...]
+// inlines theme files into every page, so the themes travel with the HTML
+// file (§9.2). Sample pages also embed the theme files their document names
+// (NAME.theme.json next to the sample).
+import { build, transform } from 'esbuild';
+import { readFileSync, writeFileSync, mkdirSync, statSync, cpSync, existsSync } from 'node:fs';
+import { join, dirname, resolve, basename } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+import { CSS_NAMED_COLORS, CORE_COLORS } from '../src/spans.js';
+import { readThemeFile, fileThemeResolver } from '../src/themes-node.js';
+import { render } from '../src/index.js';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const require = createRequire(import.meta.url);
+const dist = join(root, 'dist');
+
+// Text placed inside <script> must not contain "</script" or "<!--" (which
+// would end or confuse the HTML script-data state). We insert a private-use
+// marker after "<" that the viewer removes again (see unescapeEmbedded in
+// viewer/main.js). The marker never occurs in our inputs (checked below).
+const MARK = '';
+export function escapeEmbedded(text) {
+  return String(text).replace(/<(\/script|!--)/gi, `<${MARK}$1`);
+}
+
+// JavaScript inlined as a *running* script: "<\/script" is equivalent inside
+// strings/regexes/comments, which is the only place minified code contains it.
+function escapeInlineJs(js) {
+  return js.replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--');
+}
+
+const SAMPLES = [
+  ['design-review.html', 'docs/samples/design-review.vdmd'],
+  ['sloppy-ai.html', 'docs/samples/sloppy-ai.vdmd'],
+  ['showcase.html', 'docs/samples/showcase.vdmd'],
+  ['cheat-sheet.html', 'docs/samples/cheat-sheet.vdmd'],
+];
+
+// <script type="application/json" data-vd-theme-ref="REF"> holding a theme file.
+function themeTag(ref, json) {
+  const text = JSON.stringify(json);
+  if (text.includes(MARK)) throw new Error(`theme ${ref} contains U+E000`);
+  return `<script type="application/json" data-vd-theme-ref="${String(ref).replace(/[^\w./-]/g, '')}">${escapeEmbedded(text)}</script>`;
+}
+
+// Theme files a document names that exist next to it (document and sections).
+function documentThemes(docPath, src) {
+  const resolver = fileThemeResolver(docPath);
+  const out = [];
+  const res = render(src, { sanitize: false, themes: resolver });
+  for (const r of res.themes) if (r.origin === 'file') out.push([r.ref, resolver(r.ref)]);
+  return out;
+}
+
+// write: false returns the pages in memory ({ name, html }) without touching dist/.
+export async function buildViewer({ quiet = false, themes = [], write: toDisk = true } = {}) {
+  const log = quiet ? () => {} : (...a) => console.log(...a);
+  if (toDisk) mkdirSync(dist, { recursive: true });
+// Sample images sit next to the built pages, so relative image paths resolve.
+if (toDisk && existsSync(join(root, 'docs/samples/images'))) cpSync(join(root, 'docs/samples/images'), join(dist, 'images'), { recursive: true });
+
+  const js = await build({
+    entryPoints: [join(root, 'viewer/main.js')],
+    bundle: true,
+    format: 'iife',
+    platform: 'browser',
+    target: ['es2020'],
+    minify: true,
+    legalComments: 'none',
+    write: false,
+    logLevel: 'warning',
+  });
+  const jsText = escapeInlineJs(js.outputFiles[0].text);
+
+  // Literal CSS named colors for spans (§7.2): generated rules, never inline styles.
+  const colorCss = [...CSS_NAMED_COLORS]
+    .filter((c) => !(c in CORE_COLORS))
+    .map((c) => `.vd-span[data-color="${c}"]{--vd-span-color:${c}}`)
+    .join('\n');
+  const css = await transform(readFileSync(join(root, 'viewer/styles.css'), 'utf8') + '\n' + colorCss, { loader: 'css', minify: true });
+
+  const mermaidPath = require.resolve('mermaid/dist/mermaid.min.js');
+  const mermaidJs = readFileSync(mermaidPath, 'utf8');
+  if (mermaidJs.includes(MARK)) throw new Error('mermaid bundle contains the escape marker U+E000');
+  const mermaidTag = `<script type="text/plain" id="vdmd-mermaid">${escapeEmbedded(mermaidJs)}</script>`;
+
+  const template = readFileSync(join(root, 'viewer/index.html'), 'utf8');
+  const globalThemes = themes.map((f) => [basename(f).replace(/(\.theme)?\.json$/i, '').toLowerCase(), readThemeFile(f)]);
+  const page = (sourceTag, docThemes = []) =>
+    template
+      .replace('/*VDMD_CSS*/', () => css.code)
+      .replace('<!--VDMD_SOURCE-->', () => [...globalThemes, ...docThemes].map(([r, j]) => themeTag(r, j) + '\n').join('') + sourceTag)
+      .replace('<!--VDMD_MERMAID-->', () => mermaidTag)
+      .replace('/*VDMD_JS*/', () => jsText);
+
+  const outputs = [];
+  const write = (name, html) => {
+    if (!toDisk) {
+      outputs.push({ name, bytes: html.length, html });
+      return;
+    }
+    const p = join(dist, name);
+    writeFileSync(p, html);
+    outputs.push({ name, bytes: statSync(p).size });
+  };
+
+  write('vdmd-viewer.html', page(''));
+  for (const [name, rel] of SAMPLES) {
+    const src = readFileSync(join(root, rel), 'utf8');
+    if (src.includes(MARK)) throw new Error(`${rel} contains U+E000`);
+    const file = rel.split('/').pop();
+    write(name, page(`<script type="text/vdmd" id="vdmd-src" data-name="${file}">\n${escapeEmbedded(src)}</script>`, documentThemes(join(root, rel), src)));
+  }
+  for (const o of outputs) log(`dist/${o.name}  ${(o.bytes / 1024).toFixed(0)} KB`);
+  log(`  (viewer JS ${(jsText.length / 1024).toFixed(0)} KB, CSS ${(css.code.length / 1024).toFixed(0)} KB, mermaid ${(mermaidJs.length / 1024).toFixed(0)} KB)`);
+  return outputs;
+}
+
+const isMain = process.argv[1] && resolve(fileURLToPath(import.meta.url)).toLowerCase() === resolve(process.argv[1]).toLowerCase();
+if (isMain) {
+  const args = process.argv.slice(2);
+  const themes = [];
+  for (let i = 0; i < args.length; i++) if (args[i] === '--theme' && args[i + 1]) themes.push(args[++i]);
+  buildViewer({ themes }).catch((e) => {
+    console.error(e);
+    process.exitCode = 1;
+  });
+}

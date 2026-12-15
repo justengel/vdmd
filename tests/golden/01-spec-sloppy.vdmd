@@ -1,0 +1,18 @@
+---
+theme: Ocean
+---
+# Q4 Launch
+::: {METRICS}
+- Revenue: $1.25M [+8%]{.up .green} vs Q3
+- Churn: 2.1% [-0.4%]{.down .green} vs Q3
+:::
+::: {Cards}  cols: 2
+### Build
+[Done]{.badge .green}
+### QA
+[Blocked]{.badge .red}
+:::
+:::callout   tone: Warning
+### Heads up
+Vendor freeze starts Dec 18.
+## Rollout

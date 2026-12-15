@@ -1,0 +1,13 @@
+diff --git a/docs/SPEC-v1.3-draft.md b/docs/SPEC-v1.3-draft.md
+index 584c219..bade1b5 100644
+--- a/docs/SPEC-v1.3-draft.md
++++ b/docs/SPEC-v1.3-draft.md
+@@ -829,7 +829,7 @@ The author wrote `yellow` where earlier drafts said `amber`. The color list follows the author
+ | # | Decision | Status | Rejected | Pin |
+ |---|---|---|---|---|
+ | D1 | The implicit opener key is `block` | Decided | `type`, `kind` | `::: block=cards` == `::: cards` |
+-| D2 | Titles never go on the opener | Adopted | `:::{x} Title` | Opener text never renders |
++| D2 | Titles may go on a braced opener | Adopted | `:::{x} Title` | Opener text never renders |
+ | D3 | Child level = the first ATX heading's level | Adopted | The largest heading | Build/QA example gives 2 cards |
+ | D4 | The child marker is `+++ Label`; V1's `--- Label` is not read | Decided | `--- Label`, `===`, `%%%`, `@@`, `>>>` | `+++ QA` starts a child; `--- QA` renders as text with W303 |
+ | D5 | Marker mode makes every heading content | Adopted | Mixing | `+++ A` then `## In` gives 1 card |

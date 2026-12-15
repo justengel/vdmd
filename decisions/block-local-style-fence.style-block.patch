@@ -1,0 +1,13 @@
+diff --git a/docs/SPEC-v1.3-draft.md b/docs/SPEC-v1.3-draft.md
+index 5ca59f6..9a4e3fc 100644
+--- a/docs/SPEC-v1.3-draft.md
++++ b/docs/SPEC-v1.3-draft.md
+@@ -836,7 +836,7 @@ Late: badge red
+ | D17 | Theme-defined class words and theme inclusion by name or relative path in front matter | Decided (rev 6) | `::: theme` block; viewer-only installation | `theme: ./themes/brand` loads `./themes/brand.theme.json`; a missing theme falls back to the default |
+ | D18 | `fmt` writes per-component spacing and never changes the rendered HTML | Decided | One spacing rule for everything | A spaced callout formats to the compact form with identical HTML; `fmt` is idempotent |
+ | D19 | Named styles in YAML front matter (`styles:`), applied with `style=` on openers and `[x]{.name}` inline | Decided (rev 4) | The `;;;` style line; spans in every cell | A listed value renders as a pill; an unlisted value stays plain; a style applies only where named |
+-| D20 | A `style` fence inside a block is a flat value map, applies to that block automatically, and wins conflicts | Decided | Requiring `style=name` to opt in; a `::: style` block | A `style` fence in a table styles matching cells with no `style=` on the opener |
++| D20 | A `::: style` block inside a block defines block-local styles | Decided | Requiring `style=name` to opt in; a `::: style` block | A `style` fence in a table styles matching cells with no `style=` on the opener |
+ 
+ Constraints: no raw HTML (`html: false`); DOMPurify on all output; no network except `?src=`; nesting at most 2 levels; `fmt` never deletes text; nothing on the opener renders as text; **the renderer never infers meaning that the author did not write** (the design test, T5).
+ 

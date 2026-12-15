@@ -1,0 +1,13 @@
+diff --git a/src/spans.js b/src/spans.js
+index d30dae0..cbf8efd 100644
+--- a/src/spans.js
++++ b/src/spans.js
+@@ -10,7 +10,7 @@ export const CORE_COLORS = {
+   red: 'red',
+   green: 'green',
+   yellow: 'yellow',
+-  amber: 'yellow',
++
+   blue: 'blue',
+   purple: 'purple',
+   gray: 'gray',

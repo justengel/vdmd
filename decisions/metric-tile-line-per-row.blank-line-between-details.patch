@@ -1,0 +1,13 @@
+diff --git a/src/plugin.js b/src/plugin.js
+index bbe2341..2c446ab 100644
+--- a/src/plugin.js
++++ b/src/plugin.js
+@@ -114,7 +114,7 @@ function metricTile(state, label, labelLine, valueText, valueLine, details) {
+   if (valueText) pushInline(state, valueText, valueLine);
+   pushHtml(state, '</div>');
+   for (const d of details) {
+-    pushHtml(state, '<div class="vd-metric-detail">');
++    pushHtml(state, '<span class="vd-metric-joined">');
+     pushInline(state, d.text, d.line);
+     pushHtml(state, '</div>');
+   }

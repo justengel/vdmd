@@ -1,0 +1,223 @@
+---
+theme: slate
+---
+
+# Design review: choose a database for Ledger Sync
+
+[In progress]{.badge .blue}
+
+::: props
+- Owner: Platform team
+- Reviewers: Data, SRE, Security
+- Decision due: 2027-01-15
+:::
+
+Ledger Sync replicates customer ledgers from the billing service to regional read stores. The current store is a single [OLTP](# "Online transaction processing: many small, concurrent reads and writes") database that is close to its write ceiling[^1]. This review compares three options and recommends one.
+
+::: callout success
+### Recommendation
+Adopt **PostgreSQL with logical replication** for the primary ledger, and keep the regional read stores on managed Postgres replicas. Revisit a distributed SQL engine in Q3 if write volume doubles again.
+:::
+
+::: callout warning
+### Freeze window
+The billing freeze starts Dec 18. Nothing in this plan ships before Jan 6.
+:::
+
+## Where we are today
+
+::: metrics
+### Current load
+- p95 write latency: 48 ms [+12%]{.up .red} vs last month
+- Replication lag: 3.4 s [+0.9 s]{.up .red} vs last month
+- Failed syncs per day: 112 [-30%]{.down .green} vs last month
+- Storage: 1.84 TB [+6%]{.up} vs last month
+:::
+
+::: metrics cols=3
+### Business impact
++++ Ledgers synced per day
+2.4M
+[+18%]{.up .green} vs Q3
+Peak day was Black Friday
+
++++ Regions served
+6
+[+2]{.badge .up .green} this year
+
++++ Support tickets
+42
+[-9%]{.down .green} vs Q3
+:::
+
+::: callout info
+### Why now
+Write volume grew 18% this quarter, and replication lag now breaks the 2 second target on busy days.
+:::
+
+## Options
+
+::: compare mobile=tabs
+### PostgreSQL 17
+- Mature logical replication
+- Team already runs it
+- Vertical scaling limit around 4x today
+
+### CockroachDB
+- Horizontal writes across regions
+- New operational model for SRE
+- Higher licence cost
+
+### DynamoDB
+- Fully managed, scales on demand
+- Ledger joins move into application code
+- Vendor lock-in
+:::
+
+## Evaluation notes
+
+::: cards cols=2
++++ Performance
+Write benchmark on production-shaped data, 3 runs each.
+
+| Engine | Writes/s | p95 ms |
+|---|---|---|
+| PostgreSQL 17 | 21000 | 31 |
+| CockroachDB | 34000 | 44 |
+| DynamoDB | 40000 | 19 |
+
++++ Runbook
+## Step 1
+
+Reuse the existing PostgreSQL runbooks, backups and on-call training.
+
+## Step 2
+
+Schedule major upgrades in a short write pause; minor upgrades run online.
+
++++ Cost
+[Open]{.badge}
+
+Estimated monthly cost at 2x load: Postgres $9.1K, Cockroach $16.4K, Dynamo $12.8K.
+
++++ Risk
+[At risk]{.badge .yellow}
+
+Cross-region failover for Postgres still needs a tested runbook.
+:::
+
+## Migration detail
+
+::: tabs mobile=accordion
+### Schema
+No schema change. We add a `sync_version` column to every ledger table for idempotent replays.
+
+### Replication
+Logical replication slots per region, monitored for lag and slot growth.
+
+***
+
+Slots older than 24 hours page the on-call engineer.
+
+### Rollback
+Keep the old primary writable for 7 days and dual-write behind a flag.
+:::
+
+```mermaid
+graph LR
+  Billing[Billing service] --> Primary[(Postgres primary)]
+  Primary -->|logical replication| EU[(EU replica)]
+  Primary -->|logical replication| US[(US replica)]
+  Primary -->|logical replication| APAC[(APAC replica)]
+```
+
+## Plan
+
+::: progress
+### Readiness
+- Benchmarks: 100%
+- Runbooks: 60%
+- Security review: 3/5
+- Load test: 20%
+:::
+
+::: timeline dir=across
+### Milestones
+- 2026-12-01: Review opened
+- 2026-12-18: Billing freeze
+- 2027-01-06: Shadow writes
+- 2027-01-15: Decision
+- 2027-02: Cutover
+:::
+
+::: steps
+### Cutover procedure
+1. Enable dual writes behind the `ledger_pg` flag
+2. Backfill history and compare checksums
+3. Switch reads region by region
+4. Disable writes to the old primary
+:::
+
+::: board
+### To do
+- Failover runbook
+- Cost alerts
+
+### Doing
+- Load test harness [At risk]{.badge .yellow}
+- Slot lag dashboard
+
+### Done
+- Benchmarks
+- Schema review
+:::
+
+::: table search filter=Status,Area sort=Due hide=Notes mobile=cards
+### Open questions
+
+| Question | Area | Owner | Status | Due | Notes |
+|---|---|---|---|---|---|
+| Max tolerated replication lag | Product | Priya | Done | 2026-12-05 | 2 s agreed |
+| Slot retention policy | SRE | Marco | In progress | 2026-12-20 | draft in wiki |
+| Encryption at rest keys | Security | Lena | Blocked | 2027-01-08 | waiting on KMS quota |
+| Failover drill schedule | SRE | Marco | At risk | 2027-01-10 | needs staging capacity |
+| Read replica sizing | Data | Sam | Open | 2027-01-12 | none |
+| Backfill throttling | Data | Sam | In progress | 2026-12-22 | none |
+
+:::
+
+::: tree collapse
+### Affected services
+- billing
+  - ledger-writer
+  - invoice-api
+- sync
+  - sync-worker
+  - sync-scheduler
+- reporting
+  - finance-exports
+:::
+
+::: section theme=warm
+### Finance sign-off
+
+Finance needs the cost model before the decision meeting. Budget is [12% over plan]{.red}; [finance must sign off by Jan 8]{.highlight}.
+
+::: callout tip
+### Budget
+The 2027 platform budget already includes $10K per month for ledger storage.
+:::
+
+:::
+
+::: details
+### Rejected alternative: stay on the current store
+Sharding the current store by customer would buy about six months, but every report would need a fan-out query and the sync worker would need a shard map.
+:::
+
+::: callout danger
+### Do not
+Do not delete the old primary until the 7 day rollback window has passed.
+:::
+
+[^1]: Measured over the last 30 days on the production primary.

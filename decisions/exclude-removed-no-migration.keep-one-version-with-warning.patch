@@ -1,0 +1,13 @@
+diff --git a/docs/SPEC-v1.3-draft.md b/docs/SPEC-v1.3-draft.md
+index 584c219..f8a7859 100644
+--- a/docs/SPEC-v1.3-draft.md
++++ b/docs/SPEC-v1.3-draft.md
+@@ -950,7 +950,7 @@ Dropped: W207 (`exclude=`; now plain W202), W210 (unknown metric key; there are
+ | 10 | An unclosed block runs to its parent's closer or to the end of the file, **and** the HTML viewer shows a visible warning banner at the top of the page (plus W101 in the warnings panel). |
+ | 11 | `+++` is the child marker. |
+ | 12 | `block` is the implicit first key on the opener. |
+-| 13 | We are pre-release: `exclude=` is removed entirely, with no migration. The spec carries no deprecation paths for old V1 syntax; `fmt` keeps only trivial rewrites (`--- Label`, `uses:`, opener titles). |
++| 13 | We are pre-release: `exclude=` is kept for one version, with a warning. The spec carries no deprecation paths for old V1 syntax; `fmt` keeps only trivial rewrites (`--- Label`, `uses:`, opener titles). |
+ | 14 | Token themes, not CSS packs, in V1.3. Making and including your own theme must be easy: one `NAME.theme.json` next to the document (§9.2). |
+ | 15 | Adopt pinned-decision-tests. Installation happens separately. |
+ | (rev 2) | Callout tone is optional. `::: callout warning` is canonical, `tone=warning` works, and no tone gives a plain note. |

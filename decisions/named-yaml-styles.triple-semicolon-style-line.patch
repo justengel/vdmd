@@ -1,0 +1,23 @@
+diff --git a/docs/SPEC-v1.3-draft.md b/docs/SPEC-v1.3-draft.md
+index 4d57404..c849a1f 100644
+--- a/docs/SPEC-v1.3-draft.md
++++ b/docs/SPEC-v1.3-draft.md
+@@ -919,7 +919,7 @@ Dropped: W207 (`exclude=`; now plain W202), W210 (unknown metric key; there are
+ | (rev 2) | Callout tone is optional. `::: callout warning` is canonical, `tone=warning` works, and no tone gives a plain note. |
+ | (rev 3) | A badge is its own line, with no `Status:` label. `.badge` is a rounded pill whose look comes from theme tokens. |
+ | (rev 3) | `highlight=` is dropped. Value styling moves out of the opener and out of the cells. |
+-| (rev 4) | Named styles in YAML front matter under `styles:`; `style=` on openers (`style=a,b`, later wins; `style=name:Column` for tables); `[x]{.name}` inline. |
++| (rev 4) | Style line `;;; badge=... ;;;` at file and block level; `style=` on openers (`style=a,b`, later wins; `style=name:Column` for tables); `[x]{.name}` inline. |
+ | (rev 4) | A `style` fence inside a block is a flat value map with no style name; it applies to that block automatically and wins conflicts. (Unchanged in revision 5.) |
+ | (rev 5) | Style values list only built-in class words (`badge`, colors, `bold`, `up`/`down`/`flat`); no `icon:` or other visual properties. All visuals come from themes. |
+ | (rev 5) | Matching runs only where a block opts in with `style=`, and only against a table cell's whole text: exact, case-sensitive, trimmed. Prose matching is removed. |
+@@ -1072,7 +1072,8 @@ styles:
+     On hold: badge yellow
+ ---
+ 
+-::: table search filter=Status:Open|Blocked,Area sort=Due hide=Notes limit=20 style=status:Status
++::: table search filter=Status:Open|Blocked,Area sort=Due hide=Notes limit=20 
++;;; badge=Done:green,Blocked:red,"On hold":yellow ;;;
+ ### Open questions
+ 
+ | Question | Area | Owner | Status | Due | Notes |

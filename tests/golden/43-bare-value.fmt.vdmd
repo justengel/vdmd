@@ -1,0 +1,12 @@
+::: cards mobile=carousel cols=3
+### A
+One.
+:::
+
+::: compare mobile=tabs
+### X
+x
+
+### Y
+y
+:::
