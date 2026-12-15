@@ -1,5 +1,23 @@
 # Changelog
 
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/). The revision tables further down record how the format changed while V1.3 was designed.
+
+## [0.1.0] - 2026-12-15
+
+First public release.
+
+### Added
+
+- vdoc markdown (`.vdmd`): Markdown plus blocks for cards, tabs, callouts, sections, figures, metrics, tables and trees, with named styles and token themes.
+- A single-file browser viewer with Settings for appearance (Auto, Light, Dark), theme, density and text size. Themes have light and dark variants.
+- Command-line tools: `vdmd fmt`, `vdmd lint` and `vdmd open`.
+- Windows bundle with double-click through `vdmd-open.exe`, built at install time by the C# compiler that ships with Windows. `vdmd.sh` for macOS and Linux. No Node and no server are needed to view files.
+- One-line installers: `install.ps1` (Windows) and `install.sh` (macOS/Linux).
+- Browser extension (Manifest V3) for `.vdmd` files opened from disk, raw GitHub and gists.
+- Downloads: `vdmd-windows.zip`, `vdmd-unix.tar.gz`, `vdmd-extension.zip`, `vdmd-viewer.html`, `install.ps1`, `install.sh`, and `SHA256SUMS.txt`.
+
+## Design history
+
 How the vdoc markdown format changed while V1.3 was designed. These tables were section 0 of [SPEC.md](SPEC.md); SPEC.md now describes only the current rules.
 
 "Revision" numbers are the design rounds of the V1.3 draft. The "prototype" and "rev 1" are the first working version, before V1.3.

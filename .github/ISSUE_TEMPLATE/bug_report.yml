@@ -1,0 +1,32 @@
+name: Bug report
+description: Something does not work as described
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Include the .vdmd text, what you expected, and what you saw.
+    validations:
+      required: true
+  - type: dropdown
+    id: how
+    attributes:
+      label: How did you open the file?
+      options:
+        - Windows bundle or double-click
+        - macOS/Linux vdmd.sh
+        - Browser extension
+        - Node CLI (vdmd)
+        - GitHub Pages
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: vdmd version
+      description: Shown in the viewer Settings menu (About).
+  - type: input
+    id: env
+    attributes:
+      label: Operating system and browser

@@ -1,7 +1,8 @@
 name: Release
 
-# On a version tag (v*), builds the prebuilt downloads and attaches them to a
-# GitHub Release. Users of the downloads do not need Node or npm.
+# On a version tag (v*), builds the prebuilt downloads, writes SHA256SUMS.txt and
+# creates a GitHub Release whose notes are the matching CHANGELOG.md section.
+# Users of the downloads do not need Node or npm.
 on:
   push:
     tags:
@@ -14,16 +15,37 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
       - run: npm test
       - run: npm run bundle
-      - uses: softprops/action-gh-release@v2
+      - name: Check that the tag matches package.json and the extension manifest
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          test "$v" = "$(node -p "require('./package.json').version")"
+          test "$v" = "$(node -p "require('./extension/manifest.json').version")"
+      - name: Release notes from CHANGELOG.md
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          awk -v v="$v" '
+            $0 ~ "^## \\[" v "\\]" { on = 1; next }
+            on && /^## / { exit }
+            on { print }
+          ' CHANGELOG.md > release-notes.md
+          if [ ! -s release-notes.md ]; then echo "No CHANGELOG.md section for $v" >&2; exit 1; fi
+          cat release-notes.md
+      - name: SHA256 checksums
+        run: |
+          cd dist
+          sha256sum vdmd-windows.zip vdmd-unix.tar.gz vdmd-extension.zip vdmd-viewer.html install.ps1 install.sh > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
+          body_path: release-notes.md
           files: |
             dist/vdmd-windows.zip
             dist/vdmd-unix.tar.gz
@@ -31,4 +53,4 @@ jobs:
             dist/vdmd-viewer.html
             dist/install.ps1
             dist/install.sh
-          generate_release_notes: true
+            dist/SHA256SUMS.txt

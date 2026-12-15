@@ -2,6 +2,15 @@
   "name": "vdmd",
   "version": "0.1.0",
   "description": "vdoc markdown: Markdown for standard browser UI components",
+  "keywords": [
+    "markdown",
+    "vdmd",
+    "vdoc",
+    "viewer",
+    "documentation",
+    "documents",
+    "browser"
+  ],
   "author": "Justin Engel",
   "license": "MIT",
   "repository": {
@@ -17,6 +26,13 @@
   "bin": {
     "vdmd": "bin/vdmd.js"
   },
+  "exports": {
+    ".": "./src/index.js",
+    "./package.json": "./package.json"
+  },
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "test": "vitest run",
     "fmt": "node bin/vdmd.js fmt",
@@ -24,6 +40,15 @@
     "build": "node scripts/build-viewer.js",
     "bundle": "node scripts/build-bundles.js"
   },
+  "files": [
+    "bin/",
+    "src/",
+    "scripts/build-viewer.js",
+    "viewer/",
+    "assets/",
+    "README.md",
+    "LICENSE"
+  ],
   "dependencies": {
     "dompurify": "^3.5.1",
     "esbuild": "^0.28.2",
@@ -34,14 +59,5 @@
   },
   "devDependencies": {
     "vitest": "^5.1.2"
-  },
-  "files": [
-    "bin/",
-    "src/",
-    "scripts/build-viewer.js",
-    "viewer/",
-    "assets/",
-    "README.md",
-    "LICENSE"
-  ]
+  }
 }
