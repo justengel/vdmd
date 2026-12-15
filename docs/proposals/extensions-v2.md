@@ -134,7 +134,7 @@ export function render(block, ui) {
 - The block becomes an `<iframe sandbox="allow-scripts">`, **without** `allow-same-origin`. It has an opaque origin, no access to the viewer page, cookies or storage, no top navigation, no popups and no forms.
 - Data goes in once with `postMessage` (the same `block` object as in shadow mode, as plain data). Only a requested height comes back. The viewer ignores every other message and checks `event.source`.
 - The frame's own CSP is `default-src 'none'; script-src` (the extension's hash or its packaged file)`; style-src 'unsafe-inline'; img-src data:`, so it has no network either.
-- **In the browser extension**, the frame is a page listed under `sandbox` in the extension manifest. Chrome lets locally added code run there without extension APIs, which keeps the store's "no remotely hosted code" policy: the browser extension's own code stays fixed, and code the person adds runs only in that sandbox.
+- **In the browser extension**, the frame is a page listed under `sandbox` in the extension manifest. Sandboxed pages have no access to extension APIs and have their own CSP. The browser extension's own code stays fixed; only code the person picked runs, and it runs only in that sandbox. Whether the Chrome Web Store accepts this is still open (§11, question 7).
 
 ### 6.3 What an extension can never do
 
@@ -157,10 +157,12 @@ vdmd ext remove acme-chart
 
 **Browser extension**
 
-- The options page gets an *Extensions* list: **Add folder or .zip**, an on/off switch per extension, and *Remove*.
-- Packages are stored in the browser extension's storage with their hashes.
-- Added extensions always run in frame mode (§6.2).
-- Nothing is ever added from a web page; the options page is the only way in.
+The browser extension can host local vdmd extensions:
+
+- **Files the person picks, nothing else.** The options page gets an *Extensions* list with **Add folder or .zip** (a file picker), an on/off switch per extension, and *Remove*. Code is never fetched from a URL, and nothing is ever added from a web page, a document or a message. The options page is the only way in.
+- **Stored locally with hashes.** Packages are kept in the browser extension's own storage, each with its SHA-256.
+- **Always frame mode** (§6.2). Picked code runs only in the browser extension's sandboxed page, never in a content script, the page or the service worker.
+- **Where they run.** By default they run on pages the browser extension already renders (local files and raw GitHub). On a hosted viewer they run only when that viewer allows it (§8).
 
 **Operator build**
 
@@ -169,7 +171,7 @@ vdmd ext remove acme-chart
   "extensions": ["./extensions/acme-chart", "./extensions/acme-roadmap"],
   "themes": ["./themes/acme.theme.json"],
   "allowLocalThemes": true,
-  "allowLocalExtensions": false
+  "allowLocalExtensions": "off"
 }
 ```
 
@@ -177,12 +179,28 @@ vdmd ext remove acme-chart
 
 ## 8. Operator settings (rule 5)
 
-| Setting | Default | Effect when `false` |
+| Setting | Values (default first) | Effect |
 |---|---|---|
-| `allowLocalThemes` | `true` | *Add theme file* is hidden, and themes stored in the browser are ignored on this viewer. |
-| `allowLocalExtensions` | `true` | The page carries `<meta name="vdmd-local-extensions" content="off">`, and the browser extension doesn't run local extensions on that page. Their blocks show the placeholder with **W605** (`local extensions are turned off on this viewer`). |
+| `allowLocalThemes` | `true`, `false` | `false`: *Add theme file* is hidden, and themes stored in the browser are ignored on this viewer. |
+| `allowLocalExtensions` | `"opt-in"`, `"off"`, `"on"` | See below. |
 
-Operator-bundled extensions are always on: the operator chose them.
+`allowLocalExtensions` values:
+
+- **`"opt-in"`** (default for every hosted viewer): local extensions don't run until the person turns them on for that site (see below).
+- **`"off"`**: local extensions never run there. Their blocks show the placeholder with **W605** (`local extensions are turned off on this viewer`).
+- **`"on"`**: local extensions run there without asking, for example on a company's internal viewer.
+
+The page states its setting in `<meta name="vdmd-local-extensions" content="opt-in|off|on">`; the browser extension reads it and never runs local code against it. Local pages (files opened from disk, launcher pages) behave as `"on"`, because they are the person's own machine. Operator-bundled extensions are always on: the operator chose them.
+
+**Decided (Justin, Dec 15, 2026): vdmd's own hosted site** (GitHub Pages, a future vdmd.com) **ships with local extensions off by default, and they can be turned on.** It uses `"opt-in"`: nothing local runs until the person turns it on. An operator can pick `"off"` or `"on"` for their own deployment.
+
+**The person's opt-in.** On an `"opt-in"` viewer with the browser extension installed, Settings shows **Run my local vdmd extensions on this site** (off). Turning it on:
+
+- asks the browser for permission to that one site (an optional host permission, requested only at that moment);
+- is remembered in the browser extension's storage, not in the page, so a page can't switch it on by itself;
+- can be turned off again in Settings or in the browser extension's options.
+
+Until then, extension blocks show the placeholder with **W605**.
 
 **Name conflicts.** If two sources provide the same name, the operator's build wins over local extensions, with lint **W603** (`two extensions named acme-chart; using the viewer's own`).
 
@@ -208,8 +226,13 @@ Operator-bundled extensions are always on: the operator chose them.
 
 1. **Network.** Should an operator be able to grant an extension specific origins (added to `connect-src`) for live data, or stay offline-only in V2?
 2. **WebAssembly.** Allow `'wasm-unsafe-eval'` for operator-bundled extensions only, as an explicit per-extension flag?
-3. **Default for `allowLocalExtensions` on vdmd's own hosted site.** On (the person's own code, in a sandbox) or off?
-4. **Signing.** Are recorded SHA-256 hashes enough for local installs, or should operator bundles be signed?
-5. **Shadow vs frame default for operator extensions.** Shadow is lighter and themes cleanly; frame is stronger isolation. Should operators be allowed to force frame mode for every extension?
-6. **Printing and export.** Frame-mode blocks don't print with the page. Should extensions provide a static SVG or text fallback for print and for `vdmd` HTML export?
-7. **Firefox and Safari.** Confirm that sandboxed extension pages work the same way before the browser extension supports them.
+3. **Signing.** Are recorded SHA-256 hashes enough for local installs, or should operator bundles be signed?
+4. **Shadow vs frame default for operator extensions.** Shadow is lighter and themes cleanly; frame is stronger isolation. Should operators be allowed to force frame mode for every extension?
+5. **Printing and export.** Frame-mode blocks don't print with the page. Should extensions provide a static SVG or text fallback for print and for `vdmd` HTML export?
+6. **Firefox and Safari.** Confirm that sandboxed extension pages work the same way before the browser extension supports them.
+7. **Chrome Web Store policy for picked code in the sandboxed page.** This needs confirming, ideally with a test submission, before the feature ships. As of Dec 15, 2026, the current documents say:
+   - The MV3 requirements ([Additional Requirements for Manifest V3](https://developer.chrome.com/docs/webstore/program-policies/mv3-requirements)) forbid running logic from a remote source. The only APIs they name as exceptions are the Debugger and User Scripts APIs. They also state: "code run in contexts that are isolated from extension APIs (such as iframes and sandboxed pages) are exempt from the restriction on loading code from remote sources". It must still be possible to determine the extension's full functionality, and its user data policies still apply.
+   - The [manifest `sandbox` reference](https://developer.chrome.com/docs/extensions/reference/manifest/sandbox) confirms that sandboxed pages have no extension APIs, a unique origin, their own CSP (`eval` and inline scripts allowed there), and must not use `allow-same-origin`.
+   - [Deal with remote hosted code violations](https://developer.chrome.com/docs/extensions/develop/migrate/remote-hosted-code) recommends a sandboxed iframe for evaluating code in a DOM context. It also points to the [User Scripts API](https://developer.chrome.com/docs/extensions/reference/api/userScripts) for user-supplied code. That API injects into web pages and needs the person to turn on **Allow User Scripts** (Chrome 138 and later), so it doesn't fit frame mode.
+
+   Reading: the sandboxed-page design matches the documented exemption, and the code isn't fetched remotely at all (the person picks local files). Risks: whether a reviewer treats person-picked code like remote code, and whether the listing and privacy policy describe the feature clearly enough. Fallback if it's rejected: ship extension support only in the launcher, the CLI and operator builds, and leave it out of the store build.
