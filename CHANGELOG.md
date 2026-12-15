@@ -2,6 +2,16 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/). The revision tables further down record how the format changed while V1.3 was designed.
 
+## [Unreleased]
+
+### Security
+
+- Built viewer pages now use a hash-based Content Security Policy: only the viewer's own scripts and the bundled Mermaid can run (no `unsafe-inline`, no `unsafe-eval`), so even a sanitizer bypass could not run a script.
+- The sanitizer adds an explicit URL allow-list (http, https, mailto, tel, in-page and relative links; raster data images), forces `rel="noopener noreferrer"` on links that open elsewhere, and refuses SVG, MathML, templates and frames in documents.
+- Mermaid diagrams cannot change `htmlLabels`, `dompurifyConfig`, `themeCSS` or fonts through directives, and diagram CSS that would load anything is dropped.
+- On pages opened from disk, images on a network path (`//host/...`) are not loaded.
+- `vdmd open` on Windows names the page with letters, digits, `_`, `.` and `-` only and percent-encodes cmd.exe syntax characters in the page URL; the Windows launchers check image paths again after unescaping.
+
 ## [0.1.0] - 2026-12-15
 
 First public release.
