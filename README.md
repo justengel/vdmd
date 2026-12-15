@@ -1,16 +1,70 @@
 # vdoc markdown
 
-## Get started
+**Markdown that renders as real browser UI: cards, tabs, metrics, callouts and more, written as plain text.**
 
-1. **Install with one line** (per user, no admin, no Node). Windows PowerShell: `irm https://github.com/justengel/vdmd/releases/latest/download/install.ps1 | iex`. macOS or Linux: `curl -fsSL https://github.com/justengel/vdmd/releases/latest/download/install.sh | sh`.
-2. **Open files:** double-click any `.vdmd` file (Windows, after step 1), or run `vdmd file.vdmd` in a new terminal.
-3. **Or use the browser extension** for Chrome, Brave or Edge, which also renders `.vdmd` files opened from GitHub or a gist. See [Viewing .vdmd files](#viewing-vdmd-files).
+[![CI](https://github.com/justengel/vdmd/actions/workflows/ci.yml/badge.svg)](https://github.com/justengel/vdmd/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/justengel/vdmd)](https://github.com/justengel/vdmd/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+[Live showcase](https://justengel.github.io/vdmd/showcase.html) · [Cheat sheet](https://justengel.github.io/vdmd/cheat-sheet.html) · [Viewer](https://justengel.github.io/vdmd/vdmd-viewer.html) · [Install](#install) · [Syntax](#syntax-at-a-glance)
+
+![The q4-launch sample: the .vdmd source on the left, the same file rendered in the viewer on the right](docs/images/source-and-rendered.png)
+
+## Why vdmd
+
+- **Written like Markdown.** Blocks are fenced with `:::` lines and spans use `[text]{.word}`, so a `.vdmd` file is easy for people and AI agents to write, read and diff.
+- **Renders as real UI.** The viewer turns those blocks into standard browser components: cards, tabs, metric tiles, callouts, badges, filterable tables and more.
+- **Nothing implied.** Nothing changes meaning unless the author wrote it explicitly, or it is standard Markdown practice. There are no automatic status colors, no derived arrows and no guessed titles.
+- **No install needed to view.** A rendered page is a self-contained HTML file that opens in any browser, with no Node and no server. On Windows, double-clicking a `.vdmd` file opens it rendered.
+- **Readable on GitHub.** Files end in `.vdmd` and stay readable as plain text; on GitHub the block markers show as text, and tables, lists and headings render normally.
+- **Safe by design.** Documents never run code: raw HTML shows as text, and all output is sanitized.
+
+## Before and after
+
+The same few lines, as plain text and in the viewer:
+
+```text
+::: metrics
+- Revenue: $1.25M [+8%]{.up .green} vs Q3
+- Churn: 2.1% [-0.4%]{.down .green} vs Q3
+:::
+
+::: cards cols=2
+### Build
+[Done]{.badge .green}
+
+### QA
+[Blocked]{.badge .red}
+:::
+```
+
+In the viewer, this becomes two metric tiles with green up and down arrows, and two cards with a green **Done** badge and a red **Blocked** badge, as in the picture above.
+
+## Install
+
+Install with one line, per user, with no admin and no Node.
+
+### Windows (PowerShell)
+
+```powershell
+irm https://github.com/justengel/vdmd/releases/latest/download/install.ps1 | iex
+```
+
+### macOS / Linux
+
+```sh
+curl -fsSL https://github.com/justengel/vdmd/releases/latest/download/install.sh | sh
+```
+
+## Quick start
+
+1. **Open files:** double-click any `.vdmd` file (Windows, after installing), or run `vdmd file.vdmd` in a new terminal.
+2. **Or use the browser extension** for Chrome, Brave or Edge, which also renders `.vdmd` files opened from GitHub or a gist. See [Viewing .vdmd files](#viewing-vdmd-files).
+3. **Or try it online:** drop a file onto the [hosted viewer](https://justengel.github.io/vdmd/vdmd-viewer.html).
 
 **vdoc markdown** (vdoc md for short) is GitHub-Flavored Markdown plus a small set of blocks: cards, tabs, metrics, filter tables, timelines and more. Files end in `.vdmd`. A file reads cleanly as plain text and on GitHub. In the viewer it renders as standard browser UI with no document scripts. The folder, package and CLI are called `vdmd`.
 
-![The showcase sample in the viewer, on a desktop window and on a phone](docs/images/showcase.png)
-
-Try it online, once the repository is public and GitHub Pages is on: [cheat sheet](https://justengel.github.io/vdmd/cheat-sheet.html) (index: [justengel.github.io/vdmd](https://justengel.github.io/vdmd/)). Until then, the samples are in [`docs/samples/`](docs/samples/).
+![The showcase sample in the viewer, in dark mode](docs/images/showcase-dark.png)
 
 The full grammar is in [SPEC.md](SPEC.md) (V1.3).
 
@@ -69,13 +123,28 @@ Removed in V1.3 (pre-release, no migration): automatic status colors and `Key: V
 
 Viewing never needs Node, npm or a server. Pick one of these:
 
-The one-line installers in [Get started](#get-started) do the Windows or macOS/Linux setup below for you: they download the latest release, put it in a per-user folder (`%LOCALAPPDATA%\vdmd` on Windows, `~/.local/share/vdmd` on macOS and Linux) and set up double-click and the `vdmd` command. They work once the first release is published.
+The one-line installers in [Install](#install) do the Windows or macOS/Linux setup below for you: they download the latest release, put it in a per-user folder (`%LOCALAPPDATA%\vdmd` on Windows, `~/.local/share/vdmd` on macOS and Linux) and set up double-click and the `vdmd` command.
 
 ### 1. Windows: the download bundle (no Node)
 
 Download `vdmd-windows.zip` from the [Releases](https://github.com/justengel/vdmd/releases) page and unzip it anywhere, for example `C:\Users\<you>\vdmd-windows`. The folder is ready to use as is: it contains the launcher (`vdmd.cmd`, `vdmd.ps1`), the viewer (`vdmd-viewer.html`) and the icon. It uses only Windows PowerShell 5.1, which is part of Windows.
 
-- **One file from a terminal or an agent:** `vdmd.cmd path\to\file.vdmd` (or `powershell -ExecutionPolicy Bypass -File vdmd.ps1 path\to\file.vdmd`). It writes a self-contained page to `%TEMP%\vdmd-open\` and opens it in your default browser (Brave, if that is your default). Add `--browser chrome|edge|firefox|<exe>` to choose another browser, `--no-open` to only write the page and print its path, or `--out file.html` to save the page somewhere else.
+- **One file from a terminal or an agent:**
+
+  ```bat
+  vdmd.cmd path\to\file.vdmd
+  ```
+
+  or
+
+  ```powershell
+  powershell -ExecutionPolicy Bypass -File vdmd.ps1 path\to\file.vdmd
+  ```
+
+  It writes a self-contained page to `%TEMP%\vdmd-open\` and opens it in your default browser (Brave, if that is your default). Options:
+  - `--browser chrome|edge|firefox|<exe>`: choose another browser
+  - `--no-open`: only write the page and print its path
+  - `--out file.html`: save the page somewhere else
 - **Double-click:** run `install.cmd` once. It associates `.vdmd` with this folder for your user account only (`HKCU\Software\Classes`, no admin). After that, double-clicking a `.vdmd` file opens it rendered. install.cmd compiles a small launcher, `vdmd-open.exe`, from `vdmd-open.cs` with the C# compiler built into Windows (only the source ships). A double-click runs it directly, with no console window: it writes a page of a few KB that loads the viewer files from this folder, skips unchanged pages and images, and does not open a second tab if you double-click the same file again within a few seconds. If the compiler is missing, opening falls back to `wscript.exe` and a `vdmd-open.vbs` shim that starts PowerShell hidden. Pages from `vdmd file.vdmd --out page.html` are still one self-contained file. `uninstall.cmd` undoes it and restores any earlier association.
 - **Optional:** `install.cmd --path` also adds the folder to your user PATH, so `vdmd file.vdmd` works from any terminal opened afterwards. `uninstall.cmd` removes it again.
 - Keep the folder where it is. If you move it, run `install.cmd` again.
@@ -107,9 +176,9 @@ The extension bundles all of its code, including DOMPurify and Mermaid. It loads
 
 The extension is not published to any store.
 
-### 3. Hosted viewer, for sharing (once the repository is public)
+### 3. Hosted viewer, for sharing
 
-When the repository is public and GitHub Pages is on, `https://justengel.github.io/vdmd/vdmd-viewer.html` is the viewer as a single web page. Send someone that link and they can drop a `.vdmd` file onto it or use **Open**. Nothing is uploaded. For a raw `.vdmd` link on the web, `?src=<url>` also works when that server allows it.
+`https://justengel.github.io/vdmd/vdmd-viewer.html` is the viewer as a single web page. Send someone that link and they can drop a `.vdmd` file onto it or use **Open**. Nothing is uploaded. For a raw `.vdmd` link on the web, `?src=<url>` also works when that server allows it.
 
 You can also send someone the single file `vdmd-viewer.html` itself (it is in the Windows zip). They double-click it and drop a `.vdmd` file onto the page.
 
@@ -117,7 +186,15 @@ You can also send someone the single file `vdmd-viewer.html` itself (it is in th
 
 ### Node users: `npx vdmd`
 
-If you already use Node.js, `npx vdmd open file.vdmd`, `npx vdmd lint file.vdmd` and `npx vdmd fmt file.vdmd` will work once `vdmd` is published to npm. It is not published yet; publishing is a later step. Everyone else can ignore this: the installers above do not use Node.
+If you already use Node.js, these will work once `vdmd` is published to npm:
+
+```sh
+npx vdmd open file.vdmd
+npx vdmd lint file.vdmd
+npx vdmd fmt file.vdmd
+```
+
+It is not published yet; publishing is a later step. Everyone else can ignore this: the installers above do not use Node.
 
 
 Everything here is optional. Viewing files does not need it (see [Viewing .vdmd files](#viewing-vdmd-files)).
@@ -150,7 +227,20 @@ The toolbar has the file name, **Open**, a **warnings** count that opens the lin
 
 ### `vdmd open` and `vdmd register` (Node, optional)
 
-From a clone, after `npm install`, `node bin/vdmd.js open path/to/file.vdmd` does what the launchers above do, using Node. `--browser`, `--no-open` and `--watch` (re-render on save, the page reloads every 2 seconds) work here. `node bin/vdmd.js register` / `unregister` associate `.vdmd` through Node instead of the bundle's `install.cmd`. On Windows the bundle is the simpler choice, because it needs no Node.
+From a clone, after `npm install`, this does what the launchers above do, using Node:
+
+```sh
+node bin/vdmd.js open path/to/file.vdmd
+```
+
+`--browser`, `--no-open` and `--watch` (re-render on save, the page reloads every 2 seconds) work here. To associate `.vdmd` through Node instead of the bundle's `install.cmd`:
+
+```sh
+node bin/vdmd.js register
+node bin/vdmd.js unregister
+```
+
+On Windows the bundle is the simpler choice, because it needs no Node.
 
 ### CLI (Node, optional)
 
