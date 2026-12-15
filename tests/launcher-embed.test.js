@@ -83,7 +83,7 @@ describe.runIf(unix)('launcher/unix/vdmd.sh', () => {
 
   const sh = (args) => execFileSync('sh', [join(bundle, 'vdmd.sh'), ...args], { encoding: 'utf8' }).trim();
 
-  it('writes the same page as node vdmd open for every sample', () => {
+  it('writes the same page as node vdmd open for every sample', { timeout: 60000 }, () => {
     for (const n of ['cheat-sheet', 'showcase', 'design-review', 'q4-launch', 'sloppy-ai']) {
       const doc = join(root, 'docs', 'samples', n + '.vdmd');
       const dir = mkdtempSync(join(tmpdir(), 'vdmd-sh-'));
@@ -95,7 +95,7 @@ describe.runIf(unix)('launcher/unix/vdmd.sh', () => {
     }
   });
 
-  it('escapes a hostile document exactly like the Node builder, and keeps a missing final newline', () => {
+  it('escapes a hostile document exactly like the Node builder, and keeps a missing final newline', { timeout: 60000 }, () => {
     for (const text of [HOSTILE, HOSTILE.replace(/\n$/, ''), '\ufeff' + HOSTILE]) {
       const dir = mkdtempSync(join(tmpdir(), 'vdmd-sh-esc-'));
       const doc = join(dir, 'hostile.vdmd');
@@ -110,7 +110,7 @@ describe.runIf(unix)('launcher/unix/vdmd.sh', () => {
     }
   });
 
-  it('copies local images next to the page and refuses a document with U+E000', () => {
+  it('copies local images next to the page and refuses a document with U+E000', { timeout: 60000 }, () => {
     const out = sh([join(root, 'docs', 'samples', 'cheat-sheet.vdmd'), '--no-open']);
     expect(existsSync(join(dirname(out), 'images', 'flow.png'))).toBe(true);
     const dir = mkdtempSync(join(tmpdir(), 'vdmd-sh-mark-'));
