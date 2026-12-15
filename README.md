@@ -330,3 +330,5 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Changes to the format are recorded in [C
 ## License
 
 [MIT](LICENSE) © 2026 Justin Engel
+
+Privacy: the browser extension collects no data. See [PRIVACY.md](PRIVACY.md).
