@@ -1,6 +1,9 @@
 ---
 theme: dark
 ---
+
+> **About this sample:** it is intentionally messy, written the way AI output often comes out (odd capitalization, braces and spacing). It shows that the viewer still renders it; the warnings and the unclosed-block banner you see are expected.
+
 # Weekly Status — Payments Revamp
 [At risk]{.badge .yellow}
 ::: {PROPS}
