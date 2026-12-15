@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-15
+
+Security hardening. No document format changes.
+
 ### Security
 
 - Built viewer pages now use a hash-based Content Security Policy: only the viewer's own scripts and the bundled Mermaid can run (no `unsafe-inline`, no `unsafe-eval`), so even a sanitizer bypass could not run a script.
@@ -11,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Mermaid diagrams cannot change `htmlLabels`, `dompurifyConfig`, `themeCSS` or fonts through directives, and diagram CSS that would load anything is dropped.
 - On pages opened from disk, images on a network path (`//host/...`) are not loaded.
 - `vdmd open` on Windows names the page with letters, digits, `_`, `.` and `-` only and percent-encodes cmd.exe syntax characters in the page URL; the Windows launchers check image paths again after unescaping.
+- The viewer's `?src=` opens only documents on its own origin inside the viewer's folder (on the hosted site, `/vdmd/`). Any other address is refused with a message before anything is fetched.
 
 ## [0.1.0] - 2026-12-15
 
