@@ -8,14 +8,42 @@ import MarkdownIt from 'markdown-it';
 import footnote from 'markdown-it-footnote';
 import vdmdPlugin from './plugin.js';
 
+// markdown-it runs with html:false, so documents cannot write tags; this is the
+// second line of defence. Markdown and the vdmd plugin never emit SVG, MathML,
+// templates or frames, so those are refused outright as well.
 export const PURIFY_CONFIG = {
-  FORBID_TAGS: ['style', 'script', 'iframe', 'object', 'embed', 'form', 'input', 'button', 'textarea', 'select', 'link', 'meta', 'base'],
-  FORBID_ATTR: ['style'],
+  FORBID_TAGS: ['style', 'script', 'iframe', 'frame', 'frameset', 'object', 'embed', 'form', 'input', 'button', 'textarea', 'select', 'link', 'meta', 'base', 'svg', 'math', 'template', 'noscript', 'portal'],
+  FORBID_ATTR: ['style', 'srcdoc', 'formaction', 'action'],
   ALLOW_DATA_ATTR: true,
   ALLOW_UNKNOWN_PROTOCOLS: false,
 };
 
+// Link and image URLs: only http(s), mailto, tel, in-page (#) and relative.
+// markdown-it and DOMPurify already refuse script URLs; this is an explicit
+// allow-list on top of them (control characters and whitespace removed first,
+// the way browsers read a URL).
+const SAFE_URL = /^(?:https?:|mailto:|tel:|#|[^a-z]|[a-z][a-z0-9+.-]*(?:[^a-z0-9+.\-:]|$))/i;
+const SAFE_IMG = /^(?:https?:|data:image\/(?:png|gif|jpe?g|webp|avif);|[^a-z]|[a-z][a-z0-9+.-]*(?:[^a-z0-9+.\-:]|$))/i;
+export function safeUrl(value, image = false) {
+  const v = String(value ?? '').replace(/[\u0000-\u0020\u007f-\u00a0\u1680\u180e\u2000-\u2029\u205f\u3000\ufeff]/g, '');
+  return (image ? SAFE_IMG : SAFE_URL).test(v);
+}
+
+const hooked = new WeakSet();
+function addHooks(purify) {
+  if (hooked.has(purify) || typeof purify.addHook !== 'function') return;
+  hooked.add(purify);
+  purify.addHook('afterSanitizeAttributes', (node) => {
+    for (const name of ['href', 'xlink:href', 'src']) {
+      if (node.hasAttribute && node.hasAttribute(name) && !safeUrl(node.getAttribute(name), name === 'src')) node.removeAttribute(name);
+    }
+    // a link that opens elsewhere never gets a handle on this page
+    if (node.hasAttribute && node.hasAttribute('target')) node.setAttribute('rel', 'noopener noreferrer');
+  });
+}
+
 export function makeSanitizer(purify) {
+  addHooks(purify);
   return (html) => purify.sanitize(html, PURIFY_CONFIG);
 }
 

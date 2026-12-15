@@ -14,6 +14,7 @@
 import { build, transform } from 'esbuild';
 import { readFileSync, writeFileSync, mkdirSync, statSync, cpSync, existsSync } from 'node:fs';
 import { join, dirname, resolve, basename } from 'node:path';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { CSS_NAMED_COLORS, CORE_COLORS } from '../src/spans.js';
@@ -64,11 +65,24 @@ function documentThemes(docPath, src) {
 }
 
 
+// Content Security Policy: the template allows inline scripts only so the build
+// can inline them; the built page allows exactly its own inline scripts (by
+// SHA-256 hash) plus the mermaid bundle that the viewer runs on demand, and
+// no eval. Anything a document could smuggle in has no matching hash.
+const CSP_LOOSE = "script-src 'unsafe-inline' 'unsafe-eval'";
+const sha256 = (text) => "'sha256-" + createHash('sha256').update(text, 'utf8').digest('base64') + "'";
+export function strictCsp(html, extraScripts = []) {
+  if (!html.includes(CSP_LOOSE)) throw new Error('viewer template: CSP script-src not found');
+  const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+  const hashes = [...new Set([...inline, ...extraScripts].map(sha256))];
+  return html.replace(CSP_LOOSE, "script-src " + hashes.join(' '));
+}
+
 // The page template for the split viewer. __VDMD_BASE__ is the file: URL of
 // the folder that holds vdmd-viewer.js, vdmd-viewer.css and vdmd-mermaid.js.
 export function litePage(template, version) {
   const out = template
-    .replace("script-src 'unsafe-inline' 'unsafe-eval'", "script-src 'unsafe-inline' 'unsafe-eval' file:")
+    .replace(CSP_LOOSE, 'script-src file:')
     .replace("style-src 'unsafe-inline'", "style-src 'unsafe-inline' file:")
     .replace(/<style>\s*\/\*VDMD_CSS\*\/\s*<\/style>/, '<link rel="stylesheet" href="__VDMD_BASE__vdmd-viewer.css">')
     .replace('<!--VDMD_MERMAID-->', '<script type="text/plain" id="vdmd-mermaid" data-src="__VDMD_BASE__vdmd-mermaid.js"><\/script>')
@@ -112,13 +126,15 @@ if (toDisk && existsSync(join(root, 'docs/samples/images'))) cpSync(join(root, '
 
   const template = readFileSync(join(root, 'viewer/index.html'), 'utf8');
   const globalThemes = themes.map((f) => [basename(f).replace(/(\.theme)?\.json$/i, '').toLowerCase(), readThemeFile(f)]);
-  const page = (sourceTag, docThemes = []) =>
-    template
+  // CSP hashes are taken from the page before any document is embedded, so
+  // nothing a document contains can ever be counted as an allowed script.
+  const shell = strictCsp(template
       .replace('/*VDMD_CSS*/', () => css.code)
-      .replace('<!--VDMD_SOURCE-->', () => [...globalThemes, ...docThemes].map(([r, j]) => themeTag(r, j) + '\n').join('') + sourceTag)
       .replace('<!--VDMD_MERMAID-->', () => mermaidTag)
       .replace('/*VDMD_JS*/', () => jsText)
-      .replaceAll('<!--VDMD_VERSION-->', () => VERSION);
+      .replaceAll('<!--VDMD_VERSION-->', () => VERSION), [mermaidJs]);
+  const page = (sourceTag, docThemes = []) =>
+    shell.replace('<!--VDMD_SOURCE-->', () => [...globalThemes, ...docThemes].map(([r, j]) => themeTag(r, j) + '\n').join('') + sourceTag);
 
   const outputs = [];
   const write = (name, html) => {

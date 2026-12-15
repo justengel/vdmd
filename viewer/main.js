@@ -566,7 +566,9 @@ function enhanceTabbed(block, kids, accordion = true) {
     const panelId = (kid.id = kid.id || nextId('panel'));
     tab.setAttribute('aria-controls', panelId);
     const lab = $(':scope > .vd-label', kid);
-    tab.innerHTML = lab ? lab.innerHTML : `Tab ${i + 1}`;
+    // copy the (already sanitised) label nodes; never re-parse HTML
+    if (lab) tab.replaceChildren(...Array.from(lab.childNodes, (c) => c.cloneNode(true)));
+    else tab.textContent = `Tab ${i + 1}`;
     for (const x of $$('[tabindex],a', tab)) {
       x.removeAttribute('tabindex');
       if (x.tagName === 'A') x.replaceWith(...x.childNodes);
@@ -979,7 +981,21 @@ function loadMermaid() {
   return mermaidApi;
 }
 
-const SVG_PURIFY = { USE_PROFILES: { svg: true, svgFilters: true }, FORBID_TAGS: ['foreignObject', 'script'], FORBID_ATTR: ['onload', 'onerror'] };
+const SVG_PURIFY = { USE_PROFILES: { svg: true, svgFilters: true }, FORBID_TAGS: ['foreignObject', 'script', 'iframe', 'object', 'embed', 'image', 'use', 'animate', 'set', 'animateMotion', 'animateTransform'], FORBID_ATTR: ['onload', 'onerror'] };
+
+// Mermaid's own <style> in a diagram: keep it only when it loads nothing
+// (no @import, no url() other than #fragment references to the diagram's own
+// gradients and markers). A diagram directive cannot fetch or inject CSS.
+const UNSAFE_CSS = /@import|url\(\s*['"]?(?!#)|expression\s*\(|javascript:|behavior\s*:|-moz-binding/i;
+DOMPurify.addHook('uponSanitizeElement', (node, data) => {
+  if (data.tagName === 'style' && UNSAFE_CSS.test(node.textContent || '')) node.textContent = '';
+});
+DOMPurify.addHook('afterSanitizeAttributes', (node) => {
+  if (node.hasAttribute && node.hasAttribute('style') && UNSAFE_CSS.test(node.getAttribute('style'))) node.removeAttribute('style');
+});
+
+// Config keys a diagram's %%{init}%% directive or front matter may not change.
+const MERMAID_SECURE = ['secure', 'securityLevel', 'startOnLoad', 'maxTextSize', 'maxEdges', 'suppressErrorRendering', 'htmlLabels', 'dompurifyConfig', 'themeCSS', 'fontFamily', 'altFontFamily'];
 
 async function renderMermaid(root) {
   const blocks = $$('pre.mermaid', root);
@@ -1015,6 +1031,7 @@ async function drawMermaid(root, m) {
     m.initialize({
       startOnLoad: false,
       securityLevel: 'strict',
+      secure: MERMAID_SECURE,
       theme: dark ? 'dark' : 'neutral',
       htmlLabels: false,
       flowchart: { htmlLabels: false },
@@ -1105,6 +1122,11 @@ function closeLint() {
 
 // A missing image shows a clear placeholder instead of a tiny broken-image icon.
 function markMissingImages(root) {
+  // A page opened from disk resolves "//host/x.png" to file://host/x.png, a
+  // network share (on Windows that sends the user's sign-in to that host).
+  if (window.location.protocol === 'file:') {
+    for (const img of $$('img', root)) if (/^\s*(\/\/|\\)/.test(img.getAttribute('src') || '')) img.setAttribute('src', 'about:blank#blocked-network-path');
+  }
   for (const img of $$('img', root)) {
     const fail = () => {
       if (img.classList.contains('vd-img-missing')) return;
