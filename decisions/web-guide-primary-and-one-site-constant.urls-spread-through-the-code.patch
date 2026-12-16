@@ -1,0 +1,12 @@
+diff --git a/bin/vdmd.js b/bin/vdmd.js
+index eebc23b..fbb144b 100644
+--- a/bin/vdmd.js
++++ b/bin/vdmd.js
+@@ -148,6 +148,7 @@ async function machineRegistry() {
+   return createRegistry(entries, { allowLocalExtensions: 'on' });
+ }
+ 
++// hosted guide: https://justengel.github.io/vdmd/vdmd-for-agents.md
+ async function describeMain(cmd, rest) {
+   const D = await import('../src/describe.js');
+   const { GUIDE_URL } = await import('../src/site.js');

@@ -40,6 +40,7 @@
         dt.items.add(new File([json], file.split('/').pop(), { type: 'application/json' }));
       } catch { /* theme stays missing */ }
     }
+    if (globalThis.VDMD_HOST) await globalThis.VDMD_HOST.ready;
     const input = document.getElementById('vd-file');
     input.files = dt.files;
     input.dispatchEvent(new Event('change', { bubbles: true }));

@@ -100,11 +100,25 @@ describe('props are validated before any extension code runs (§5)', () => {
 
 describe('registry', () => {
   const m = (name, extra = {}) => ({ ...good(), name, ...extra });
-  it('operator beats built-in beats local, with a conflict flag (W603)', () => {
-    const r = reg([m('vd-x'), 'builtin'], [m('vd-x', { version: '9.0.0' }), 'local'], [m('acme-y'), 'local'], [m('acme-y', { version: '2.0.0' }), 'operator']);
-    expect(r.resolve('vd-x')).toMatchObject({ state: 'ready', conflict: true });
+  it('one name, one syntax: the existing extension is kept, the newcomer is left out (W607)', () => {
+    const r = reg([m('vd-x'), 'builtin'], [m('vd-x', { version: '9.0.0' }), 'local'], [m('acme-y'), 'local'], [m('acme-y', { version: '2.0.0' }), 'operator'], [m('acme-z'), 'local'], [m('acme-z', { version: '3.0.0' }), 'local']);
+    expect(r.resolve('vd-x')).toMatchObject({ state: 'ready', conflict: { kept: 'builtin', dropped: 'local' } });
     expect(r.get('vd-x').source).toBe('builtin');
+    // a company (operator) extension is never replaced by a local one, and a
+    // built-in never by either
     expect(r.get('acme-y').source).toBe('operator');
+    expect(r.resolve('acme-y').conflict).toEqual({ kept: 'operator', dropped: 'local' });
+    expect(r.get('acme-z').manifest.version).toBe(good().version);
+    expect(r.resolve('acme-z').conflict).toEqual({ kept: 'local', dropped: 'local' });
+    expect(r.resolve('acme-none').conflict).toBe(null);
+    const b = reg([m('acme-q'), 'operator'], [m('acme-q', { version: '2.0.0' }), 'builtin']);
+    expect(b.get('acme-q').source).toBe('builtin');
+  });
+  it('W607 in lint, with a message that names both sides', () => {
+    const r = reg([m('acme-y', { body: ['title'] }), 'operator'], [m('acme-y', { version: '2.0.0', body: ['title'] }), 'local']);
+    const ws = lint('::: acme-y\nx\n:::\n', { extensions: r });
+    expect(ws.map((w) => w.code)).toEqual(['W607']);
+    expect(ws[0].message).toMatch(/already taken by the viewer's own extension; a local extension with the same name is not used/);
   });
   it('W601 missing, W604 API mismatch, incubating off by default', () => {
     const r = reg([m('acme-api', { vdmdApi: 3 }), 'operator'], [m('vd-new', { status: 'incubating' }), 'builtin'], [m('vd-on', { status: 'incubating' }), 'builtin', { enabled: true }]);
@@ -159,7 +173,9 @@ describe('extension blocks in the renderer', () => {
   });
   it('vd-chart is known to lint and render in Node by default', () => {
     expect(lint('::: vd-chart y=Revenue\n| Q | Revenue |\n|---|---|\n| Q1 | 1 |\n:::\n')).toEqual([]);
-    expect(lint('::: vd-chart kind=pie\n| Q | R |\n|---|---|\n| Q1 | 1 |\n:::\n').map((w) => w.code)).toEqual(['W204']);
+    expect(lint('::: vd-chart kind=pie\n| Q | R |\n|---|---|\n| Q1 | 1 |\n:::\n')).toEqual([]);
+    expect(lint('::: vd-chart kind=donut\n| Q | R |\n|---|---|\n| Q1 | 1 |\n:::\n').map((w) => w.code)).toEqual(['W204']);
+    expect(lint('::: vd-chart y=Revenue,Margin table=false\n| Q | Revenue | Margin |\n|---|---|---|\n| Q1 | 1 | 2 |\n:::\n')).toEqual([]);
   });
   it('fmt keeps every prop of a missing extension', () => {
     const src = '::: acme-chart kind=bar y=Revenue legend\n### T\n\nx\n:::\n';
@@ -171,7 +187,7 @@ describe('extension blocks in the renderer', () => {
     const r = render(src);
     expect(r.html).not.toMatch(/<script/i);
     expect(r.warnings.filter((w) => w.code === 'W202').length).toBe(2);
-    expect(r.extensions[0].props).toEqual({ kind: 'bar', x: null, y: 'Revenue', height: 220 });
+    expect(r.extensions[0].props).toEqual({ kind: 'bar', x: null, y: 'Revenue', height: 220, table: true });
   });
 });
 
@@ -193,8 +209,12 @@ describe('vd-chart (built-in sample)', () => {
   });
   it('picks columns and explains bad tables', () => {
     const t = { head: ['Quarter', 'Owner', 'Revenue'], rows: [['Q1', 'Ana', '1.1'], ['Q2', 'Bo', '1.25']] };
-    expect(chartData(t, {}).yName).toBe('Revenue');
-    expect(chartData(t, { x: 'owner', y: 'revenue' }).points.map((p) => p.label)).toEqual(['Ana', 'Bo']);
+    expect(chartData(t, {}).series.map((x) => x.name)).toEqual(['Revenue']);
+    expect(chartData(t, { x: 'owner', y: 'revenue' }).rows.map((p) => p.label)).toEqual(['Ana', 'Bo']);
+    const multi = chartData({ head: ['M', 'Revenue', 'Margin'], rows: [['Jan', '10', '3'], ['Feb', '14', 'n/a']] }, { y: 'Revenue, Margin' });
+    expect(multi.series.map((x) => x.name)).toEqual(['Revenue', 'Margin']);
+    expect(multi.rows[1].cells.map((c) => c.value)).toEqual([14, null]);
+    expect(() => chartData(t, { y: 'Revenue,Nope' })).toThrow(/not found/);
     expect(() => chartData(t, { y: 'Nope' })).toThrow(/not found/);
     expect(() => chartData(null, {})).toThrow(/table/);
     expect(() => chartData({ head: ['A', 'B'], rows: [['x', 'y']] }, {})).toThrow(/numeric/);
@@ -209,8 +229,27 @@ describe('vd-chart (built-in sample)', () => {
     expect(calls.every((c) => c.startsWith('h:'))).toBe(true);
     calls.length = 0;
     const line = chartRender({ props: { kind: 'line', x: null, y: null, height: 220 }, title: 'T', table: t }, ui);
-    expect(line.tag).toBe('svg');
+    expect(line.tag).toBe('div');
     expect(calls.filter((c) => c === 'svg:circle').length).toBe(2);
+    expect(calls.filter((c) => c === 'svg:polyline').length).toBe(1);
+  });
+  it('draws every kind: grouped and stacked bars, area, scatter and pie', () => {
+    const calls = [];
+    const mk = (kind) => (tag, attrs, ...kids) => { calls.push(kind + ':' + tag); return { tag, attrs, kids }; };
+    const ui = { h: mk('h'), svg: mk('svg'), text: (s) => s, on() {}, resize() {} };
+    const t = { head: ['Q', 'R', 'M'], rows: [['Q1', '1', '3'], ['Q2', '2', '4']] };
+    const run = (kind, table = t, y = 'R,M') => { calls.length = 0; return chartRender({ props: { kind, x: null, y, height: 220, table: true }, title: 'T', table }, ui); };
+    expect(run('bar').attrs.class).toBe('chart bars');
+    expect(calls.filter((c) => c === 'h:i').length).toBe(2); // legend for two series
+    expect(run('stacked').attrs.class).toBe('chart bars');
+    run('area');
+    expect(calls.filter((c) => c === 'svg:polygon').length).toBe(2);
+    run('scatter', { head: ['X', 'Y'], rows: [['1', '2'], ['3', '4']] }, 'Y');
+    expect(calls.filter((c) => c === 'svg:circle').length).toBe(2);
+    expect(() => run('scatter', { head: ['X', 'Y'], rows: [['a', '2'], ['b', '4']] }, 'Y')).toThrow();
+    const pie = run('pie', { head: ['Part', 'Share'], rows: [['A', '1'], ['B', '3'], ['C', '0']] }, 'Share');
+    expect(pie.attrs.class).toBe('chart pie');
+    expect(pie.attrs['aria-label']).toContain('B 75%');
   });
 });
 
@@ -269,7 +308,7 @@ describe('operator build (--extension DIR) and settings', () => {
     const csp = /script-src ([^;]*)/.exec(html)[1];
     expect(csp).toContain(' https://example.github.io/vdmd/ext/vdmd-ext-vd-chart.js');
     expect(csp).not.toMatch(/unsafe|'self'|\*/);
-    expect(csp.split(' ').filter((s) => s.startsWith('http'))).toEqual(['https://example.github.io/vdmd/ext/vdmd-ext-vd-chart.js']);
+    expect(csp.split(' ').filter((s) => s.startsWith('http'))).toEqual(['https://example.github.io/vdmd/ext/vdmd-ext-vd-chart.js', 'https://example.github.io/vdmd/vdmd-mermaid.js']);
   });
   it('an excluded built-in is gone, an incubating one stays off unless enabled', async () => {
     expect((await prepareExtensions({ exclude: ['vd-chart'] })).list).toEqual([]);

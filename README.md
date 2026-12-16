@@ -10,6 +10,22 @@
 
 ![The q4-launch sample: the .vdmd source on the left, the same file rendered in the viewer on the right](docs/images/source-and-rendered.png)
 
+## For AI agents
+
+Agents write vdmd from one page: the [format guide](https://justengel.github.io/vdmd/vdmd-for-agents.md) (also at [/llms.txt](https://justengel.github.io/vdmd/llms.txt)). It lists every block, option, extension (vd-chart with all its kinds) and warning code with a tiny example each, and is short enough to paste into a prompt. It is generated from the parser's own schema and warning list ([docs/vdmd-for-agents.md](docs/vdmd-for-agents.md)), so it can't drift.
+
+A document may start with one hidden line that points the next reader to the guide:
+
+~~~text
+<!-- vdmd: https://justengel.github.io/vdmd/vdmd-for-agents.md -->
+~~~
+
+Only this exact HTML comment on line 1 is read, as metadata. GitHub and the viewer hide it; any other HTML is still escaped (W501). The guide's address is one constant (`src/site.js`), so moving to another domain is a one-line change.
+
+The viewer describes itself too: **Settings > Format guide** (or `?help` / `#help` in the address) shows the guide for what that viewer has installed, `window.vdmd.describe()` returns it as JSON, and every built page carries a static copy in `<script type="application/json" id="vdmd-describe">` with `<link rel="help">` to the hosted guide, for tools that only download the file.
+
+Developer extras (Node): `vdmd check FILE [--json]` (warnings with code, line and a one-line fix; exit 1 on errors), `vdmd help [--json]` (the guide, with the themes and extensions on this machine) and `vdmd init` (adds or updates a short vdmd section in the project's AGENTS.md, keeping everything else). They need Node; the launchers don't include a checker.
+
 ## Why vdmd
 
 - **Written like Markdown.** Blocks are fenced with `:::` lines and spans use `[text]{.word}`, so a `.vdmd` file is easy for people and AI agents to write, read and diff.
@@ -174,13 +190,17 @@ With the extension, opening a `.vdmd` file from disk (`file:///...vdmd`), from `
 
 The extension bundles all of its code, including DOMPurify and Mermaid. It loads nothing from the network. The toolbar button opens the extension's own viewer page, where you can drop a `.vdmd` file or pick one with **Open**. That page also helps if a browser ever downloads a `.vdmd` instead of showing it. In testing, Chrome showed local `.vdmd` files as plain text, so the extension could render them directly.
 
-The extension is not published to any store.
+Built-in extensions such as `vd-chart` are packaged in the extension. Your own extensions can be added in the extension's **Options** page (a `NAME.vdmd-ext.json` file made with `vdmd ext pack`); they always run in the extension's sandboxed page with no network, on files from disk and in the extension's viewer page, and on raw GitHub pages only if you turn that on.
+
+Version 0.1.1 is in Chrome Web Store review; 0.2.0 (built-in and local extensions) is ready to submit later (see [docs/chrome-web-store.md](docs/chrome-web-store.md)).
 
 ### 3. Hosted viewer, for sharing
 
 `https://justengel.github.io/vdmd/vdmd-viewer.html` is the viewer as a single web page. Send someone that link and they can drop a `.vdmd` file onto it or use **Open**. Nothing is uploaded. `?src=` opens only documents that are part of this site (same origin, inside `/vdmd/`); a link to any other address is refused before anything is fetched, so the page can never show someone else's content under this address.
 
-You can also send someone the single file `vdmd-viewer.html` itself (it is in the Windows zip). They double-click it and drop a `.vdmd` file onto the page.
+You can also send someone the single file `vdmd-viewer.html` itself (it is in the Windows zip). They double-click it and drop a `.vdmd` file onto the page. `vdmd-viewer-lite.html` (about 0.3 MB instead of 5.9 MB) is the same viewer without diagram support: a `mermaid` block shows as code with a short note and warning W503.
+
+The hosted pages are about 0.3 MB each: the diagram library (`vdmd-mermaid.js`, 5.6 MB) is fetched from the same folder only when a document has a diagram, allowed by exact URL in the page CSP and checked with Subresource Integrity.
 
 ## For contributors / development
 
@@ -253,6 +273,10 @@ node bin/vdmd.js lint   file.vdmd [--theme FILE]       # file:line CODE message;
 node bin/vdmd.js lint   NAME.theme.json                # check a theme file
 node bin/vdmd.js render file.vdmd [--theme FILE] [-o out.html]   # sanitized HTML fragment
 node bin/vdmd.js open   file.vdmd [--browser NAME] [--watch]      # open in the browser
+node bin/vdmd.js check  file.vdmd [--json]             # warnings with code, line and a one-line fix
+node bin/vdmd.js help   [--json]                       # the format guide, with installed themes and extensions
+node bin/vdmd.js init                                  # add/update the vdmd section in ./AGENTS.md
+node bin/vdmd.js ext pack DIR | ext add DIR-or-FILE [--replace] | ext list | ext remove NAME
 ```
 
 `lint` and `render` resolve `theme:` next to the document. `--theme FILE` overrides it. `npm run fmt -- file.vdmd` and `npm run lint -- file.vdmd` do the same; `npm test` runs the test suite.
@@ -297,7 +321,20 @@ Each block is a CSS container, so it adapts to its own width. Content is never d
 
 ## Extensions
 
-An extension block is a `:::` block whose name has a hyphen, such as `::: vd-chart`. vdmd ships one built-in extension, `vd-chart`: bar and line charts from a Markdown table (see [extensions/vd-chart](extensions/vd-chart/README.md)). An extension that isn't installed shows its content as plain Markdown with lint warning W601, so nothing is lost on GitHub or in an older viewer.
+An extension block is a `:::` block whose name has a hyphen, such as `::: vd-chart`. vdmd ships one built-in extension, `vd-chart`: bar, line, area, scatter, stacked bar and pie charts from a Markdown table, with a Chart / Table toggle (see [extensions/vd-chart](extensions/vd-chart/README.md)):
+
+~~~text
+::: vd-chart kind=line x=Month y=Revenue,Margin
+### Revenue and margin
+
+| Month | Revenue | Margin |
+|---|---|---|
+| Jan | 120 | 30 |
+| Feb | 135 | 34 |
+:::
+~~~
+
+One name means one syntax: an extension never replaces a built-in or another installed extension with the same name. The one already there is kept and a warning card (W607) shows above the block. Custom versions use their own names (for example `acme-chart`); themes handle restyling. An extension that isn't installed shows its content as plain Markdown with lint warning W601, so nothing is lost on GitHub or in an older viewer.
 
 Documents only name extensions. Code never comes from a document, a link, `?src=` or an upload. Operators bundle their own at build time:
 
@@ -305,7 +342,7 @@ Documents only name extensions. Code never comes from a document, a link, `?src=
 node scripts/build-viewer.js --extension ./my-extensions/acme-chart --local-extensions off
 ```
 
-Local extensions from the launcher, CLI and browser extension are planned (stage 2). The rules, security model and lint codes are in [SPEC §14](SPEC.md#14-extension-blocks-v2-stage-1) and [the V2 proposal](docs/proposals/extensions-v2.md).
+**Local extensions** (stage 2): pack a folder into one data file with `vdmd ext pack DIR` and add it with `vdmd ext add`; `vdmd open` then embeds the extensions a document names, each allowed by its SHA-256 in the page CSP and run in a sandboxed frame with no network. A changed file is left out (W606). They live in `%LOCALAPPDATA%\vdmd-extensions` or `~/.local/share/vdmd-extensions` (or `VDMD_EXTENSIONS_DIR`), so reinstalling vdmd keeps them. The browser extension takes the same package file in its Options page. The rules, security model and lint codes are in [SPEC §14](SPEC.md#14-extension-blocks-v2-stages-1-and-2) and [the V2 proposal](docs/proposals/extensions-v2.md).
 
 ## On GitHub
 
@@ -322,7 +359,8 @@ GitHub doesn't know `:::`, so openers, closers and `+++` lines show as text, and
 
 ## Known limitations
 
-- **File size:** each `dist/*.html` is about 5.9 MB, almost all of it inlined Mermaid.
+- **File size:** the full single-file viewer (and pages built by `vdmd open`) is about 5.9 MB, almost all of it inlined Mermaid. Hosted pages and `vdmd-viewer-lite.html` are about 0.3 MB.
+- **Local extensions:** `vdmd open` (Node) embeds them; the Windows fast launcher (`vdmd-open.exe`), `vdmd.ps1` and `vdmd.sh` don't yet. In the browser extension they can't run on raw GitHub pages that send a sandbox CSP; open the file in the extension's viewer page instead.
 - **Container queries** need a 2023+ browser.
 - **Tests:** jsdom has no layout engine. DOM structure and behaviour are tested; visual layout and Mermaid drawing are not.
 - **Not built:** a VS Code preview. Viewing works with the Windows bundle, `vdmd.sh` on macOS and Linux, and the browser extension (see [Viewing .vdmd files](#viewing-vdmd-files)).

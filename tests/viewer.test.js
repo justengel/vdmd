@@ -1,4 +1,5 @@
 // Single-file viewer: build output checks + a jsdom smoke test of the bundle.
+import { GUIDE_URL } from '../src/site.js';
 import { describe, it, expect, beforeAll } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -25,7 +26,8 @@ describe('dist files are self-contained', () => {
     const markup = markupOnly(html);
     // no external scripts, stylesheets or other fetched resources in the shell
     expect(markup).not.toMatch(/<script\b[^>]*\bsrc\s*=/i);
-    expect(markup).not.toMatch(/<link\b[^>]*\bhref\s*=/i);
+    // the only <link> is rel="help" to the hosted format guide (never fetched)
+    expect(markup.replace('<link rel="help" href="' + GUIDE_URL + '">', '')).not.toMatch(/<link\b[^>]*\bhref\s*=/i);
     expect(markup).not.toMatch(/<(img|iframe|object|embed)\b[^>]*\bsrc\s*=/i);
     expect(markup).not.toMatch(/@import/i);
     // every <script> opened is closed exactly once (no premature </script>)

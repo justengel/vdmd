@@ -41,7 +41,7 @@ jobs:
       - name: SHA256 checksums
         run: |
           cd dist
-          sha256sum vdmd-windows.zip vdmd-unix.tar.gz vdmd-extension.zip vdmd-viewer.html install.ps1 install.sh > SHA256SUMS.txt
+          sha256sum vdmd-windows.zip vdmd-unix.tar.gz vdmd-extension.zip vdmd-viewer.html vdmd-viewer-lite.html install.ps1 install.sh > SHA256SUMS.txt
           cat SHA256SUMS.txt
       - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
@@ -51,6 +51,7 @@ jobs:
             dist/vdmd-unix.tar.gz
             dist/vdmd-extension.zip
             dist/vdmd-viewer.html
+            dist/vdmd-viewer-lite.html
             dist/install.ps1
             dist/install.sh
             dist/SHA256SUMS.txt

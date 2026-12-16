@@ -1,0 +1,13 @@
+diff --git a/extensions/vd-chart/vd-chart.js b/extensions/vd-chart/vd-chart.js
+index bd51fec..c2ed8e1 100644
+--- a/extensions/vd-chart/vd-chart.js
++++ b/extensions/vd-chart/vd-chart.js
+@@ -41,7 +41,7 @@ export function chartData(table, props) {
+   const xi = props.x ? find(props.x, 'x') : 0;
+   let ys;
+   if (props.y) {
+-    ys = [...new Set(String(props.y).split(',').map((s) => s.trim()).filter(Boolean).map((n) => find(n, 'y')))];
++    ys = [...new Set([String(props.y)].map((s) => s.trim()).filter(Boolean).map((n) => find(n, 'y')))];
+     if (ys.length > MAX_SERIES) throw new Error('at most ' + MAX_SERIES + ' y columns');
+   } else {
+     const yi = head.findIndex((h, i) => i !== xi && table.rows.some((r) => parseValue(r[i]) !== null));

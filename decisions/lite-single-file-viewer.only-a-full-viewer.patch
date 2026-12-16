@@ -1,0 +1,13 @@
+diff --git a/scripts/build-viewer.js b/scripts/build-viewer.js
+index 29da4c0..02b6f98 100644
+--- a/scripts/build-viewer.js
++++ b/scripts/build-viewer.js
+@@ -241,7 +241,7 @@ if (toDisk && existsSync(join(root, 'docs/samples/images'))) cpSync(join(root, '
+     hosted ? [FRAME_BOOT] : [...(withMermaid ? [mermaidJs] : []), ...ext.scripts()],
+     [...ext.sources(), ...(hosted && withMermaid ? [siteUrl + 'vdmd-mermaid.js'] : [])]);
+   const shell = makeShell(true);
+-  const liteShell = hosted ? null : makeShell(false);
++  const liteShell = null;
+   const page = (sourceTag, docThemes = []) =>
+     shell.replace('<!--VDMD_SOURCE-->', () => [...globalThemes, ...docThemes].map(([r, j]) => themeTag(r, j) + '\n').join('') + sourceTag);
+ 

@@ -1,0 +1,13 @@
+diff --git a/src/extensions.js b/src/extensions.js
+index f9bcb62..680f717 100644
+--- a/src/extensions.js
++++ b/src/extensions.js
+@@ -169,7 +169,7 @@ export function validateProps(manifest, opts, words, warn) {
+ // name. The one already there is kept (built-in, then the viewer's own, then
+ // local; within one source the first one), and the newcomer is left out with
+ // W607. Custom versions use their own names; themes handle restyling.
+-const RANK = { builtin: 3, operator: 2, local: 1 };
++const RANK = { operator: 3, builtin: 2, local: 1 };
+ const SOURCE_LABEL = { local: 'a local extension', builtin: 'the built-in extension', operator: "the viewer's own extension" };
+ export function conflictMessage(name, conflict) {
+   return 'the name ' + name + ' is already taken by ' + (SOURCE_LABEL[conflict.kept] || 'another extension') + '; ' + (SOURCE_LABEL[conflict.dropped] || 'another extension') + ' with the same name is not used (give it its own name)';

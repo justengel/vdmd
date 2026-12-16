@@ -1,0 +1,164 @@
+[[decision]]
+id = "hosted-pages-lazy-mermaid"
+rule = "Hosted and Pages builds don't embed Mermaid. They fetch vdmd-mermaid.js from the viewer's own folder the first time a document has a diagram, allowed by exact URL in the page CSP and checked with Subresource Integrity."
+why = "Justin's decision (Dec 15, 2026, 7:04 PM ET): make Mermaid lighter; every hosted page carried 5.6 MB of Mermaid even without a diagram."
+explain = "Pages on the website are about 0.3 MB instead of 5.9 MB. The diagram library loads only when a document has a diagram, from the same site, and only if its fingerprint matches."
+decided_by = "Justin"
+impact = "high"
+test = "tests/stage2.test.js::hosted pages carry a data-src holder with SRI instead of the library"
+examples = [{ before = "extensions.html 6,067,548 bytes", after = "extensions.html about 304 KB; vdmd-mermaid.js fetched only for documents with a mermaid block" }]
+
+[[decision.rejected]]
+value = "embed-mermaid-everywhere"
+why = "Keep Mermaid inlined in every hosted page. Simple, but every page is about 5.9 MB."
+patch = "hosted-pages-lazy-mermaid.embed-mermaid-everywhere.patch"
+
+[[decision]]
+id = "lite-single-file-viewer"
+rule = "Besides the full single-file viewer (vdmd-viewer.html, with Mermaid), the build writes vdmd-viewer-lite.html without Mermaid. There a mermaid block shows as code with a short note and warning W503."
+why = "Justin's decision (Dec 15, 2026, 7:04 PM ET): keep the full single file and add a light one."
+explain = "If you don't need diagrams you can share a 0.3 MB viewer file instead of a 5.9 MB one. Diagrams in it show as their code with a note."
+decided_by = "Justin"
+impact = "medium"
+test = "tests/stage2.test.js::the full single-file viewer embeds it; the lite one has no Mermaid at all"
+examples = [{ chosen = "vdmd-viewer.html 5.9 MB (diagrams) and vdmd-viewer-lite.html 0.3 MB (diagrams as code, W503)" }]
+
+[[decision.rejected]]
+value = "only-a-full-viewer"
+why = "Ship only the full single-file viewer."
+patch = "lite-single-file-viewer.only-a-full-viewer.patch"
+
+[[decision]]
+id = "local-extensions-stage-2"
+rule = "Local extensions are packed into one data file (vdmd ext pack), added with vdmd ext add or the browser extension's Options page, checked by SHA-256 before every use (W606 when changed), and always run in a sandboxed frame with no network. vdmd open embeds only the extensions a document names, each allowed by its hash in the page CSP. Hosted viewers keep them off unless the person opts in."
+why = "Justin's decision (Dec 15, 2026, 7:04 PM ET): stage 2 of the V2 extensions proposal, with the opt-in rules as written."
+explain = "You can add your own extensions on your machine. They only run on your own pages and in a sealed box with no internet, and a changed file is refused."
+decided_by = "Justin"
+impact = "high"
+test = "tests/stage2.test.js::pages embed only the extensions the document names, allowed by hash in the CSP"
+examples = [{ chosen = "vdmd ext pack ./acme-chart && vdmd ext add acme-chart.vdmd-ext.json && vdmd open report.vdmd", lang = "text" }]
+
+[[decision.rejected]]
+value = "no-local-extensions"
+why = "Only built-in and operator extensions; vdmd open embeds nothing local."
+patch = "local-extensions-stage-2.no-local-extensions.patch"
+
+[[decision]]
+id = "builtins-in-browser-extension"
+rule = "The browser extension packages the built-in extensions (vd-chart) as its own files with a registry, so their blocks render instead of the W601 placeholder. Nothing is submitted to the Chrome Web Store in this round; 0.1.1 stays in review."
+why = "Justin's decision (Dec 15, 2026, 7:04 PM ET)."
+explain = "Charts work in the browser extension too. The new version is ready to upload later; the one under review is left alone."
+decided_by = "Justin"
+impact = "medium"
+test = "tests/stage2.test.js::packages the built-in extensions as files with a registry"
+examples = [{ before = "vd-chart in the browser extension: W601 placeholder", after = "vd-chart renders; ext/vdmd-ext-vd-chart.js is part of the extension" }]
+
+[[decision.rejected]]
+value = "submit-now-without-builtins"
+why = "Leave the built-in extensions out of the browser extension (W601 placeholder there)."
+patch = "builtins-in-browser-extension.submit-now-without-builtins.patch"
+
+[[decision]]
+id = "vd-chart-no-table-limit"
+rule = "vd-chart has no table-size warning or limit; the raw text stays a plain Markdown table."
+why = "Justin's decision (Dec 15, 2026, 7:07 PM ET)."
+explain = "A chart's data is just a Markdown table of any size, readable on GitHub."
+decided_by = "Justin"
+impact = "low"
+test = "tests/stage2.test.js::vd-chart has no table-size limit or warning"
+examples = [{ chosen = "a 2000-row table in ::: vd-chart lints clean" }]
+
+[[decision.rejected]]
+value = "warn-on-large-tables"
+why = "Refuse tables above 1000 rows."
+patch = "vd-chart-no-table-limit.warn-on-large-tables.patch"
+
+[[decision]]
+id = "vd-chart-multiple-y"
+rule = "y= takes one or more columns separated by commas (for example y=Revenue,Margin); x= stays the label column."
+why = "Justin's decision (Dec 15, 2026, 7:07 PM ET)."
+explain = "One chart can show several columns side by side, with a legend."
+decided_by = "Justin"
+impact = "medium"
+test = "tests/extensions.test.js::picks columns and explains bad tables"
+examples = [{ chosen = "::: vd-chart x=Month y=Revenue,Margin", lang = "vdmd" }]
+
+[[decision.rejected]]
+value = "one-y-column"
+why = "Keep one value column per chart."
+patch = "vd-chart-multiple-y.one-y-column.patch"
+
+[[decision]]
+id = "vd-chart-table-toggle"
+rule = "Every vd-chart block gets a Chart / Table toggle; the table view is the viewer's own filterable table. It is on by default; table=false shows only the chart."
+why = "Justin's decision (Dec 15, 2026, 7:07 PM ET)."
+explain = "Readers can flip any chart to the searchable table behind it, unless the author turns that off."
+decided_by = "Justin"
+impact = "medium"
+test = "tests/stage2.test.js::vd-chart: Chart / Table toggle on by default, table=false turns it off"
+examples = [{ chosen = "::: vd-chart y=Revenue table=false", lang = "vdmd" }]
+
+[[decision.rejected]]
+value = "chart-only"
+why = "Show only the chart (the toggle off by default)."
+patch = "vd-chart-table-toggle.chart-only.patch"
+
+[[decision]]
+id = "vd-chart-kinds"
+rule = "vd-chart kinds are bar, line, area, scatter, stacked (stacked bar) and pie, all with the same x= and y= props; for pie, x gives the labels and the first y column the values. The code stays small and loads only when a document uses it."
+why = "Justin's decision (Dec 15, 2026, 7:08 PM ET)."
+explain = "Six chart types from the same simple table and the same two props."
+decided_by = "Justin"
+impact = "medium"
+test = "tests/extensions.test.js::draws every kind: grouped and stacked bars, area, scatter and pie"
+examples = [{ chosen = "::: vd-chart kind=pie x=Region y=Share", lang = "vdmd" }]
+
+[[decision.rejected]]
+value = "bar-and-line-only"
+why = "Keep only bar and line."
+patch = "vd-chart-kinds.bar-and-line-only.patch"
+
+[[decision]]
+id = "extension-names-one-syntax"
+rule = "An extension never overrides a built-in name or another installed extension's name. On a collision the existing one is kept and a warning card with W607 shows; custom versions use their own names and themes handle restyling."
+why = "Justin's decision (Dec 15, 2026, 7:17 PM ET): one name means one syntax."
+explain = "::: vd-chart always means the same thing everywhere. If someone installs another extension with a taken name, it is ignored and you see a warning."
+decided_by = "Justin"
+impact = "high"
+test = "tests/extensions.test.js::one name, one syntax: the existing extension is kept, the newcomer is left out (W607)"
+examples = [{ before = "a local acme-chart and the company's acme-chart: the company's one silently wins (W603)", after = "the company's one is kept and a W607 card says the local one is not used" }]
+
+[[decision.rejected]]
+value = "priority-override"
+why = "Let a higher source replace a lower one with the same name (operator > built-in > local, W603)."
+patch = "extension-names-one-syntax.priority-override.patch"
+
+[[decision]]
+id = "hidden-header-comment"
+rule = "A document may start with exactly <!-- vdmd: VALUE --> on line 1, usually the format guide URL. It is metadata, hidden on GitHub and in the viewer; any other HTML is still escaped (W501). No YAML key is used for it."
+why = "Justin's decision (Dec 15, 2026, 7:30 PM ET), following the markdownlint and prettier comment-directive pattern."
+explain = "One invisible first line tells any agent reading the raw file where the format guide is, without showing anything on GitHub or in the viewer."
+decided_by = "Justin"
+impact = "medium"
+test = "tests/header.test.js::is metadata on line 1: never rendered, no warning, kept by fmt"
+examples = [{ chosen = "<!-- vdmd: https://justengel.github.io/vdmd/vdmd-for-agents.md -->", alt = "---\nvdmd: https://justengel.github.io/vdmd/vdmd-for-agents.md\n---", lang = "vdmd" }]
+
+[[decision.rejected]]
+value = "yaml-front-matter-key"
+why = "No hidden header; a vdmd: key in YAML front matter instead. GitHub shows front matter as a visible table in .md files."
+patch = "hidden-header-comment.yaml-front-matter-key.patch"
+
+[[decision]]
+id = "web-guide-primary-and-one-site-constant"
+rule = "The hosted format guide (and /llms.txt) is the primary path for agents; vdmd check, help and init are developer extras. The site's base URL is one constant (src/site.js), so moving to a dedicated domain is a one-line change."
+why = "Justin's decisions (Dec 15, 2026, 7:23 and 7:30 PM ET): agents mostly write files and won't find the viewer console; a dedicated domain is planned."
+explain = "Agents read one web page to learn the format. When the new domain arrives, one line changes and every link follows."
+decided_by = "Justin"
+impact = "medium"
+test = "tests/stage2.test.js::the site URL is one constant (src/site.js)"
+examples = [{ chosen = "src/site.js: export const SITE_URL = 'https://justengel.github.io/vdmd/';", lang = "js" }]
+
+[[decision.rejected]]
+value = "urls-spread-through-the-code"
+why = "Write the site URL wherever it is needed."
+patch = "web-guide-primary-and-one-site-constant.urls-spread-through-the-code.patch"

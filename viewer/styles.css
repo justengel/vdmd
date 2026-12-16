@@ -740,3 +740,12 @@ body { line-height: var(--vd-lh); }
 }
 .vd-img-missing-box strong { color: var(--vd-text); }
 .vd-img-missing-box span { font-size: .9em; overflow-wrap: anywhere; }
+/* Chart / Table toggle on extension blocks with a table view (SPEC §14.7) */
+.vd-ext-views { display: inline-flex; gap: 0; margin: 0 0 8px; border: 1px solid var(--vd-border); border-radius: var(--vd-radius, 6px); overflow: hidden; }
+.vd-ext-view { font: inherit; font-size: .85em; padding: 4px 12px; min-height: 32px; border: 0; background: transparent; color: var(--vd-muted); cursor: pointer; }
+.vd-ext-view + .vd-ext-view { border-left: 1px solid var(--vd-border); }
+.vd-ext-view[aria-pressed="true"] { background: var(--vd-accent-soft, var(--vd-surface-2)); color: var(--vd-text); font-weight: 600; }
+.vd-ext-tableview[hidden], .vd-ext [hidden] { display: none !important; }
+
+.vd-ext-conflict{margin:.5rem 0 .25rem;padding:.5rem .75rem;border:1px solid var(--vd-warning,#9a6700);border-left-width:4px;border-radius:6px;background:color-mix(in srgb,var(--vd-warning,#9a6700) 10%,transparent);font-size:.9em}
+.vd-ext-conflict strong{margin-right:.25rem}

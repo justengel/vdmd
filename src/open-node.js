@@ -94,7 +94,7 @@ const WATCH_HEAD = '<meta http-equiv="refresh" content="2">';
 export async function renderToTemp(docPath, { watch: watching = false } = {}) {
   const outDir = outputDirFor(docPath);
   mkdirSync(outDir, { recursive: true });
-  const html = await buildDocumentPage(docPath, { head: watching ? WATCH_HEAD : '' });
+  const html = await buildDocumentPage(docPath, { head: watching ? WATCH_HEAD : '', local: true });
   // same safe name as the Windows and Unix launchers: letters, digits, _ . -
   const out = join(outDir, (basename(docPath).replace(/\.[^.]+$/, '').replace(/[^\w.-]+/g, '_') || 'document') + '.html');
   writeFileSync(out, html);

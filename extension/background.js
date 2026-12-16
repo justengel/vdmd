@@ -14,6 +14,12 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       .then(() => reply(true), (e) => { console.warn('vdmd viewer:', e); reply(false); });
     return true;
   }
+  if (msg && msg.type === 'vdmd-load-ext' && sender.tab && typeof msg.file === 'string' && /^ext\/vdmd-ext-[a-z0-9-]+\.js$/.test(msg.file)) {
+    // a built-in extension packaged in this extension, run in the same isolated world as the viewer
+    const target = { tabId: sender.tab.id, frameIds: [sender.frameId || 0] };
+    chrome.scripting.executeScript({ target, files: [msg.file] }).then(() => reply(true), () => reply(false));
+    return true;
+  }
   if (!msg || msg.type !== 'vdmd-fetch-theme' || typeof msg.url !== 'string') return false;
   let u;
   try { u = new URL(msg.url); } catch { reply(null); return false; }

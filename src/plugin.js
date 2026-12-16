@@ -436,8 +436,15 @@ function vdmdBlock(state, startLine, endLine, silent) {
   if (!sc) return false;
   const li = sc.info[startLine];
   if (!li) return false;
+  if (li.kind === 'header') {
+    // the hidden <!-- vdmd: ... --> first line, plus any front matter after it
+    if (startLine !== 0) return false;
+    if (silent) return true;
+    state.line = sc.frontMatter ? sc.frontMatter.end : 1;
+    return true;
+  }
   if (li.kind === 'frontmatter') {
-    if (startLine !== 0 || !sc.frontMatter) return false;
+    if (!sc.frontMatter || startLine !== sc.frontMatter.start) return false;
     if (silent) return true;
     state.line = sc.frontMatter.end;
     return true;

@@ -1,0 +1,13 @@
+diff --git a/extensions/vd-chart/vd-chart.js b/extensions/vd-chart/vd-chart.js
+index bd51fec..6c13fee 100644
+--- a/extensions/vd-chart/vd-chart.js
++++ b/extensions/vd-chart/vd-chart.js
+@@ -166,7 +166,7 @@ export function render(block, ui) {
+   const p = block.props;
+   const d = chartData(block.table, p);
+   const k = p.kind;
+-  if (k === 'pie') return pie(ui, d, block.title);
++  if (k === 'pie') throw new Error('unknown kind');
+   if (k === 'line' || k === 'area' || k === 'scatter') return plot(ui, d, block.title, p.height, k);
+   return bars(ui, d, block.title, k === 'stacked');
+ }

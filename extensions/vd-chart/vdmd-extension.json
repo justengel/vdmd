@@ -2,7 +2,8 @@
   "name": "vd-chart",
   "version": "0.1.1",
   "vdmdApi": 2,
-  "description": "Bar and line charts from the first table in the block. The table stays readable as plain Markdown.",
+  "description": "Charts (bar, line, area, scatter, stacked bar, pie) from the first table in the block, with a Chart / Table toggle. The table stays readable as plain Markdown.",
+  "example": "::: vd-chart kind=line x=Month y=Revenue,Margin\n### Revenue and margin\n\n| Month | Revenue | Margin |\n|---|---|---|\n| Jan | 120 | 30 |\n| Feb | 135 | 34 |\n| Mar | 150 | 41 |\n:::",
   "entry": "vd-chart.js",
   "style": "vd-chart.css",
   "isolation": "shadow",
@@ -12,31 +13,41 @@
       "type": "enum",
       "values": [
         "bar",
-        "line"
+        "line",
+        "area",
+        "scatter",
+        "stacked",
+        "pie"
       ],
       "default": "bar",
-      "description": "bar: one horizontal bar per row; line: one point per row"
+      "description": "bar: one horizontal bar per row (grouped when y names several columns); line and area: one point per row; scatter: numeric x against y; stacked: one stacked bar per row; pie: x labels, first y column values"
     },
     "x": {
       "type": "string",
       "pattern": "^[^,=\"]{1,60}$",
-      "description": "label column (default: the first column)"
+      "description": "label column, or the number column for scatter (default: the first column)"
     },
     "y": {
       "type": "string",
-      "pattern": "^[^,=\"]{1,60}$",
-      "description": "value column (default: the first numeric column)"
+      "pattern": "^[^=\"]{1,200}$",
+      "description": "one or more value columns, separated by commas (default: the first numeric column)"
     },
     "height": {
       "type": "integer",
       "min": 120,
       "max": 600,
       "default": 220,
-      "description": "line chart height in pixels"
+      "description": "line, area and scatter chart height in pixels"
+    },
+    "table": {
+      "type": "boolean",
+      "default": true,
+      "description": "Chart / Table toggle; table=false shows only the chart"
     }
   },
   "body": [
     "title",
     "table"
-  ]
+  ],
+  "tableView": "table"
 }

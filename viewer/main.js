@@ -10,7 +10,9 @@ import DOMPurify from 'dompurify';
 import { render, makeSanitizer } from '../src/render.js';
 import { resolveThemeRef, validateTheme, compileThemeCss, themeIdOf, builtinThemeName } from '../src/themes.js';
 import { allowedSrcUrl } from '../src/src-param.js';
-import { pageExtensions, pageSettings, mountExtensions } from './extensions.js';
+import { pageExtensions, pageSettings, mountExtensions, refreshExtensionTheme } from './extensions.js';
+import { describeFormat, describeMarkdown } from '../src/describe.js';
+import { BUILTIN_THEMES } from '../src/themes.js';
 
 // Operator settings fixed in the page's <head> by the build (§8 of the V2
 // proposal): a document or a URL can't change them.
@@ -327,6 +329,7 @@ function applyTheme() {
   enforceContrast(html);
   for (const sec of $$('#vd-doc [data-vd-theme]')) enforceContrast(sec);
   rerenderMermaid();
+  refreshExtensionTheme(document.documentElement.getAttribute('data-vd-scheme'));
 }
 
 // ---- contrast floor (WCAG AA 4.5:1 for text tokens against the background) --
@@ -969,16 +972,37 @@ function enhanceTables(root) {
 // mermaid (inlined, evaluated lazily and only when the document has a diagram)
 
 let mermaidApi = null;
+// Where a separate vdmd-mermaid.js may come from: the page's own origin
+// (hosted builds; exact URL in the CSP plus Subresource Integrity) or a file:
+// URL next to a local split page (vdmd-open.exe). Anything else is refused.
+export function mermaidFileUrl(src, loc = window.location) {
+  let u;
+  try {
+    u = new URL(src, loc.href);
+  } catch {
+    return null;
+  }
+  if (u.protocol === 'file:') return loc.protocol === 'file:' ? u : null;
+  if (!/^https?:$/.test(u.protocol) || u.origin !== loc.origin || u.search || u.hash) return null;
+  return /\/vdmd-mermaid\.js$/.test(u.pathname) ? u : null;
+}
+// true when this build carries no Mermaid at all (the lite single-file viewer)
+export const mermaidIncluded = () => !!(window.mermaid || document.getElementById('vdmd-mermaid'));
 function loadMermaid() {
   if (mermaidApi) return mermaidApi;
   if (window.mermaid) return (mermaidApi = window.mermaid);
   const holder = document.getElementById('vdmd-mermaid');
   if (!holder) return null;
-  // Split viewer (vdmd-open.exe): mermaid is a separate file, loaded on demand.
+  // Hosted and split builds: mermaid is a separate file, fetched the first
+  // time a document has a diagram.
   if (holder.dataset.src) {
+    const url = mermaidFileUrl(holder.dataset.src);
+    if (!url) return null;
     return (mermaidApi = new Promise((ok) => {
       const s = document.createElement('script');
-      s.src = holder.dataset.src;
+      const sri = holder.dataset.integrity;
+      if (url.protocol !== 'file:' && sri && /^sha256-[A-Za-z0-9+/]{43}=$/.test(sri)) s.integrity = sri;
+      s.src = url.href;
       s.onload = () => ok((mermaidApi = window.mermaid || null));
       s.onerror = () => ok((mermaidApi = null));
       document.head.appendChild(s);
@@ -1030,10 +1054,23 @@ async function renderMermaid(root) {
     fig.append(pre);
   }
   if (!m) {
-    for (const f of $$('figure.vd-mermaid', root)) f.classList.add('vd-mermaid-failed');
-    return;
+    const missing = !mermaidIncluded();
+    let line = null;
+    for (const f of $$('figure.vd-mermaid', root)) {
+      f.classList.add('vd-mermaid-failed');
+      if (missing) {
+        const note = document.createElement('figcaption');
+        note.className = 'vd-caption';
+        note.textContent = 'Diagram support is not included in this viewer build; showing the diagram code.';
+        f.append(note);
+        const r = /^(\d+)-/.exec(f.getAttribute('data-vd-src') || '');
+        if (r && line === null) line = Number(r[1]);
+      }
+    }
+    return missing ? { missing: true, line, count: $$('figure.vd-mermaid', root).length } : null;
   }
   await drawMermaid(root, m);
+  return null;
 }
 
 async function drawMermaid(root, m) {
@@ -1242,12 +1279,17 @@ export function showDocument(src, name) {
   updateWarnings();
   // renderMermaid swaps each diagram <pre> for a <figure> synchronously before
   // it first awaits, so the source toggles are added after that swap.
-  const drawn = renderMermaid(doc).catch(() => {});
+  const drawn = renderMermaid(doc).then((r) => {
+    if (!r || !r.missing || state.lastRender !== res) return;
+    state.notes.push({ code: 'W503', line: r.line, message: r.count + (r.count === 1 ? ' diagram is' : ' diagrams are') + ' shown as code: diagram support is not included in this viewer build (use the full viewer)' });
+    updateWarnings();
+  }).catch(() => {});
   // extension blocks: code runs only for blocks this document uses (lazy)
   const scheme = document.documentElement.getAttribute('data-vd-scheme') === 'dark' ? 'dark' : 'light';
   const exts = mountExtensions(doc, res.extensions, {
     mode: scheme,
     theme: state.docTheme || null,
+    enhanceTable: (wrap) => enhanceTables(wrap),
     onWarn: (w) => {
       if (state.lastRender !== res) return;
       state.notes.push(w);
@@ -1562,6 +1604,34 @@ function initToolbar() {
   });
 }
 
+// Self-description (vdmd describe): what this viewer actually has. Built
+// from the live registry and theme list; plain data, shown as text only.
+function currentDescription() {
+  const themes = {};
+  for (const [k, t] of Object.entries(BUILTIN_THEMES)) themes[k] = { description: 'built-in theme', tokens: t.tokens || t };
+  for (const [k, t] of state.fileThemes) {
+    if (!BARE_THEME_RE.test(k) || !t || typeof t !== 'object') continue;
+    themes[k] = { description: typeof t.description === 'string' ? t.description : 'theme file', tokens: t.tokens && typeof t.tokens === 'object' ? t.tokens : {} };
+  }
+  const gen = document.querySelector('meta[name="generator"]');
+  return describeFormat({ registry: pageExtensions(), themes, viewer: gen ? gen.getAttribute('content') : '' });
+}
+export function showGuide() {
+  return showDocument(describeMarkdown(currentDescription()), 'vdmd format guide');
+}
+export function helpRequested(loc = window.location) {
+  return new URLSearchParams(loc.search).has('help') || loc.hash === '#help';
+}
+function initDescribe() {
+  try {
+    Object.defineProperty(window, 'vdmd', { value: Object.freeze({ describe: () => JSON.parse(JSON.stringify(currentDescription())), guide: () => describeMarkdown(currentDescription()) }), configurable: false });
+    console.info('vdmd: window.vdmd.describe() returns the format guide of this viewer as JSON (blocks, options, warning codes, themes, extensions); add ?help to the address to read it.');
+  } catch { /* already defined */ }
+  const btn = $('#vd-guide');
+  if (btn) btn.addEventListener('click', () => { const m = $('#vd-settings'); if (m) m.open = false; showGuide(); });
+  window.addEventListener('hashchange', () => { if (window.location.hash === '#help') showGuide(); });
+}
+
 async function boot() {
   loadEmbeddedThemes();
   loadStoredThemes();
@@ -1569,7 +1639,9 @@ async function boot() {
   refreshThemeCss();
   initToolbar();
   initSettings();
+  initDescribe();
   applyTheme();
+  if (helpRequested()) return showGuide();
   const embedded = document.getElementById('vdmd-src');
   if (embedded && embedded.textContent.trim()) {
     return showDocument(unescapeEmbedded(embedded.textContent).replace(/^\n/, ''), embedded.getAttribute('data-name') || '');

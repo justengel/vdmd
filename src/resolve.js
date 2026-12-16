@@ -5,7 +5,7 @@
 import { resolveThemeRef, compileThemeCss } from './themes.js';
 import { isRelativeThemePath } from './schema.js';
 import { wordsToAttrs, mergeAttrs } from './spans.js';
-import { getDefaultExtensions, validateProps } from './extensions.js';
+import { getDefaultExtensions, validateProps, conflictMessage } from './extensions.js';
 
 const BARE_THEME_RE = /^[A-Za-z0-9][\w-]*$/;
 
@@ -221,7 +221,7 @@ export function resolveExtensions(sc, opts = {}) {
     if (!b.ext || b.overNested) continue;
     const warn = (code, message) => sc.warnings.push({ code, line: b.line + 1, message });
     const r = reg ? reg.resolve(b.name) : { state: 'missing', code: 'W601', message: b.name + ' is not installed; shown as plain content', entry: null, conflict: false };
-    if (r.conflict && r.entry) warn('W603', 'two extensions named ' + b.name + '; using the ' + (r.entry.source === 'local' ? 'local' : r.entry.source === 'builtin' ? 'built-in' : "viewer's own") + ' one');
+    if (r.conflict && r.entry) warn('W607', conflictMessage(b.name, r.conflict));
     let props = {};
     if (r.state === 'ready') {
       const v = validateProps(r.entry.manifest, b.extOpts, b.extWords, warn);

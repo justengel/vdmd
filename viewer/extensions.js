@@ -7,7 +7,7 @@
 // Nothing here runs until a document actually contains the extension's block.
 
 import createDOMPurify from 'dompurify';
-import { createRegistry, validateManifest, UNSAFE_EXT_CSS, EXT_API } from '../src/extensions.js';
+import { createRegistry, validateManifest, UNSAFE_EXT_CSS, EXT_API, conflictMessage } from '../src/extensions.js';
 import { safeUrl } from '../src/render.js';
 import { FRAME_CSS } from '../src/ext-frame.js';
 
@@ -44,11 +44,52 @@ export function pageSettings() {
   };
 }
 
+// The browser extension's bridge (host.js), present only in its own isolated
+// world or extension pages: loads packaged built-in files, and supplies the
+// person's local extensions (picked in its options page, hash-checked) and the
+// URL of its sandboxed frame page. Ordinary pages never have chrome.runtime.id.
+export function hostApi() {
+  const h = globalThis.VDMD_HOST;
+  try {
+    if (!h || typeof h !== 'object' || !globalThis.chrome || !globalThis.chrome.runtime || !globalThis.chrome.runtime.id) return null;
+  } catch {
+    return null;
+  }
+  return h;
+}
+
+// Local extensions (stage 2, proposal `7). Launcher pages (file:) list them in
+// <head> as #vdmd-local-extensions with each code as inert text allowed by
+// SHA-256 in the page CSP; the browser extension passes them through its
+// bridge. Local extensions always run in frame mode.
+function localEntries() {
+  const out = [];
+  const add = (e, codeId, code) => {
+    if (!e || typeof e !== 'object') return;
+    const v = validateManifest(e.manifest, { source: 'local' });
+    if (!v.ok) return;
+    if (typeof e.css === 'string' && UNSAFE_EXT_CSS.test(e.css)) return;
+    if (!/^sha256-[A-Za-z0-9+/]{43}=$/.test(String(e.hash || ''))) return;
+    out.push({ manifest: { ...v.manifest, isolation: 'frame' }, source: 'local', enabled: true, css: e.css || '', hash: e.hash, file: null, codeId, code: typeof code === 'string' ? code : null, changed: !!e.changed });
+  };
+  const el = document.getElementById('vdmd-local-extensions');
+  if (el && el.parentNode === document.head && el.type === 'application/json' && window.location.protocol === 'file:') {
+    try {
+      const list = JSON.parse(unescapeEmbedded(el.textContent));
+      for (const e of Array.isArray(list) ? list : []) add(e, 'vdmd-local-code-' + String(e && e.manifest && e.manifest.name), null);
+    } catch { /* no local extensions */ }
+  }
+  const host = hostApi();
+  if (host && Array.isArray(host.localExtensions)) for (const e of host.localExtensions) add(e, null, e && e.code);
+  return out;
+}
+
 let pageReg = null;
-// The registry the build wrote into <head> (operator and built-in extensions).
-// Every manifest is validated again here; anything odd is left out.
+// The registry the build wrote into <head> (operator and built-in extensions),
+// plus local ones. Every manifest is validated again here; anything odd is
+// left out.
 export function pageExtensions() {
-  if (pageReg) return pageReg;
+  if (pageReg && !hostApi()) return pageReg;
   const entries = [];
   let meta = { base: null, frameBoot: '', frameBootHash: '' };
   const el = document.getElementById('vdmd-extensions');
@@ -69,8 +110,10 @@ export function pageExtensions() {
       /* a broken registry means no extensions; blocks show the placeholder */
     }
   }
+  entries.push(...localEntries());
   const s = pageSettings();
-  pageReg = Object.assign(createRegistry(entries, { allowLocalExtensions: s.allowLocalExtensions, localOptIn: false }), { meta });
+  const host = hostApi();
+  pageReg = Object.assign(createRegistry(entries, { allowLocalExtensions: s.allowLocalExtensions, localOptIn: !!(host && host.localOptIn) }), { meta });
   return pageReg;
 }
 
@@ -104,7 +147,8 @@ export function extFileUrl(file, base, loc = window.location) {
   }
   if (/%2f|%5c/i.test(u.pathname)) return null;
   if (u.protocol === 'file:') return b.protocol === 'file:' && loc.protocol === 'file:' ? u : null;
-  if (!/^https?:$/.test(u.protocol) || u.origin !== loc.origin || b.origin !== loc.origin) return null;
+  const pkg = /^(chrome|moz)-extension:$/.test(u.protocol);
+  if ((!/^https?:$/.test(u.protocol) && !pkg) || u.origin !== loc.origin || b.origin !== loc.origin) return null;
   const dir = b.pathname.replace(/[^/]*$/, '');
   return u.pathname.startsWith(dir + 'ext/') && u.search === '' && u.hash === '' ? u : null;
 }
@@ -117,11 +161,18 @@ function loadCode(entry, reg) {
     installDefine();
     expected.add(name);
     const done = () => (defined.has(name) ? ok(defined.get(name)) : fail(new Error('extension code did not register')));
+    const host = hostApi();
+    if (entry.file && host && typeof host.loadFile === 'function' && entry.source === 'builtin') {
+      // packaged in the browser extension: injected as one of its own files
+      const t = setTimeout(() => fail(new Error('extension file did not load')), LOAD_TIMEOUT_MS);
+      Promise.resolve(host.loadFile(entry.file)).then(() => { clearTimeout(t); done(); }, () => { clearTimeout(t); fail(new Error('extension file did not load')); });
+      return;
+    }
     if (entry.file) {
       const url = extFileUrl(entry.file, reg.meta.base);
       if (!url) return fail(new Error('extension file is outside this viewer'));
       const s = document.createElement('script');
-      if (url.protocol !== 'file:') s.integrity = entry.hash;
+      if (/^https?:$/.test(url.protocol)) s.integrity = entry.hash;
       s.src = url.href;
       const t = setTimeout(() => fail(new Error('extension file did not load')), LOAD_TIMEOUT_MS);
       s.onload = () => { clearTimeout(t); done(); };
@@ -142,7 +193,8 @@ function loadCode(entry, reg) {
 }
 
 function codeText(entry) {
-  const holder = document.getElementById('vdmd-ext-code-' + entry.manifest.name);
+  if (entry.source === 'local' && entry.code != null) return entry.code;
+  const holder = document.getElementById(entry.codeId || 'vdmd-ext-code-' + entry.manifest.name);
   return holder && holder.type === 'text/plain' ? unescapeEmbedded(holder.textContent) : null;
 }
 
@@ -326,6 +378,7 @@ function mountFrame(el, body, entry, block, reg) {
     f.style.height = '0px';
     let started = false;
     let timer = null;
+    let renderMsg = (m) => m;
     const cleanup = () => { window.removeEventListener('message', onMsg); clearTimeout(timer); };
     const bad = (e) => { cleanup(); f.remove(); fail(e); };
     const onMsg = (e) => {
@@ -334,7 +387,7 @@ function mountFrame(el, body, entry, block, reg) {
       if (d.type === 'vdmd-ext-ready' && !started) {
         started = true;
         timer = setTimeout(() => bad(new Error('took longer than 2 s')), RENDER_TIMEOUT_MS);
-        f.contentWindow.postMessage({ type: 'vdmd-ext-render', block: JSON.parse(JSON.stringify(block)), vars: cssVars(el), css: entry.css || '' }, '*');
+        f.contentWindow.postMessage(renderMsg({ type: 'vdmd-ext-render', block: JSON.parse(JSON.stringify(block)), vars: cssVars(el), css: entry.css || '' }), '*');
       } else if (d.type === 'vdmd-ext-done' && started) {
         clearTimeout(timer);
         window.removeEventListener('message', onMsg);
@@ -342,6 +395,7 @@ function mountFrame(el, body, entry, block, reg) {
         // moving an iframe reloads it, so the fallback around it is removed instead
         for (const n of Array.from(body.childNodes)) if (n !== f) n.remove();
         f.removeAttribute('data-ext-loading');
+        frames.add({ frame: f, el });
         ok();
       } else if (d.type === 'vdmd-ext-error') bad(new Error(String(d.message || 'failed').slice(0, 200)));
       else if (d.type === 'vdmd-ext-height') setHeight(d.h);
@@ -355,11 +409,19 @@ function mountFrame(el, body, entry, block, reg) {
       if (e.source === f.contentWindow && e.data && e.data.type === 'vdmd-ext-height') setHeight(e.data.h);
     };
     window.addEventListener('message', onMsg);
+    const host = hostApi();
+    let code = null;
     try {
-      f.srcdoc = frameHtml(entry, reg);
+      if (entry.source === 'local' && entry.code != null && host && host.frameUrl) {
+        // browser extension: its sandboxed page (manifest "sandbox"), whose
+        // CSP has no network; the code goes in with the render message
+        code = entry.code;
+        f.src = host.frameUrl;
+      } else f.srcdoc = frameHtml(entry, reg);
     } catch (e) {
       return bad(e);
     }
+    renderMsg = (msg) => (code == null ? msg : { ...msg, code });
     // the frame stays out of sight until it reports done
     f.setAttribute('data-ext-loading', '');
     body.appendChild(f);
@@ -371,20 +433,94 @@ function mountFrame(el, body, entry, block, reg) {
 
 // Mounts every ready extension block of a rendered document. blocks is
 // render().extensions (plain data). onWarn(w) reports W602.
-export function mountExtensions(root, blocks, { reg = pageExtensions(), mode = 'light', theme = null, onWarn = () => {} } = {}) {
+// Chart / Table toggle (manifest tableView, SPEC `14.7): the block's own
+// sanitized body (a copy taken before the extension ran) becomes a table view
+// that the viewer makes searchable and sortable. Nothing from the extension
+// goes into it.
+let viewSeq = 0;
+function addTableView(el, body, saved, enhanceTable) {
+  const wrap = document.createElement('div');
+  wrap.className = 'vd-ext-tableview';
+  wrap.hidden = true;
+  const t = document.createElement('div');
+  t.className = 'vd-table';
+  t.setAttribute('data-search', 'true');
+  for (const n of saved) t.appendChild(n);
+  wrap.appendChild(t);
+  const bar = document.createElement('div');
+  bar.className = 'vd-ext-views';
+  bar.setAttribute('role', 'group');
+  bar.setAttribute('aria-label', 'View');
+  const id = 'vd-ext-view-' + ++viewSeq;
+  wrap.id = id;
+  const chartParts = Array.from(body.childNodes);
+  const mk = (label, on) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'vd-ext-view';
+    b.textContent = label;
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.setAttribute('aria-controls', id);
+    return b;
+  };
+  const bc = mk('Chart', true);
+  const bt = mk('Table', false);
+  const show = (table) => {
+    bc.setAttribute('aria-pressed', String(!table));
+    bt.setAttribute('aria-pressed', String(table));
+    wrap.hidden = !table;
+    for (const n of chartParts) if (n.nodeType === 1) n.hidden = table;
+  };
+  bc.addEventListener('click', () => show(false));
+  bt.addEventListener('click', () => show(true));
+  bar.append(bc, bt);
+  body.insertBefore(bar, body.firstChild);
+  body.appendChild(wrap);
+  try { if (enhanceTable) enhanceTable(wrap); } catch { /* the plain table still shows */ }
+  el.setAttribute('data-ext-views', 'chart table');
+}
+
+// Theme switch (light / dark, another theme): frame-mode blocks get the new
+// colours and mode and redraw; shadow-mode blocks follow the CSS variables.
+const frames = new Set();
+export function refreshExtensionTheme(mode) {
+  for (const f of Array.from(frames)) {
+    if (!f.frame.isConnected) { frames.delete(f); continue; }
+    try { f.frame.contentWindow.postMessage({ type: 'vdmd-ext-theme', vars: cssVars(f.el), mode: mode === 'dark' ? 'dark' : 'light' }, '*'); } catch { /* frame gone */ }
+  }
+}
+
+export function mountExtensions(root, blocks, { reg = pageExtensions(), mode = 'light', theme = null, onWarn = () => {}, enhanceTable = null } = {}) {
   const jobs = [];
   for (const data of blocks || []) {
     const el = root.querySelector('[data-ext-id="' + Number(data.id) + '"]');
     const entry = reg.get(data.name);
     if (!el || !entry || el.getAttribute('data-ext') !== data.name) continue;
+    const res = reg.resolve(data.name);
+    if (res.conflict && !el.previousElementSibling?.classList.contains('vd-ext-conflict')) {
+      // one name, one syntax: the extension already there is kept; say so on the page
+      const card = document.createElement('div');
+      card.className = 'vd-ext-conflict';
+      card.setAttribute('role', 'note');
+      const code = document.createElement('strong');
+      code.textContent = 'W607';
+      card.append(code, ' ' + conflictMessage(data.name, res.conflict));
+      el.parentNode.insertBefore(card, el);
+    }
+    if (res.state !== 'ready') continue;
     const body = el.querySelector(':scope > .vd-body');
     if (!body) continue;
     const { id, line, ...rest } = data;
     const block = deepFreeze({ ...JSON.parse(JSON.stringify(rest)), mode, theme, api: EXT_API });
+    const tv = entry.manifest.tableView;
+    const saved = tv && block.props && block.props[tv] !== false && body.querySelector('table') ? Array.from(body.childNodes).map((n) => n.cloneNode(true)) : null;
     const run = entry.manifest.isolation === 'frame' ? mountFrame(el, body, entry, block, reg) : mountShadow(el, body, entry, block, reg);
     jobs.push(
       run.then(
-        () => el.setAttribute('data-ext-state', 'ready'),
+        () => {
+          if (saved) addTableView(el, body, saved, enhanceTable);
+          el.setAttribute('data-ext-state', 'ready');
+        },
         (e) => {
           const msg = String((e && e.message) || e).slice(0, 200);
           el.setAttribute('data-ext-state', 'failed');

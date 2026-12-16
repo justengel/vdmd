@@ -158,6 +158,7 @@ function stepsItems(sc, b, itemAt) {
 
 function roleOf(sc, i) {
   const li = sc.info[i];
+  if (li.kind === 'header') return { kind: sc.frontMatter ? 'fm' : 'fm-end' };
   if (li.kind === 'frontmatter') return { kind: i === sc.frontMatter.end - 1 ? 'fm-end' : 'fm' };
   if (li.kind === 'open') return { kind: 'open', b: li.block };
   if (li.kind === 'close') return { kind: 'close', b: li.block };

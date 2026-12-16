@@ -1,0 +1,13 @@
+diff --git a/scripts/build-viewer.js b/scripts/build-viewer.js
+index 29da4c0..9f9d510 100644
+--- a/scripts/build-viewer.js
++++ b/scripts/build-viewer.js
+@@ -215,7 +215,7 @@ if (toDisk && existsSync(join(root, 'docs/samples/images'))) cpSync(join(root, '
+   // time a document has a diagram (exact URL in the CSP, Subresource
+   // Integrity on the request). Single-file pages carry it as inert text; the
+   // lite single-file viewer leaves it out (diagrams show as code, W503).
+-  const mermaidTag = hosted
++  const mermaidTag = false
+     ? `<script type="text/plain" id="vdmd-mermaid" data-src="${siteUrl}vdmd-mermaid.js" data-integrity="${mermaidHash}"></script>`
+     : `<script type="text/plain" id="vdmd-mermaid">${escapeEmbedded(mermaidJs)}</script>`;
+ 

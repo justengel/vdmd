@@ -1,0 +1,13 @@
+diff --git a/extensions/vd-chart/vdmd-extension.json b/extensions/vd-chart/vdmd-extension.json
+index ecf5f02..f00a593 100644
+--- a/extensions/vd-chart/vdmd-extension.json
++++ b/extensions/vd-chart/vdmd-extension.json
+@@ -41,7 +41,7 @@
+     },
+     "table": {
+       "type": "boolean",
+-      "default": true,
++      "default": false,
+       "description": "Chart / Table toggle; table=false shows only the chart"
+     }
+   },

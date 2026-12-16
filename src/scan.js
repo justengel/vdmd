@@ -141,27 +141,37 @@ function closerExcess(lines, skip) {
 
 // Standard front matter: `---` on line 1 and a closing `---` or `...` line.
 // `theme:` and `styles:` are read by readFrontMatter (src/styles.js).
-function frontMatter(lines) {
-  if (!lines.length || lines[0].trimEnd() !== '---') return null;
-  for (let i = 1; i < lines.length; i++) {
+function frontMatter(lines, start = 0) {
+  if (lines.length <= start || lines[start].trimEnd() !== '---') return null;
+  for (let i = start + 1; i < lines.length; i++) {
     const t = lines[i].trimEnd();
     if (t === '---' || t === '...') {
-      const body = lines.slice(1, i);
+      const body = lines.slice(start + 1, i);
       // Only YAML-looking content is front matter; a leading --- hr followed by
       // prose is not hidden (T4).
       const yamlish = (l) => l.trim() === '' || /^\s*#/.test(l) || /^[ \t]+\S/.test(l) || /^- /.test(l) || /^[\w"'][^:]*:([ \t]|$)/.test(l);
       if (!body.every(yamlish)) return null;
-      return { start: 0, end: i + 1, lines: body, theme: null, styles: new Map() };
+      return { start, end: i + 1, lines: body, theme: null, styles: new Map() };
     }
   }
   return null;
 }
 
+// Optional hidden header (decided by Justin, Dec 15, 2026): exactly
+// "<!-- vdmd: VALUE -->" as the first line, usually the format guide's URL, so
+// an agent that reads the raw file knows where the format is described. An
+// HTML comment, like markdownlint's and prettier's directive comments, so
+// GitHub and the viewer both hide it. Only this exact form on line 1 is read,
+// as metadata; it is never output, and any other HTML is still escaped (W501).
+export const HEADER_RE = /^<!-- vdmd: ([^\s<>"'`]{1,300}) -->[ 	]*$/;
+
 export function scan(input) {
   const src = normalizeSrc(input);
   const lines = splitLines(src);
-  const fm = frontMatter(lines);
-  const skip = fm ? fm.end : 0;
+  const hm = lines.length ? HEADER_RE.exec(lines[0]) : null;
+  const header = hm ? { line: 1, value: hm[1] } : null;
+  const fm = frontMatter(lines, header ? 1 : 0);
+  const skip = fm ? fm.end : header ? 1 : 0;
   const excess = closerExcess(lines, skip);
   const info = new Array(lines.length);
   const warnings = [];
@@ -170,7 +180,7 @@ export function scan(input) {
   let fence = null;
 
   const warn = (code, line, message) => warnings.push({ code, line: line + 1, message });
-  if (fm) Object.assign(fm, readFrontMatter(fm.lines, 1, warn));
+  if (fm) Object.assign(fm, readFrontMatter(fm.lines, fm.start + 1, warn));
 
   const closeAs = (b, lineIdx, closeLine) => {
     b.contentEnd = lineIdx;
@@ -193,7 +203,7 @@ export function scan(input) {
     return closed;
   };
 
-  for (let i = 0; i < skip; i++) info[i] = { kind: 'frontmatter', owner: null };
+  for (let i = 0; i < skip; i++) info[i] = { kind: header && i === 0 ? 'header' : 'frontmatter', owner: null };
 
   for (let i = skip; i < lines.length; i++) {
     const line = lines[i];
@@ -325,6 +335,7 @@ export function scan(input) {
     warnings,
     eofClosed,
     frontMatter: fm,
+    header,
     theme: fm && fm.theme ? (isRelativeThemePath(fm.theme) ? fm.theme : fm.theme.toLowerCase()) : null,
     openFence: fence,
   };

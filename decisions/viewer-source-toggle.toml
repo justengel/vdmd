@@ -2,16 +2,11 @@
 id = "viewer-source-toggle-hidden-setting"
 rule = "Source toggles are a hidden viewer setting: \"Show source toggles\" in a Settings menu in the toolbar, off by default, remembered in this browser (localStorage, with an in-memory fallback when storage throws on file://). A ?source or #source URL flag turns it on for that page load without changing the saved setting. With the setting on, the toolbar also shows a \"Show all source\" switch."
 why = "Readers should see a clean document; authors and reviewers sometimes need to see the exact .vdmd behind a block. A hidden setting gives authors the view without adding buttons to every reader's page, and the URL flag lets someone share a link that opens with toggles on."
-decided_by = "agent"
 explain = "The viewer has no Source buttons in its normal view. A \"Show source toggles\" checkbox inside the toolbar's Settings menu turns them on, and the browser remembers the choice. Adding ?source or #source to the address turns them on for that visit only."
+decided_by = "agent"
 impact = "medium"
-examples = [
-  { chosen = "Normal view: the document, with a Settings menu that holds \"Show source toggles\" (unchecked)." },
-  { alt = "Every block shows a Source button to every reader, even readers who only want to read." },
-  { before = "Normal view, setting off" },
-  { after = "Tick \"Show source toggles\" in Settings: each block and section gets a small Source button, and the toolbar shows \"Show all source\"." },
-]
 test = "tests/viewer-source-toggle.test.js::normal view: no source buttons, setting off, no Show all switch"
+examples = [{ chosen = "Normal view: the document, with a Settings menu that holds \"Show source toggles\" (unchecked)." }, { alt = "Every block shows a Source button to every reader, even readers who only want to read." }, { before = "Normal view, setting off" }, { after = "Tick \"Show source toggles\" in Settings: each block and section gets a small Source button, and the toolbar shows \"Show all source\"." }]
 
 [[decision.rejected]]
 value = "always-visible-source-buttons"
@@ -27,16 +22,11 @@ patch = "viewer-source-toggle-hidden-setting.url-flag-only.patch"
 id = "viewer-source-toggle-scope"
 rule = "Each ::: block (including nested ones), each top-level Markdown chunk (paragraph, list, table, code fence, quote, rule, diagram) and each top-level heading gets its own Source toggle. A heading's toggle covers its section: the heading and everything up to the next heading of the same or a higher level. The source shown is the exact original lines from the parser's line ranges (data-vd-src / data-vd-section, 1-based, inclusive), HTML-escaped in a pre. Children of cards/tabs/compare/board carry ranges but get no button. Front matter is never shown as a chunk."
 why = "Per-block toggles let an author compare one rendered block with the text that produced it, which is what the source view is for. Ranges come from the same scanner that renders the block, so the shown lines always match what was rendered. Child buttons and a front matter chunk would add clutter without much use; Show all source covers the whole document."
-decided_by = "agent"
 explain = "With source toggles on, each block, each top-level chunk of plain Markdown, and each top-level heading gets one Source button. A heading's button shows the source of its whole section. Cards, tabs and columns inside a block do not get their own buttons."
+decided_by = "agent"
 impact = "medium"
-examples = [
-  { chosen = "## Tabs\n\n::: tabs\n### Schema\n...\n:::" },
-  { alt = "Same text, but every tab (Schema, Replication, Rollback) also gets its own Source button." },
-  { before = "Rendered Tabs section with one Source button beside the heading" },
-  { after = "Clicking it swaps the section for its exact original lines, from ## Tabs through the closing :::." },
-]
 test = "tests/viewer-source-toggle.test.js::each block, chunk and section gets one Source button"
+examples = [{ chosen = "## Tabs\n\n::: tabs\n### Schema\n...\n:::" }, { alt = "Same text, but every tab (Schema, Replication, Rollback) also gets its own Source button." }, { before = "Rendered Tabs section with one Source button beside the heading" }, { after = "Clicking it swaps the section for its exact original lines, from ## Tabs through the closing :::." }]
 
 [[decision.rejected]]
 value = "whole-document-source-only"
@@ -52,14 +42,11 @@ patch = "viewer-source-toggle-scope.buttons-on-children-too.patch"
 id = "viewer-source-map-opt-in"
 rule = "The renderer adds data-vd-src and data-vd-section only when called with render(src, { sourceMap: true }). The viewer always passes it; `vdmd render` and other callers get byte-identical HTML to before."
 why = "Line-range attributes are only useful to the viewer's source toggles. Keeping them opt-in means CLI output, golden HTML and anything embedding vdmd HTML do not change, and fmt's whitespace changes never alter rendered HTML through shifted line numbers."
-decided_by = "agent"
 explain = "The renderer writes source line numbers into the HTML only when the viewer asks for them. The command-line vdmd render output stays exactly as it was."
+decided_by = "agent"
 impact = "low"
-examples = [
-  { chosen = "vdmd render doc.vdmd gives the same HTML as before, with no data-vd-src attributes." },
-  { alt = "Always add data-vd-src to every block, so command-line HTML changes too." },
-]
 test = "tests/viewer-source-toggle.test.js::is off by default: no attributes and otherwise byte-identical HTML"
+examples = [{ chosen = "vdmd render doc.vdmd gives the same HTML as before, with no data-vd-src attributes." }, { alt = "Always add data-vd-src to every block, so command-line HTML changes too." }]
 
 [[decision.rejected]]
 value = "always-emit-line-ranges"
@@ -70,14 +57,11 @@ patch = "viewer-source-map-opt-in.always-emit-line-ranges.patch"
 id = "viewer-tab-strip-no-vertical-scroll"
 rule = "Tab strips and other sideways scrollers (table scroll boxes, board columns, cards carousel, code blocks, plain tables, across timelines, source views) set overflow-x: auto with overflow-y: hidden, so they never show a vertical scrollbar. The tab strip draws its base line as an inset shadow and each tab's underline sits inside the strip (no negative margin)."
 why = "On Windows the cheat sheet's tab strip showed a vertical scrollbar with arrows: overflow-x: auto makes overflow-y compute to auto, and the tabs' margin-bottom: -1px underline made the content 1px taller than the box. Horizontal scrolling for many tabs is kept."
-decided_by = "agent"
 explain = "The row of tabs (and other boxes that scroll sideways) never shows an up/down scrollbar. When there are too many tabs, it still scrolls sideways."
+decided_by = "agent"
 impact = "low"
-examples = [
-  { before = "Windows, dark theme: the Schema / Replication / Rollback strip shows a thin vertical scrollbar with up and down arrows." },
-  { after = "The strip shows only the tabs and its underline, with no vertical scrollbar." },
-]
 test = "tests/viewer-source-toggle.test.js::tab strip: overflow-x auto with overflow-y hidden, underline kept inside the box"
+examples = [{ before = "Windows, dark theme: the Schema / Replication / Rollback strip shows a thin vertical scrollbar with up and down arrows." }, { after = "The strip shows only the tabs and its underline, with no vertical scrollbar." }]
 
 [[decision.rejected]]
 value = "overflow-hidden-no-sideways-scroll"
@@ -88,16 +72,11 @@ patch = "viewer-tab-strip-no-vertical-scroll.overflow-hidden-no-sideways-scroll.
 id = "viewer-mobile-cols-max-two"
 rule = "On phone widths (the narrow @container vdblock rules) cols= is a maximum for cards and metrics: they wrap at most 2 per row, and cols=1 stays 1. The viewer never switches to a carousel on its own. mobile=scroll (now accepted on cards, and on metrics with mobile=stack|scroll) shows one sideways row with scroll snap, overflow-x: auto and overflow-y: hidden. On wide screens mobile= has no effect."
 why = "One card per row wastes most of a phone screen on short cards and makes a 4-card block four screens tall; two per row keeps related items side by side and still fits. A swipeable row hides items off-screen, so it is only used when the author asks for it with mobile=scroll."
-decided_by = "agent"
 explain = "On phones, cols= is a maximum: cards and metric tiles show at most 2 per row, and cols=1 still shows 1. The viewer never turns them into a swipeable row by itself; an author who wants one swipeable row writes mobile=scroll."
+decided_by = "agent"
 impact = "medium"
-examples = [
-  { chosen = "::: cards cols=3\n### A\n...\n### B\n...\n### C\n...\n:::", lang = "vdmd" },
-  { alt = "::: cards cols=3 mobile=scroll  (phones: one swipeable row)", lang = "vdmd" },
-  { before = "Phones before: 3 cards stacked, 1 per row." },
-  { after = "Phones now: A and B side by side, C below. With mobile=scroll: one row that swipes sideways." },
-]
 test = "tests/viewer-mobile-cols.test.js::phones: cols is a maximum, at most 2 per row and never an automatic carousel"
+examples = [{ chosen = "::: cards cols=3\n### A\n...\n### B\n...\n### C\n...\n:::", lang = "vdmd" }, { alt = "::: cards cols=3 mobile=scroll  (phones: one swipeable row)", lang = "vdmd" }, { before = "Phones before: 3 cards stacked, 1 per row." }, { after = "Phones now: A and B side by side, C below. With mobile=scroll: one row that swipes sideways." }]
 
 [[decision.rejected]]
 value = "one-per-row-on-phones"

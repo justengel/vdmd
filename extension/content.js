@@ -39,6 +39,14 @@
   title.textContent = name;
   head.appendChild(title);
   head.appendChild(css);
+  // the built-in extensions packaged in this extension (vd-chart, ...)
+  if (globalThis.VDMD_EXT_REGISTRY) {
+    const reg = doc.createElement('script');
+    reg.type = 'application/json';
+    reg.id = 'vdmd-extensions';
+    reg.textContent = globalThis.VDMD_EXT_REGISTRY;
+    head.appendChild(reg);
+  }
 
   const source = doc.createElement('script');
   source.type = 'text/vdmd';
@@ -107,6 +115,7 @@
 
   (async () => {
     await embedThemes();
+    if (globalThis.VDMD_HOST) await globalThis.VDMD_HOST.ready;
     await chrome.runtime.sendMessage({ type: 'vdmd-render' });
     doc.body.appendChild(rawBox);
     doc.body.appendChild(toggle);

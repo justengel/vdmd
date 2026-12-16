@@ -6,6 +6,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- Agent docs: `docs/vdmd-for-agents.md` (the format guide, generated from the parser's schema and warning list by `scripts/build-agent-docs.js`), `/llms.txt` and the guide on the Pages site, `AGENTS.md`, the optional hidden first line `<!-- vdmd: GUIDE_URL -->`, `window.vdmd.describe()`, `?help` / `#help` and **Settings > Format guide** in the viewer, a static `#vdmd-describe` JSON and `<link rel="help">` in built pages, and the developer extras `vdmd check`, `vdmd help` and `vdmd init`. The site URL is one constant in `src/site.js`.
+- Local extensions (stage 2): `vdmd ext pack|add|list|remove`, embedded by `vdmd open` with a SHA-256 in the page CSP; W606 for a changed file. The browser extension (0.2.0, not submitted) runs the built-in extensions, and local ones from its Options page in a sandboxed page.
+- `vd-chart`: kinds `area`, `scatter`, `stacked` and `pie`; `y=` takes several columns; a Chart / Table toggle on every chart (`table=false` turns it off). Manifest fields `tableView` and `example`.
+- `vdmd-viewer-lite.html`: the single-file viewer without Mermaid (diagrams show as code, W503).
+- W607: an extension never replaces a built-in or another installed extension with the same name (one name, one syntax); the existing one is kept and a warning card shows.
+
+### Changed
+
+- Hosted pages no longer embed Mermaid: `vdmd-mermaid.js` is fetched from the same folder only when a document has a diagram (exact URL in the CSP, Subresource Integrity). Pages HTML went from about 5.9 MB to about 0.3 MB.
+- Frame-mode extensions redraw when the reader switches light and dark.
+- W603 is no longer used; name collisions are W607.
+
+### Added in stage 1
+
 - Extension blocks, stage 1 of the V2 extensions proposal (SPEC §14): `:::` blocks whose name has a hyphen, props validated against a declared schema before any extension code runs, a plain-Markdown placeholder when an extension is missing, and lint codes W601-W606.
 - Built-in extension `vd-chart`: bar and line charts from the first table in the block, plus an Extensions sample page.
 - Operator builds: `scripts/build-viewer.js --extension DIR`, `--exclude-extension`, `--enable-extension`, `--site-url`, `--local-themes`, `--local-extensions` and `--config`.

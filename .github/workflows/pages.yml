@@ -29,7 +29,8 @@ jobs:
       - run: npm test
       # hosted build: built-in extensions are separate files in ext/ (exact-URL CSP),
       # local extensions opt-in (Justin's decision, Dec 15, 2026)
-      - run: npm run build -- --site-url https://justengel.github.io/vdmd/ --local-extensions opt-in
+      # the site URL lives in one place: src/site.js (SITE_URL)
+      - run: npm run build -- --site-url "$(node --input-type=module -e "import { SITE_URL } from './src/site.js'; console.log(SITE_URL)")" --local-extensions opt-in
       - run: cp pages/index.html dist/index.html && touch dist/.nojekyll
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3

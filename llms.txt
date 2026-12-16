@@ -1,0 +1,21 @@
+# vdmd
+
+> vdmd (vdoc markdown, files end in .vdmd) is GitHub Markdown plus ::: blocks (cards, tabs, metrics, tables with filters, charts and more) that render as a rich page in the browser and still read well as plain text. This file follows the llms.txt convention.
+
+To write a .vdmd document, read the format guide first. A document may start with the hidden line <!-- vdmd: https://justengel.github.io/vdmd/vdmd-for-agents.md --> so the next reader finds the guide too.
+
+## Docs
+
+- [Format guide for agents](https://justengel.github.io/vdmd/vdmd-for-agents.md): every block, option, extension and warning code with a tiny example each; short enough to paste into a prompt
+- [Specification](https://github.com/justengel/vdmd/blob/main/SPEC.md): the full vdoc markdown specification
+- [README](https://github.com/justengel/vdmd/blob/main/README.md): install, launchers, viewer and browser extension
+
+## Examples
+
+- [Cheat sheet](https://justengel.github.io/vdmd/cheat-sheet.html): every component on one page
+- [Extensions](https://justengel.github.io/vdmd/extensions.html): vd-chart with all chart kinds
+
+## Optional
+
+- [Viewer](https://justengel.github.io/vdmd/vdmd-viewer.html): open a .vdmd file in the browser; add ?help for the guide of what that viewer has installed
+- Developer extras (Node): vdmd check FILE, vdmd help, vdmd init

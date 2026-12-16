@@ -1,9 +1,9 @@
 # Extensions
 
-Extension blocks are `:::` blocks whose name has a hyphen. This page uses the built-in **vd-chart** extension. Without vdmd (on GitHub, or in a viewer without the extension) each block shows its table as plain Markdown.
+Extension blocks are `:::` blocks whose name has a hyphen. This page uses the built-in **vd-chart** extension. Without vdmd (on GitHub, or in a viewer without the extension) each block shows its table as plain Markdown. In the viewer, each chart has a **Chart / Table** toggle; the table view has search and sort.
 
-::: vd-chart y=Revenue
-### Revenue by quarter ($M)
+::: vd-chart y=Revenue,Margin
+### Revenue ($M) and margin (%) by quarter
 
 | Quarter | Revenue | Margin |
 |---|---|---|
@@ -24,6 +24,48 @@ Extension blocks are `:::` blocks whose name has a hyphen. This page uses the bu
 | Q4 | 1.6 | 18% |
 :::
 
+::: vd-chart kind=area y=Revenue table=false
+### Revenue (area, chart only)
+
+| Quarter | Revenue | Margin |
+|---|---|---|
+| Q1 | 1.1 | 12% |
+| Q2 | 1.25 | 14% |
+| Q3 | 1.4 | 15% |
+| Q4 | 1.6 | 18% |
+:::
+
+::: vd-chart kind=stacked x=Team y=Done,Open
+### Tickets by team (stacked)
+
+| Team | Done | Open |
+|---|---|---|
+| Web | 34 | 6 |
+| API | 21 | 9 |
+| Data | 12 | 4 |
+:::
+
+::: vd-chart kind=scatter x=Users y=Latency
+### Latency against load
+
+| Users | Latency |
+|---|---|
+| 100 | 120 |
+| 400 | 180 |
+| 900 | 260 |
+| 1600 | 410 |
+:::
+
+::: vd-chart kind=pie x=Region y=Share
+### Revenue share by region
+
+| Region | Share |
+|---|---|
+| Americas | 46 |
+| Europe | 32 |
+| Asia | 22 |
+:::
+
 ::: callout tip
-The source of the first chart is just the opener `::: vd-chart y=Revenue`, a heading and a table. The document names the extension; it never carries or points to code.
+The source of each chart is just its opener (for example `::: vd-chart y=Revenue,Margin`), a heading and a table. The document names the extension; it never carries or points to code.
 :::

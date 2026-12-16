@@ -385,4 +385,18 @@ The 2027 budget already includes $10K per month for ledger storage.
 
 :::
 
+## Charts (vd-chart extension)
+
+::: vd-chart kind=bar x=Quarter y=Revenue,Margin
+### Revenue and margin
+
+| Quarter | Revenue | Margin |
+|---|---|---|
+| Q1 | 1.1 | 12 |
+| Q2 | 1.25 | 14 |
+| Q3 | 1.4 | 15 |
+:::
+
+Kinds: bar, line, area, scatter, stacked, pie. y= takes one or more columns; the block gets a Chart / Table toggle unless you write table=false.
+
 [^1]: Measured over the last 30 days on the production primary.

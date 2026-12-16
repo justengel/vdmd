@@ -18,7 +18,7 @@ beforeAll(async () => { await buildViewer({ quiet: true }); }, 120000);
 describe('split viewer for vdmd-open.exe', () => {
   it('vdmd-page.html is small and references the static viewer files', () => {
     const page = readFileSync(join(dist, 'vdmd-page.html'), 'utf8');
-    expect(page.length).toBeLessThan(12000);
+    expect(page.length).toBeLessThan(16000);
     for (const f of ['vdmd-viewer.js', 'vdmd-viewer.css', 'vdmd-mermaid.js']) {
       expect(page).toContain('__VDMD_BASE__' + f);
       expect(existsSync(join(dist, f))).toBe(true);

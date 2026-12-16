@@ -1,5 +1,5 @@
 diff --git a/viewer/index.html b/viewer/index.html
-index 54ffb1d..f09e2ad 100644
+index 18bc95a..48a5f6c 100644
 --- a/viewer/index.html
 +++ b/viewer/index.html
 @@ -60,7 +60,6 @@
@@ -7,14 +7,14 @@ index 54ffb1d..f09e2ad 100644
          </div>
        </fieldset>
 -      <label class="vd-switch vd-set-row"><input type="checkbox" id="vd-source-setting"><span>Show source toggles</span></label>
-       <p class="vd-about" id="vd-about">About: vdmd v<!--VDMD_VERSION--></p>
-     </div>
-   </details>
+       <div class="vd-set-row">
+         <button type="button" class="vd-btn" id="vd-guide" title="Every block, option, extension and warning code in this viewer (also ?help)">Format guide</button>
+       </div>
 diff --git a/viewer/main.js b/viewer/main.js
-index 7b07bbd..d3d983a 100644
+index 3154a1b..543a521 100644
 --- a/viewer/main.js
 +++ b/viewer/main.js
-@@ -1341,7 +1341,11 @@ function initSettings() {
+@@ -1461,7 +1461,11 @@ function initSettings() {
    const box = $('#vd-source-setting');
    const all = $('#vd-source-all');
    const menu = $('#vd-settings');

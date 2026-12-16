@@ -870,9 +870,9 @@ Dropped: W207 (`exclude=`; now plain W202), W210 (unknown metric key; there are 
 
 ---
 
-## 14. Extension blocks (V2, stage 1)
+## 14. Extension blocks (V2, stages 1 and 2)
 
-Implemented in stage 1 of [the V2 extensions proposal](docs/proposals/extensions-v2.md). Local extensions (launcher, CLI and browser extension) are stage 2 and not implemented yet.
+Implemented in stages 1 and 2 of [the V2 extensions proposal](docs/proposals/extensions-v2.md). Stage 2 adds local extensions (`vdmd ext`, `vdmd open` and the browser extension, always in frame mode), the built-in extensions in the browser extension, the table view (14.9) and the name rule (14.8, W607).
 
 ### 14.1 Names
 
@@ -907,10 +907,13 @@ Plain data only (strings, numbers, booleans), and only the parts its manifest as
 |---|---|
 | W601 | Extension not installed (or incubating and not turned on); shown as plain content |
 | W602 | Extension failed, or took longer than 2 s for that block; shown as plain content |
-| W603 | Two sources provide the same name; the higher one is used (operator > built-in > local) |
+| W603 | No longer used (replaced by W607) |
+| W607 | Name collision: an extension uses a name already taken by a built-in or another installed extension; the one already there is kept and a warning card shows above the block (one name, one syntax) |
 | W604 | Extension needs a different vdmd API version |
 | W605 | Local extensions are turned off on this viewer (stage 2) |
 | W606 | Local extension file changed since it was added (stage 2) |
+| W503 | (viewer) Diagram shown as code: the lite viewer has no diagram support |
+| W608 | (describe output only) An extension manifest has no description or example |
 
 W602 comes from the viewer at render time; the others come from `vdmd lint` as well. In Node, `lint` and `render` know the built-in extensions.
 
@@ -925,6 +928,18 @@ W602 comes from the viewer at render time; the others come from `vdmd lint` as w
 ### 14.7 Operator settings
 
 `--local-themes on|off` and `--local-extensions opt-in|off|on` (or `allowLocalThemes` and `allowLocalExtensions` in `--config vdmd.config.json`) write `<meta name="vdmd-local-themes">` and `<meta name="vdmd-local-extensions">` into the page head. With local themes off, *Add theme file* is hidden and themes stored in the browser are ignored. Without a setting, pages opened from disk behave as `on` and hosted pages as `opt-in`; vdmd's own Pages site is built with `opt-in`.
+
+### 14.8 One name, one syntax (decided by Justin, Dec 15, 2026)
+
+An extension never replaces a built-in or another installed extension with the same name. The one already there is kept (built-in, then the viewer's own, then local; within one source the first one), the newcomer is left out, and the viewer shows a warning card above the block with **W607**. Custom versions use their own names (for example `acme-chart`); themes handle restyling. `vdmd ext add` refuses a different extension under an installed name unless `--replace` is given.
+
+### 14.9 Table view
+
+A manifest may name a boolean prop in `tableView` (vd-chart: `table`, default `true`). A block whose body has a table then gets a **Chart / Table** toggle; the table view is the viewer's own filterable table built from the body, never from extension output. `table=false` shows only the extension's output.
+
+### 14.10 Hidden header (decided by Justin, Dec 15, 2026)
+
+A document may start with exactly `<!-- vdmd: VALUE -->` on line 1 (VALUE without spaces, quotes or angle brackets; usually the format guide URL). It is read as metadata and never output; GitHub hides it as an HTML comment, like markdownlint and prettier directive comments. Front matter may follow on line 2. Anything else, including the same comment on another line, stays escaped HTML (W501).
 
 ## Decided
 

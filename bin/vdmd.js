@@ -6,6 +6,8 @@
 //   vdmd render <file> [--theme FILE] [-o out.html]
 //   vdmd register | vdmd unregister
 //   vdmd open <file> [--browser brave|chrome|edge|firefox|<path>] [--watch] [--no-open]
+//   vdmd ext pack <folder> | ext add <folder|NAME.vdmd-ext.json> | ext list | ext remove <name>
+//   vdmd check <file> [--json] | vdmd help [--json] | vdmd init
 // Themes named in front matter are read from NAME.theme.json next to the
 // document (or a ./relative path inside its folder); --theme names a file
 // directly and overrides the document's `theme:`.
@@ -17,12 +19,18 @@ import { fileThemeResolver, readThemeFile } from '../src/themes-node.js';
 import { validateTheme } from '../src/themes.js';
 
 const USAGE = `usage:
+  vdmd check <file> [--json]   warnings with codes, lines and a fix each (for agents)
+  vdmd help [--json]           the format guide, with the themes and extensions on this machine
+  vdmd init                    add or update the vdmd section in ./AGENTS.md
   vdmd fmt <file> [--write]
   vdmd lint <file> [--theme FILE]
   vdmd lint <NAME.theme.json>
   vdmd render <file> [--theme FILE] [-o out.html]
   vdmd open <file> [--browser brave|chrome|edge|firefox|<path>] [--watch] [--no-open]
   vdmd register | vdmd unregister   (.vdmd file association for this user; Windows, Linux)
+  vdmd ext pack <folder> [-o NAME.vdmd-ext.json]
+  vdmd ext add <folder | NAME.vdmd-ext.json> [--replace]
+  vdmd ext list | vdmd ext remove <name>   (local extensions for vdmd open)
 open writes a self-contained viewer page to the OS temp folder and opens it
 in the default browser (or the browser named by --browser). --watch re-renders
 on save; the page reloads itself every 2 seconds. --no-open only writes the page.`;
@@ -87,6 +95,105 @@ function missingLocalImages(src, file) {
   return out;
 }
 
+async function extMain(rest) {
+  const [sub, arg, ...more] = rest;
+  const L = await import('../src/local-extensions-node.js');
+  try {
+    if (sub === 'list' && !arg) {
+      const list = L.listExtensions();
+      if (!list.length) process.stdout.write('no local extensions in ' + L.extensionsDir() + '\n');
+      for (const e of list) process.stdout.write(e.name + ' ' + e.version + (e.changed ? '  (changed since it was added; run vdmd ext add again)' : '') + '\n');
+      return 0;
+    }
+    if (sub === 'add' && arg) {
+      const args = [arg, ...more];
+      const replace = args.includes('--replace');
+      const paths = args.filter((a) => a !== '--replace');
+      if (paths.length !== 1 || paths[0].startsWith('-')) { process.stderr.write(USAGE + '\n'); return 2; }
+      const r = L.addExtension(paths[0], { replace });
+      const done = await r;
+      process.stdout.write('added ' + done.name + ' ' + done.version + ' (' + done.hash + ') to ' + done.dir + '\n');
+      return 0;
+    }
+    if (sub === 'remove' && arg && !more.length) {
+      L.removeExtension(arg);
+      process.stdout.write('removed ' + arg + '\n');
+      return 0;
+    }
+    if (sub === 'pack' && arg) {
+      const pkg = await L.packExtension(arg);
+      const out = more[0] === '-o' && more[1] ? more[1] : pkg.manifest.name + '.vdmd-ext.json';
+      writeFileSync(out, JSON.stringify(pkg, null, 1) + '\n');
+      process.stdout.write(out + '\n');
+      return 0;
+    }
+  } catch (e) {
+    process.stderr.write('vdmd ext: ' + e.message + '\n');
+    return 1;
+  }
+  process.stderr.write(USAGE + '\n');
+  return 2;
+}
+
+// Registry for check/help: built-ins plus the local extensions installed here.
+async function machineRegistry() {
+  const { readBuiltinExtensions } = await import('../src/extensions-node.js');
+  const { createRegistry } = await import('../src/extensions.js');
+  const L = await import('../src/local-extensions-node.js');
+  const entries = readBuiltinExtensions().map((e) => ({ manifest: e.manifest, source: 'builtin', enabled: e.enabled, css: e.css, hash: e.hash }));
+  for (const x of L.listExtensions()) {
+    const r = L.readInstalled(x.name);
+    if (r.entry) entries.push({ ...r.entry, source: 'local', enabled: true, changed: r.changed });
+  }
+  return createRegistry(entries, { allowLocalExtensions: 'on' });
+}
+
+async function describeMain(cmd, rest) {
+  const D = await import('../src/describe.js');
+  const { GUIDE_URL } = await import('../src/site.js');
+  if (cmd === 'init') {
+    if (rest.length) { process.stderr.write(USAGE + '\n'); return 2; }
+    const path = resolve('AGENTS.md');
+    const before = existsSync(path) ? readFileSync(path, 'utf8') : '';
+    const after = D.updateAgentsMd(before, GUIDE_URL);
+    if (after !== before) writeFileSync(path, after);
+    process.stdout.write((before ? (after === before ? 'AGENTS.md is up to date' : 'updated the vdmd section in AGENTS.md') : 'created AGENTS.md') + '\n');
+    return 0;
+  }
+  const json = rest.includes('--json');
+  const files = rest.filter((a) => !a.startsWith('-'));
+  if (rest.some((a) => a.startsWith('-') && a !== '--json')) { process.stderr.write(USAGE + '\n'); return 2; }
+  const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  const registry = await machineRegistry();
+  if (cmd === 'help') {
+    if (files.length) { process.stderr.write(USAGE + '\n'); return 2; }
+    const { BUILTIN_THEMES } = await import('../src/themes.js');
+    const themes = Object.fromEntries(Object.entries(BUILTIN_THEMES).map(([k, t]) => [k, { description: 'built-in theme', tokens: t.tokens || t }]));
+    const d = D.describeFormat({ registry, themes, viewer: 'vdmd ' + pkg.version });
+    process.stdout.write(json ? JSON.stringify(d, null, 1) + '\n' : D.describeMarkdown(d) + '\nHosted guide: ' + GUIDE_URL + '\n');
+    return 0;
+  }
+  // check
+  if (files.length !== 1) { process.stderr.write(USAGE + '\n'); return 2; }
+  const file = files[0];
+  let src;
+  try {
+    src = readFileSync(file, 'utf8');
+  } catch (e) {
+    process.stderr.write('vdmd: cannot read ' + file + ': ' + e.message + '\n');
+    return 2;
+  }
+  const ws = lint(src, { themes: fileThemeResolver(file), extensions: registry });
+  ws.push(...missingLocalImages(src, file));
+  ws.sort((a, b) => a.line - b.line);
+  const out = ws.map((w) => ({ line: w.line, code: w.code, message: w.message, fix: D.FIXES[w.code] || '', error: isError(w) }));
+  const failed = out.some((w) => w.error);
+  if (json) process.stdout.write(JSON.stringify({ file, ok: !out.length, errors: out.filter((w) => w.error).length, warnings: out }, null, 1) + '\n');
+  else if (!out.length) process.stdout.write(file + ': no warnings\n');
+  else for (const w of out) process.stdout.write(file + ':' + w.line + ' ' + w.code + ' ' + w.message + (w.fix ? '\n  fix: ' + w.fix : '') + '\n');
+  return failed ? 1 : 0;
+}
+
 async function main(argv) {
   const [cmd, ...rest] = argv;
   if (cmd === 'register' || cmd === 'unregister') {
@@ -100,6 +207,8 @@ async function main(argv) {
     return 0;
   }
   if (cmd === 'open') return openMain(rest);
+  if (cmd === 'ext') return extMain(rest);
+  if (cmd === 'check' || cmd === 'help' || cmd === 'init') return describeMain(cmd, rest);
   const flags = new Set();
   let out = null;
   let themeFile = null;

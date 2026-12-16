@@ -37,16 +37,29 @@ export const FRAME_BOOT = String.raw`(function () {
   });
   function freeze(o) { if (o && typeof o === 'object') { Object.freeze(o); for (var k in o) freeze(o[k]); } return o; }
   function fail(e) { post({ type: 'vdmd-ext-error', message: String((e && e.message) || e).slice(0, 200) }); }
+  var block = null;
+  var done = false;
+  function setVars(vars) { vars = vars || {}; for (var k in vars) if (/^--vd-[a-z0-9-]+$/.test(k)) document.documentElement.style.setProperty(k, String(vars[k])); }
+  function show(out) { document.body.textContent = ''; if (typeof out === 'string') document.body.innerHTML = out; else add(document.body, out); }
   window.addEventListener('message', function (e) {
-    if (e.source !== parent || started || !e.data || e.data.type !== 'vdmd-ext-render') return;
+    if (e.source !== parent || !e.data) return;
+    if (e.data.type === 'vdmd-ext-theme' && done && mod && block) {
+      // theme switch: new colours, and a redraw with the new mode
+      setVars(e.data.vars);
+      var next = {}; for (var j in block) next[j] = block[j]; next.mode = e.data.mode === 'dark' ? 'dark' : 'light';
+      try { Promise.resolve(mod.render(freeze(next), ui)).then(function (out) { show(out); height(); }, function () {}); } catch (err) { /* keep the old drawing */ }
+      return;
+    }
+    if (started || e.data.type !== 'vdmd-ext-render') return;
     started = true;
     try {
-      var vars = e.data.vars || {};
-      for (var k in vars) if (/^--vd-[a-z0-9-]+$/.test(k)) document.documentElement.style.setProperty(k, String(vars[k]));
+      setVars(e.data.vars);
       if (e.data.css) { var st = document.createElement('style'); st.textContent = String(e.data.css); document.head.appendChild(st); }
       if (!mod) throw new Error('extension code did not load');
+      block = e.data.block;
       Promise.resolve(mod.render(freeze(e.data.block), ui)).then(function (out) {
-        if (typeof out === 'string') document.body.innerHTML = out; else add(document.body, out);
+        show(out);
+        done = true;
         post({ type: 'vdmd-ext-done' });
         height();
         if (typeof ResizeObserver === 'function') new ResizeObserver(height).observe(document.documentElement);

@@ -88,13 +88,15 @@ export function validateManifest(m, { source = 'operator' } = {}) {
   const errors = [];
   const err = (e) => errors.push(e);
   if (!m || typeof m !== 'object' || Array.isArray(m)) return { ok: false, errors: ['manifest must be a JSON object'], manifest: null };
-  const known = ['name', 'version', 'vdmdApi', 'description', 'entry', 'style', 'isolation', 'status', 'props', 'body'];
+  const known = ['name', 'version', 'vdmdApi', 'description', 'example', 'entry', 'style', 'isolation', 'status', 'props', 'body', 'tableView'];
   for (const k of Object.keys(m)) if (!known.includes(k)) err('unknown field "' + k + '"');
   if (!isExtensionName(m.name)) err('name must match ' + EXT_NAME_RE.source + ' (it needs a hyphen)');
   else if (isReservedName(m.name) && source !== 'builtin') err('the ' + namespaceOf(m.name) + '- namespace is reserved for extensions in the vdmd repo');
   if (typeof m.version !== 'string' || !SEMVER_RE.test(m.version)) err('version must be semver (for example 1.0.0)');
   if (!Number.isInteger(m.vdmdApi) || m.vdmdApi < 1) err('vdmdApi must be a whole number');
   if (own(m, 'description') && (typeof m.description !== 'string' || m.description.length > 300)) err('description must be text (300 characters or fewer)');
+  // example: a small .vdmd snippet for describe() and the format guide; shown as text only
+  if (own(m, 'example') && (typeof m.example !== 'string' || m.example.length > 2000)) err('example must be text (2000 characters or fewer)');
   if (typeof m.entry !== 'string' || !FILE_RE.test(m.entry) || !/\.m?js$/.test(m.entry)) err('entry must be a .js file name in the extension folder');
   if (own(m, 'style') && (typeof m.style !== 'string' || !FILE_RE.test(m.style) || !/\.css$/.test(m.style))) err('style must be a .css file name in the extension folder');
   const isolation = own(m, 'isolation') ? m.isolation : 'shadow';
@@ -118,9 +120,14 @@ export function validateManifest(m, { source = 'operator' } = {}) {
     if (!Array.isArray(m.body) || !m.body.every((p) => BODY_PARTS.includes(p))) err('body must list parts from ' + BODY_PARTS.join(', '));
     else body = [...new Set(m.body)];
   }
+  // tableView: names a boolean prop; when it is on (the default) the viewer
+  // adds a Chart / Table toggle that shows the block's own table as a
+  // filterable, sortable table view (SPEC `14.7).
+  if (own(m, 'tableView') && !(typeof m.tableView === 'string' && props[m.tableView] && props[m.tableView].type === 'boolean')) err('tableView must name a boolean prop');
   if (errors.length) return { ok: false, errors, manifest: null };
-  const manifest = { name: m.name, version: m.version, vdmdApi: m.vdmdApi, description: m.description || '', entry: m.entry, isolation, status, props, body };
+  const manifest = { name: m.name, version: m.version, vdmdApi: m.vdmdApi, description: m.description || '', example: m.example || '', entry: m.entry, isolation, status, props, body };
   if (m.style) manifest.style = m.style;
+  if (m.tableView) manifest.tableView = m.tableView;
   return { ok: true, errors, manifest };
 }
 
@@ -157,19 +164,29 @@ export function validateProps(manifest, opts, words, warn) {
 
 // The extensions a page knows about. entries: [{ manifest, source, enabled? }]
 // settings: { allowLocalExtensions: 'opt-in'|'off'|'on', localOptIn: bool }
-// Priority (§8, §9.2): operator > builtin > local; a lower source with the
-// same name is shadowed (W603).
-const RANK = { operator: 3, builtin: 2, local: 1 };
+// One name means one syntax (decided by Justin, Dec 15, 2026): an extension
+// never replaces a built-in or another installed extension with the same
+// name. The one already there is kept (built-in, then the viewer's own, then
+// local; within one source the first one), and the newcomer is left out with
+// W607. Custom versions use their own names; themes handle restyling.
+const RANK = { builtin: 3, operator: 2, local: 1 };
+const SOURCE_LABEL = { local: 'a local extension', builtin: 'the built-in extension', operator: "the viewer's own extension" };
+export function conflictMessage(name, conflict) {
+  return 'the name ' + name + ' is already taken by ' + (SOURCE_LABEL[conflict.kept] || 'another extension') + '; ' + (SOURCE_LABEL[conflict.dropped] || 'another extension') + ' with the same name is not used (give it its own name)';
+}
 export function createRegistry(entries = [], settings = {}) {
   const byName = new Map();
-  const conflicts = new Set();
+  const conflicts = new Map(); // name -> source of the extension left out
   for (const e of entries) {
     if (!e || !e.manifest || !isExtensionName(e.manifest.name) || !own(RANK, e.source)) continue;
     const name = e.manifest.name;
     const prev = byName.get(name);
     if (prev) {
-      conflicts.add(name);
-      if (RANK[e.source] <= RANK[prev.source]) continue;
+      if (RANK[e.source] <= RANK[prev.source]) {
+        if (!conflicts.has(name)) conflicts.set(name, e.source);
+        continue;
+      }
+      conflicts.set(name, prev.source);
     }
     byName.set(name, e);
   }
@@ -180,13 +197,16 @@ export function createRegistry(entries = [], settings = {}) {
     // -> { state: 'ready'|'missing', code, message, entry, conflict }
     resolve(name) {
       const e = byName.get(name);
-      const conflict = conflicts.has(name);
+      const conflict = conflicts.has(name) ? { kept: e ? e.source : null, dropped: conflicts.get(name) } : null;
       if (!e) return { state: 'missing', code: 'W601', message: name + ' is not installed; shown as plain content', entry: null, conflict };
       const m = e.manifest;
       if (m.vdmdApi !== EXT_API) return { state: 'missing', code: 'W604', message: name + ' needs vdmd API ' + m.vdmdApi + ' (this viewer has API ' + EXT_API + '); shown as plain content', entry: e, conflict };
       if (m.status === 'incubating' && !e.enabled) return { state: 'missing', code: 'W601', message: name + ' is incubating and not turned on in this viewer; shown as plain content', entry: e, conflict };
       if (e.source === 'local' && (local === 'off' || (local === 'opt-in' && !settings.localOptIn))) {
         return { state: 'missing', code: 'W605', message: 'local extensions are turned off on this viewer; ' + name + ' is shown as plain content', entry: e, conflict };
+      }
+      if (e.source === 'local' && e.changed) {
+        return { state: 'missing', code: 'W606', message: name + ' changed since it was added (run vdmd ext add again); shown as plain content', entry: e, conflict };
       }
       return { state: 'ready', code: null, message: null, entry: e, conflict };
     },

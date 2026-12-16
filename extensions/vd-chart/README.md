@@ -1,27 +1,33 @@
 # vd-chart (built-in extension)
 
-Bar and line charts from the first Markdown table in the block. Without vdmd
-(GitHub, plain Markdown viewers) the table is shown as it is.
+Charts from the first Markdown table in the block: bar, line, area, scatter,
+stacked bar and pie. Without vdmd (GitHub, plain Markdown viewers) the table
+is shown as it is. In the viewer each chart has a **Chart / Table** toggle;
+the table view is the viewer's own filterable table (search and sort).
 
-```text
-::: vd-chart kind=bar y=Revenue
-### Revenue by quarter ($M)
+~~~text
+::: vd-chart kind=bar x=Quarter y=Revenue,Margin
+### Revenue and margin by quarter
 
-| Quarter | Revenue |
-|---|---|
-| Q1 | 1.1 |
-| Q2 | 1.25 |
-| Q3 | 1.4 |
+| Quarter | Revenue | Margin |
+|---|---|---|
+| Q1 | 1.1 | 12 |
+| Q2 | 1.25 | 14 |
+| Q3 | 1.4 | 15 |
 :::
-```
+~~~
 
 | Prop | Values | Default |
 |---|---|---|
-| `kind` | `bar` (one horizontal bar per row), `line` | `bar` |
-| `x` | label column name | the first column |
-| `y` | value column name | the first column with numbers |
-| `height` | line chart height, 120-600 | 220 |
+| `kind` | `bar` (grouped bars when `y` names several columns), `line`, `area`, `scatter` (numeric `x`), `stacked` (one stacked bar per row), `pie` (`x` labels, first `y` column values) | `bar` |
+| `x` | label column, or the number column for scatter | the first column |
+| `y` | one or more value columns, comma separated (up to 6) | the first column with numbers |
+| `height` | line, area and scatter height, 120-600 | 220 |
+| `table` | `false` turns the Chart / Table toggle off (chart only) | `true` |
 
 Values are read from the start of each cell: `1,250`, `$4.5M`, `12%` and
-`-3` all work; the cell text is shown as written. A table with no numbers, or
-a column that doesn't exist, shows the plain table with lint warning W602.
+`-3` all work; the cell text is shown as written. Stacked bars treat negative
+values as 0, and pie charts skip values that aren't positive. A table with no
+numbers, or a column that doesn't exist, shows the plain table with lint
+warning W602. There is no size limit on the table (Justin's decision): the
+raw text stays a plain Markdown table.

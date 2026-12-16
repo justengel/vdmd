@@ -1,0 +1,12 @@
+diff --git a/extensions/vd-chart/vd-chart.js b/extensions/vd-chart/vd-chart.js
+index bd51fec..6c5076f 100644
+--- a/extensions/vd-chart/vd-chart.js
++++ b/extensions/vd-chart/vd-chart.js
+@@ -31,6 +31,7 @@ export const MAX_SERIES = 6;
+ // Picks the x column and the y columns and reads the rows.
+ // Returns { xName, series: [{ name, col }], rows: [{ label, x, cells: [{ text, value }] }] }.
+ export function chartData(table, props) {
++  if (table && table.rows && table.rows.length > 1000) throw new Error('table too large');
+   if (!table || !table.head || !table.head.length) throw new Error('needs a Markdown table in the block');
+   const head = table.head;
+   const find = (name, what) => {

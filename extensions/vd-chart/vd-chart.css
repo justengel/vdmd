@@ -1,18 +1,37 @@
 :host { display: block; }
 .chart { font: inherit; color: var(--vd-text, #1f2328); }
+.s0 { --c: var(--vd-accent, #0969da); }
+.s1 { --c: var(--vd-success, #1a7f37); }
+.s2 { --c: var(--vd-warning, #9a6700); }
+.s3 { --c: var(--vd-danger, #cf222e); }
+.s4 { --c: var(--vd-info, #8250df); }
+.s5 { --c: var(--vd-neutral, #59636e); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .85em; margin-bottom: 6px; }
+.legend.col { flex-direction: column; justify-content: center; margin: 0; }
+.key { display: inline-flex; align-items: center; gap: 6px; }
+.key i { width: .8em; height: .8em; border-radius: 2px; background: var(--c); display: inline-block; }
 .bars { display: grid; gap: 6px; }
-.axis { display: flex; justify-content: space-between; font-size: .8em; color: var(--vd-muted, #59636e); }
+.axis { display: flex; justify-content: space-between; gap: 8px; font-size: .8em; color: var(--vd-muted, #59636e); }
 .row { display: grid; grid-template-columns: minmax(4em, 30%) 1fr auto; align-items: center; gap: 10px; }
 .label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.track { position: relative; height: 1.1em; background: var(--vd-surface-2, rgba(127,127,127,.12)); border-radius: 4px; overflow: hidden; }
-.bar { position: absolute; top: 0; bottom: 0; left: var(--l, 0); width: var(--w, 0); background: var(--vd-accent, #0969da); border-radius: 4px; }
-.bar.neg { background: var(--vd-danger, #cf222e); }
+.tracks { display: grid; gap: 2px; }
+.track { position: relative; display: block; height: 1.1em; background: var(--vd-surface-2, rgba(127,127,127,.12)); border-radius: 4px; overflow: hidden; }
+.tracks .track { height: .7em; }
+.tracks .track:only-child { height: 1.1em; }
+.bar { position: absolute; top: 0; bottom: 0; left: var(--l, 0); width: var(--w, 0); background: var(--c); border-radius: 4px; }
+.bars .row > .track .bar { border-radius: 0; }
+.bar.neg { opacity: .65; }
 .value { font-variant-numeric: tabular-nums; font-size: .9em; }
-.line { width: 100%; max-width: 640px; height: auto; display: block; overflow: visible; }
-.line .base, .line .zero { stroke: var(--vd-border, #d1d9e0); stroke-width: 1; }
-.line .zero { stroke-dasharray: 3 3; }
-.line .path { fill: none; stroke: var(--vd-accent, #0969da); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
-.line .dot { fill: var(--vd-accent, #0969da); }
-.line .tick { font-size: 12px; fill: var(--vd-muted, #59636e); }
-.line .val { font-size: 11px; fill: currentColor; }
+.plot { width: 100%; max-width: 640px; height: auto; display: block; overflow: visible; }
+.plot .base, .plot .zero { stroke: var(--vd-border, #d1d9e0); stroke-width: 1; }
+.plot .zero { stroke-dasharray: 3 3; }
+.plot .path { fill: none; stroke: var(--c); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.plot .fill { fill: var(--c); opacity: .18; stroke: none; }
+.plot .dot { fill: var(--c); }
+.plot.scatter .dot { fill-opacity: .75; }
+.plot .tick { font-size: 12px; fill: var(--vd-muted, #59636e); }
+.plot .val { font-size: 11px; fill: currentColor; }
+.pie { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+.disc { width: min(220px, 60%); height: auto; }
+.slice { fill: var(--c); stroke: var(--vd-surface, #fff); stroke-width: 1.5; }
 @media (max-width: 480px) { .row { grid-template-columns: minmax(3.5em, 34%) 1fr auto; gap: 6px; } }
