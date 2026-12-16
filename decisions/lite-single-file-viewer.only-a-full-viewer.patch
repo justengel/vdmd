@@ -1,9 +1,8 @@
 diff --git a/scripts/build-viewer.js b/scripts/build-viewer.js
-index 29da4c0..02b6f98 100644
 --- a/scripts/build-viewer.js
 +++ b/scripts/build-viewer.js
-@@ -251,7 +251,7 @@
-       .replace("object-src 'none'\"", "object-src 'none'; worker-src 'self'; manifest-src 'self'\"");
+@@ -254,7 +254,7 @@
+       .replace("object-src 'none'\"", () => "object-src 'none'; worker-src 'self'; manifest-src 'self'; frame-src " + siteUrl + USER_FRAME_FILE + '"');
      if (!hostedShell.includes('rel="manifest"') || !hostedShell.includes("worker-src 'self'")) throw new Error('hosted page: PWA tags were not inserted');
    }
 -  const liteShell = hosted ? null : makeShell(false);

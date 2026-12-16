@@ -15,7 +15,7 @@
 // file (§9.2). Sample pages also embed the theme files their document names
 // (NAME.theme.json next to the sample).
 import { build, transform } from 'esbuild';
-import { readFileSync, writeFileSync, mkdirSync, statSync, cpSync, existsSync, readdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, statSync, cpSync, existsSync, readdirSync, renameSync, rmSync } from 'node:fs';
 import { join, dirname, resolve, basename } from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -24,7 +24,7 @@ import { CSS_NAMED_COLORS, CORE_COLORS } from '../src/spans.js';
 import { readThemeFile, fileThemeResolver } from '../src/themes-node.js';
 import { render } from '../src/index.js';
 import { readBuiltinExtensions, readExtensionDir } from '../src/extensions-node.js';
-import { FRAME_BOOT } from '../src/ext-frame.js';
+import { FRAME_BOOT, FRAME_LOADER, USER_FRAME_FILE, userFramePage } from '../src/ext-frame.js';
 import { createRegistry } from '../src/extensions.js';
 
 // The hosted format guide (published by the Pages workflow from this build).
@@ -156,6 +156,9 @@ export async function prepareExtensions({ dirs = [], exclude = [], enable = [], 
       api: 2,
       frameBoot: FRAME_BOOT,
       frameBootHash: sha256(FRAME_BOOT),
+      // hosted: the static frame page that extensions the person installed in
+      // Settings run in (src/ext-frame.js); no other build has one
+      ...(siteUrl ? { userFrame: USER_FRAME_FILE } : {}),
       extensions: list.map((e) => ({ manifest: e.manifest, source: e.source, enabled: e.enabled, css: e.css, hash: e.hash, ...(files ? { file: e.file } : {}) })),
     };
     const text = JSON.stringify(data);
@@ -248,7 +251,7 @@ if (toDisk && existsSync(join(root, 'docs/samples/images'))) cpSync(join(root, '
   if (hosted) {
     hostedShell = shell
       .replace('</head>', () => '<link rel="manifest" href="manifest.webmanifest">\n<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">\n</head>')
-      .replace("object-src 'none'\"", "object-src 'none'; worker-src 'self'; manifest-src 'self'\"");
+      .replace("object-src 'none'\"", () => "object-src 'none'; worker-src 'self'; manifest-src 'self'; frame-src " + siteUrl + USER_FRAME_FILE + '"');
     if (!hostedShell.includes('rel="manifest"') || !hostedShell.includes("worker-src 'self'")) throw new Error('hosted page: PWA tags were not inserted');
   }
   const liteShell = hosted ? null : makeShell(false);
@@ -262,7 +265,7 @@ if (toDisk && existsSync(join(root, 'docs/samples/images'))) cpSync(join(root, '
       return;
     }
     const p = join(dist, name);
-    writeFileSync(p, html);
+    writeAtomic(p, html);
     outputs.push({ name, bytes: statSync(p).size });
   };
 
@@ -286,12 +289,12 @@ ${escapeEmbedded(d.src)}</script>`, documentThemes(d.path, d.src));
   // template that the launcher fills with one document. Only the small page is
   // written per open, so nothing large is rewritten (or rescanned) each time.
   if (toDisk) {
-    writeFileSync(join(dist, 'vdocmd-viewer.js'), js.outputFiles[0].text);
-    writeFileSync(join(dist, 'vdocmd-viewer.css'), css.code);
-    writeFileSync(join(dist, 'vdocmd-mermaid.js'), mermaidJs);
-    writeFileSync(join(dist, 'vdocmd-page.html'), litePage(template, VERSION, ext));
+    writeAtomic(join(dist, 'vdocmd-viewer.js'), js.outputFiles[0].text);
+    writeAtomic(join(dist, 'vdocmd-viewer.css'), css.code);
+    writeAtomic(join(dist, 'vdocmd-mermaid.js'), mermaidJs);
+    writeAtomic(join(dist, 'vdocmd-page.html'), litePage(template, VERSION, ext));
     mkdirSync(join(dist, 'ext'), { recursive: true });
-    for (const e of ext.list) writeFileSync(join(dist, e.file), e.code);
+    for (const e of ext.list) writeAtomic(join(dist, e.file), e.code);
   }
   for (const [name, rel] of SAMPLES) {
     const src = readFileSync(join(root, rel), 'utf8');
@@ -299,6 +302,9 @@ ${escapeEmbedded(d.src)}</script>`, documentThemes(d.path, d.src));
     const file = rel.split('/').pop();
     write(name, page(`<script type="text/vdocmd" id="vdocmd-src" data-name="${file}">\n${escapeEmbedded(src)}</script>`, documentThemes(join(root, rel), src)));
   }
+  // Hosted: the frame page for extensions installed in Settings (its own
+  // strict CSP; the viewer page only allows framing it, by exact URL).
+  if (toDisk && hosted) writeFileSync(join(dist, USER_FRAME_FILE), userFramePage(sha256(FRAME_LOADER), sha256(FRAME_BOOT)));
   if (toDisk && hosted) writePwa();
   for (const o of outputs) log(`dist/${o.name}  ${(o.bytes / 1024).toFixed(0)} KB`);
   log(`  (viewer JS ${(jsText.length / 1024).toFixed(0)} KB, CSS ${(css.code.length / 1024).toFixed(0)} KB, mermaid ${(mermaidJs.length / 1024).toFixed(0)} KB)`);
@@ -320,7 +326,7 @@ function writePwa() {
     cpSync(join(root, 'assets/pwa', basename(rel)), join(dist, rel));
     icons.push(rel);
   }
-  const pages = ['index.html', 'vdocmd-viewer.html', ...SAMPLES.map(([n]) => n)];
+  const pages = ['index.html', 'vdocmd-viewer.html', ...SAMPLES.map(([n]) => n), USER_FRAME_FILE];
   const precache = [...pages, 'manifest.webmanifest', ...icons, ...readdirSafe(join(dist, 'ext')).map((f) => 'ext/' + f)];
   const hash = createHash('sha256');
   for (const p of precache) {
@@ -339,6 +345,25 @@ function writePwa() {
     .replace('__VDOCMD_SW_LAZY__', JSON.stringify(lazy));
   if (/__VDOCMD_SW_/.test(sw)) throw new Error('service worker template: a placeholder was not replaced');
   writeFileSync(join(dist, 'sw.js'), sw);
+}
+// A page is written to a temporary file and renamed into place, so a reader
+// (another build or test reading dist/) never sees a half-written page.
+// Windows can refuse the rename briefly while the old file is open.
+function writeAtomic(p, text) {
+  const tmp = p + '.' + process.pid + '.tmp';
+  writeFileSync(tmp, text);
+  for (let i = 0; ; i++) {
+    try {
+      renameSync(tmp, p);
+      return;
+    } catch (e) {
+      if (i >= 50 || !['EPERM', 'EBUSY', 'EACCES'].includes(e.code)) {
+        rmSync(tmp, { force: true });
+        throw e;
+      }
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20);
+    }
+  }
 }
 function readdirSafe(dir) {
   try { return readdirSync(dir).filter((f) => f.endsWith('.js')).sort(); } catch { return []; }

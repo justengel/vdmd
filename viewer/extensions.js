@@ -5,11 +5,14 @@
 // builds). Each script is allowed by its SHA-256 or exact URL in the page CSP.
 // A document only names a block; it can't add, point to or upload code.
 // Nothing here runs until a document actually contains the extension's block.
+// The one other source is the person: on the hosted viewer, Settings > Install
+// extension (with a warning to confirm) stores a package in this browser; it
+// always runs in a sandboxed frame (see "extensions installed in Settings").
 
 import createDOMPurify from 'dompurify';
-import { createRegistry, validateManifest, UNSAFE_EXT_CSS, EXT_API, conflictMessage } from '../src/extensions.js';
+import { createRegistry, validateManifest, UNSAFE_EXT_CSS, EXT_API, conflictMessage, checkPackage, PACKAGE_FORMAT } from '../src/extensions.js';
 import { safeUrl } from '../src/render.js';
-import { FRAME_CSS } from '../src/ext-frame.js';
+import { FRAME_CSS, USER_FRAME_FILE } from '../src/ext-frame.js';
 
 export const RENDER_TIMEOUT_MS = 2000;
 const LOAD_TIMEOUT_MS = 15000;
@@ -84,6 +87,137 @@ function localEntries() {
   return out;
 }
 
+// ---- extensions installed in Settings (hosted viewer) -----------------------
+// Decision settings-installed-extensions: on the hosted viewer the person may
+// install an extension package (NAME.vdocmd-ext.json, made by vdocmd ext pack)
+// in Settings > Install extension, after a warning that it runs code. That is
+// the only way in: documents, links, URL parameters, dropped and opened files
+// never add extension code. Installed packages are kept in this site's
+// localStorage with their SHA-256, are checked again (checkPackage, then the
+// hash before each use) and always run in frame mode, in the static frame page
+// USER_FRAME_FILE (sandbox="allow-scripts", opaque origin, no network).
+export const LS_INSTALLED = 'vdocmd:extensions';
+
+function storage() {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+// The frame page of a hosted build: same origin, inside the viewer's folder.
+export function userFrameUrl(meta, loc = window.location) {
+  if (!meta || meta.userFrame !== USER_FRAME_FILE || !/^https?:$/.test(loc.protocol)) return null;
+  let u;
+  let b;
+  try {
+    b = new URL(meta.base || loc.href, loc.href);
+    u = new URL(USER_FRAME_FILE, b);
+  } catch {
+    return null;
+  }
+  return u.origin === loc.origin && b.origin === loc.origin && u.protocol === loc.protocol ? u : null;
+}
+
+// Install extension is offered on hosted pages that have the frame page,
+// unless the operator turned local extensions off.
+export function installSupported(reg = pageExtensions()) {
+  return pageSettings().allowLocalExtensions !== 'off' && !hostApi() && !!userFrameUrl(reg.meta);
+}
+
+// The stored list (raw records); [] when there is none or it is unreadable.
+export function installedExtensions() {
+  const s = storage();
+  try {
+    const list = JSON.parse((s && s.getItem(LS_INSTALLED)) || '[]');
+    return Array.isArray(list) ? list.filter((e) => e && typeof e === 'object' && e.manifest && typeof e.manifest === 'object') : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveInstalled(list) {
+  const s = storage();
+  if (!s) throw new Error('this browser does not allow the viewer to store anything');
+  s.setItem(LS_INSTALLED, JSON.stringify(list));
+  pageReg = null;
+}
+
+// Registry entries for the turned-on installed extensions, each checked again
+// with the same package check as vdocmd ext add.
+function installedEntries(meta) {
+  if (pageSettings().allowLocalExtensions === 'off' || hostApi() || !userFrameUrl(meta)) return [];
+  const out = [];
+  for (const e of installedExtensions()) {
+    if (e.enabled === false || !/^sha256-[A-Za-z0-9+/]{43}=$/.test(String(e.hash || ''))) continue;
+    let p;
+    try {
+      p = checkPackage({ format: PACKAGE_FORMAT, manifest: e.manifest, code: e.code, css: e.css });
+    } catch {
+      continue;
+    }
+    out.push({ manifest: p.manifest, source: 'local', installed: true, enabled: true, css: p.css, hash: e.hash, file: null, code: p.code, changed: false });
+  }
+  return out;
+}
+
+export async function sha256Text(text) {
+  const subtle = globalThis.crypto && globalThis.crypto.subtle;
+  if (!subtle) throw new Error('this page cannot check extension code (it needs https)');
+  const d = await subtle.digest('SHA-256', new TextEncoder().encode(text));
+  let s = '';
+  for (const b of new Uint8Array(d)) s += String.fromCharCode(b);
+  return 'sha256-' + btoa(s);
+}
+
+// Step 1 of Install extension: read and check a package file. Never runs the
+// code. One name means one syntax (W607): a name that this viewer already has
+// (built-in, the viewer's own, or installed, even if turned off) is refused.
+// -> { manifest, code, css, blocks }
+export function checkInstall(text, reg = pageExtensions()) {
+  let pkg;
+  try {
+    pkg = JSON.parse(String(text));
+  } catch (e) {
+    throw new Error('not valid JSON (' + e.message + ')');
+  }
+  const p = checkPackage(pkg);
+  const name = p.manifest.name;
+  if (installedExtensions().some((e) => e.manifest.name === name)) throw new Error('W607: an extension named ' + name + ' is already installed in this viewer; remove it first, or give the new one its own name');
+  const have = reg.get(name);
+  if (have) throw new Error('W607: ' + conflictMessage(name, { kept: have.installed ? 'local' : have.source, dropped: 'local' }));
+  return { ...p, blocks: [name] };
+}
+
+// Step 2, only after the person confirmed the warning: store it.
+export async function installExtension(checked) {
+  const p = checkPackage({ format: PACKAGE_FORMAT, manifest: checked.manifest, code: checked.code, css: checked.css });
+  const list = installedExtensions();
+  if (list.some((e) => e.manifest.name === p.manifest.name)) throw new Error('W607: an extension named ' + p.manifest.name + ' is already installed in this viewer');
+  const hash = await sha256Text(p.code);
+  list.push({ manifest: p.manifest, code: p.code, css: p.css, hash, enabled: true });
+  saveInstalled(list);
+  return { name: p.manifest.name, version: p.manifest.version, hash };
+}
+
+export function setInstalledEnabled(name, on) {
+  const list = installedExtensions();
+  const e = list.find((x) => x.manifest.name === name);
+  if (!e) return false;
+  e.enabled = !!on;
+  saveInstalled(list);
+  return true;
+}
+
+export function removeInstalled(name) {
+  const list = installedExtensions();
+  const next = list.filter((x) => x.manifest.name !== name);
+  if (next.length === list.length) return false;
+  saveInstalled(next);
+  return true;
+}
+
 let pageReg = null;
 // The registry the build wrote into <head> (operator and built-in extensions),
 // plus local ones. Every manifest is validated again here; anything odd is
@@ -91,12 +225,12 @@ let pageReg = null;
 export function pageExtensions() {
   if (pageReg && !hostApi()) return pageReg;
   const entries = [];
-  let meta = { base: null, frameBoot: '', frameBootHash: '' };
+  let meta = { base: null, frameBoot: '', frameBootHash: '', userFrame: null };
   const el = document.getElementById('vdocmd-extensions');
   if (el && el.parentNode === document.head && el.type === 'application/json') {
     try {
       const data = JSON.parse(unescapeEmbedded(el.textContent));
-      meta = { base: el.getAttribute('data-base') || null, frameBoot: String(data.frameBoot || ''), frameBootHash: String(data.frameBootHash || '') };
+      meta = { base: el.getAttribute('data-base') || null, frameBoot: String(data.frameBoot || ''), frameBootHash: String(data.frameBootHash || ''), userFrame: data.userFrame === USER_FRAME_FILE ? USER_FRAME_FILE : null };
       for (const e of Array.isArray(data.extensions) ? data.extensions : []) {
         if (!e || (e.source !== 'builtin' && e.source !== 'operator')) continue; // local code never comes from the page
         const v = validateManifest(e.manifest, { source: e.source });
@@ -110,7 +244,7 @@ export function pageExtensions() {
       /* a broken registry means no extensions; blocks show the placeholder */
     }
   }
-  entries.push(...localEntries());
+  entries.push(...localEntries(), ...installedEntries(meta));
   const s = pageSettings();
   const host = hostApi();
   pageReg = Object.assign(createRegistry(entries, { allowLocalExtensions: s.allowLocalExtensions, localOptIn: !!(host && host.localOptIn) }), { meta });
@@ -412,7 +546,14 @@ function mountFrame(el, body, entry, block, reg) {
     const host = hostApi();
     let code = null;
     try {
-      if (entry.source === 'local' && entry.code != null && host && host.frameUrl) {
+      if (entry.installed) {
+        // installed in Settings: the static frame page of this hosted viewer
+        // (its own CSP, no network); the code goes in with the render message
+        const u = userFrameUrl(reg.meta);
+        if (!u || typeof entry.code !== 'string') throw new Error('this viewer has no frame page for installed extensions');
+        code = entry.code;
+        f.src = u.href;
+      } else if (entry.source === 'local' && entry.code != null && host && host.frameUrl) {
         // browser extension: its sandboxed page (manifest "sandbox"), whose
         // CSP has no network; the code goes in with the render message
         code = entry.code;
@@ -514,7 +655,14 @@ export function mountExtensions(root, blocks, { reg = pageExtensions(), mode = '
     const block = deepFreeze({ ...JSON.parse(JSON.stringify(rest)), mode, theme, api: EXT_API });
     const tv = entry.manifest.tableView;
     const saved = tv && block.props && block.props[tv] !== false && body.querySelector('table') ? Array.from(body.childNodes).map((n) => n.cloneNode(true)) : null;
-    const run = entry.manifest.isolation === 'frame' ? mountFrame(el, body, entry, block, reg) : mountShadow(el, body, entry, block, reg);
+    // installed extensions: the stored code must still match the SHA-256
+    // recorded when the person installed it (W606 otherwise)
+    const run = entry.installed
+      ? sha256Text(entry.code).then((h) => {
+        if (h !== entry.hash) throw new Error('changed since it was installed (W606); remove it and install it again');
+        return mountFrame(el, body, entry, block, reg);
+      })
+      : entry.manifest.isolation === 'frame' ? mountFrame(el, body, entry, block, reg) : mountShadow(el, body, entry, block, reg);
     jobs.push(
       run.then(
         () => {

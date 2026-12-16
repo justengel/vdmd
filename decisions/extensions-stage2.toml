@@ -30,7 +30,7 @@ patch = "lite-single-file-viewer.only-a-full-viewer.patch"
 
 [[decision]]
 id = "local-extensions-stage-2"
-rule = "Local extensions are packed into one data file (vdocmd ext pack), added with vdocmd ext add or the browser extension's Options page, checked by SHA-256 before every use (W606 when changed), and always run in a sandboxed frame with no network. vdocmd open embeds only the extensions a document names, each allowed by its hash in the page CSP. Hosted viewers keep them off unless the person opts in."
+rule = "Local extensions are packed into one data file (vdocmd ext pack), added with vdocmd ext add or the browser extension's Options page, checked by SHA-256 before every use (W606 when changed), and always run in a sandboxed frame with no network. vdocmd open embeds only the extensions a document names, each allowed by its hash in the page CSP. Hosted viewers keep them off unless the person opts in; on the hosted viewer that opt-in is installing an extension in Settings (settings-installed-extensions)."
 why = "Justin's decision (Dec 15, 2026, 7:04 PM ET): stage 2 of the V2 extensions proposal, with the opt-in rules as written."
 explain = "You can add your own extensions on your machine. They only run on your own pages and in a sealed box with no internet, and a changed file is refused."
 decided_by = "Justin"
@@ -42,6 +42,25 @@ examples = [{ chosen = "vdocmd ext pack ./acme-chart && vdocmd ext add acme-char
 value = "no-local-extensions"
 why = "Only built-in and operator extensions; vdocmd open embeds nothing local."
 patch = "local-extensions-stage-2.no-local-extensions.patch"
+
+[[decision]]
+id = "settings-installed-extensions"
+rule = "The hosted viewer (and the web app installed from it) has Settings > Extensions > Install extension. The person picks a package file (NAME.vdocmd-ext.json from vdocmd ext pack); it is checked with the same package check as vdocmd ext add, never run to check it, and a dialog then shows the warning \"Extensions can run JavaScript code. vdocmd runs them in a sandboxed frame that cannot read your files or this page, but only install extensions you wrote yourself or fully trust.\" with the extension's name and the blocks it adds. Only its Install button stores it; Cancel stores nothing. A name the viewer already has (built-in, the operator's, or installed, even turned off) is refused at install time with W607, and vd- names stay reserved. Installed extensions are kept in the site's localStorage with their SHA-256 (checked before each use, W606 when changed), can be turned off and on or removed in Settings, and always run in frame mode inside vdocmd-ext-frame.html: a static page of the viewer's folder with its own CSP (no network; the loader and frame bootstrap by hash; eval only there), framed with sandbox=\"allow-scripts\". The viewer page's CSP only gains frame-src for that one URL. Documents, links, ?src=, other URL parameters, dropped files and + Open never install or load extension code. Single-file pages have no frame page and don't offer it; --local-extensions off removes it."
+why = "Justin's decision (Dec 16, 2026): approved explicit Settings-installed extensions on the hosted viewer, with a script warning to confirm; theme import likewise (settings-import-theme). Documents, links and uploads still never bring code."
+explain = "On vdocmd.com you can add your own extension in Settings. You pick the file yourself, read a warning that it runs code, and click Install. It runs in a sealed box with no internet, and a document or link can never add one for you."
+decided_by = "Justin"
+impact = "high"
+test = "tests/viewer-install.test.js::is offered on the hosted viewer only, not on single-file pages or when local extensions are off"
+examples = [
+  { chosen = "Settings > Extensions > Install extension > acme-chart.vdocmd-ext.json > warning dialog > Install", lang = "text" },
+  { before = "Hosted viewer: only built-in extensions; your own need vdocmd open or the browser extension." },
+  { after = "Hosted viewer: ::: acme-chart renders in a sandboxed frame after you installed it in Settings." },
+]
+
+[[decision.rejected]]
+value = "no-installed-extensions"
+why = "Keep the hosted viewer to built-in and operator extensions only; your own extensions need vdocmd open or the browser extension. (Installing from a document or a link was never an option: any page or file could then bring code.)"
+patch = "settings-installed-extensions.no-installed-extensions.patch"
 
 [[decision]]
 id = "builtins-in-browser-extension"

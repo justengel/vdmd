@@ -1,7 +1,7 @@
 // V2 extensions stage 2: local extensions (CLI, launcher pages, browser
 // extension build), lazy Mermaid on hosted pages, the lite viewer, the
 // vd-chart table view, and the static self-description in built pages.
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { readFileSync, writeFileSync, mkdtempSync, existsSync, appendFileSync, cpSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -146,8 +146,10 @@ describe('Mermaid: lazy on hosted pages, left out of the lite viewer', () => {
 });
 
 describe('browser extension build (stage 2)', () => {
-  const out = join(root, 'dist', 'vdocmd-extension');
-  beforeAll(async () => { await buildExtension(); }, 120000);
+  // its own folder: extensions.test.js builds the extension in parallel
+  const out = mkdtempSync(join(tmpdir(), 'vdocmd-ext-stage2-'));
+  beforeAll(async () => { await buildExtension({ outDir: out }); }, 120000);
+  afterAll(() => rmSync(out, { recursive: true, force: true }));
   it('packages the built-in extensions as files with a registry', () => {
     const reg = readFileSync(join(out, 'ext-registry.js'), 'utf8');
     expect(reg).toContain('ext/vdocmd-ext-vd-chart.js');

@@ -7,6 +7,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Added
 
 - vdocmd.com as an installable web app: a manifest with `file_handlers` for `.vdocmd`, icons, and a service worker for offline use. Double-clicking a `.vdocmd` file can open it in the vdocmd.com viewer through the installed app; the file is read locally and nothing is uploaded. Files opened by launch, **+ Open** (`showOpenFilePicker`) or drag and drop are re-read when they change, and the tab title is the file name. A dismissible install hint appears when the browser offers installation. The local opener is unchanged.
+- A product homepage at `https://vdocmd.com/` ("Stop reading walls of raw Markdown."): Open Viewer, Install App (the browser's install prompt when offered, otherwise a short how-to), GitHub, four feature cards and links to every hosted sample. One self-contained file with a strict CSP (its script and style by hash), light and dark, responsive. The README intro uses the same copy.
+- **Settings > Import theme**: pick (or drop) a `NAME.theme.json`; it is checked with the same theme validator and refused as a whole if anything would be ignored; built-in theme names are refused. Imported themes are kept in the browser, appear in the Theme selector on every page and are listed in Settings with **Remove** (decision `settings-import-theme`).
+- **Settings > Extensions > Install extension** on the hosted viewer and its web app: pick a `NAME.vdocmd-ext.json` package (from `vdocmd ext pack`); a dialog warns that extensions can run JavaScript and names the extension and its blocks, and only **Install** stores it. Names the viewer already has are refused with W607. Installed extensions are kept in the browser with their SHA-256 (W606 when changed), can be turned off, on or removed, and run only in `vdocmd-ext-frame.html`, a sandboxed frame page with its own CSP and no network; the viewer page's CSP only gains `frame-src` for that URL. Documents, links, URL parameters, drops and **+ Open** never install or load extension code (decision `settings-installed-extensions`).
+
+### Changed
+
+- **Add theme file** in Settings is now **Import theme**, with the stricter check above.
+- The package check for extensions (`checkPackage`) moved to the browser-safe `src/extensions.js`, shared by `vdocmd ext add` and the viewer.
 
 ## [0.2.0] - 2026-12-16
 

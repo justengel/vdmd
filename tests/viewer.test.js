@@ -1,18 +1,21 @@
 // Single-file viewer: build output checks + a jsdom smoke test of the bundle.
 import { GUIDE_URL } from '../src/site.js';
-import { describe, it, expect, beforeAll } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { JSDOM, VirtualConsole } from 'jsdom';
 import { buildViewer } from '../scripts/build-viewer.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const dist = join(root, 'dist');
+// its own output folder: other test files build in parallel
+const dist = mkdtempSync(join(tmpdir(), 'vdocmd-viewer-test-'));
+afterAll(() => rmSync(dist, { recursive: true, force: true }));
 const read = (f) => readFileSync(join(dist, f), 'utf8');
 
 beforeAll(async () => {
-  await buildViewer({ quiet: true });
+  await buildViewer({ quiet: true, outDir: dist });
 }, 120000);
 
 // Strip the contents of every <script>...</script> so tag checks only see markup.

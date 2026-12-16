@@ -42,8 +42,17 @@
         </select>
       </label>
       <div class="vd-set-row">
-        <button type="button" class="vd-btn" id="vd-add-theme" title="Add a NAME.theme.json file; documents that name NAME use it">Add theme file</button>
+        <button type="button" class="vd-btn" id="vd-add-theme" title="Import a NAME.theme.json file; it is kept in this browser and documents that name NAME use it">Import theme</button>
       </div>
+      <ul class="vd-set-list" id="vd-theme-list" aria-label="Imported themes" hidden></ul>
+      <fieldset class="vd-set-group" id="vd-ext-group" hidden>
+        <legend>Extensions</legend>
+        <div class="vd-set-row">
+          <button type="button" class="vd-btn" id="vd-install-ext" title="Install a NAME.vdocmd-ext.json extension package from this computer">Install extension</button>
+          <input type="file" id="vd-ext-file" accept=".json,application/json" hidden>
+        </div>
+        <ul class="vd-set-list" id="vd-ext-list" aria-label="Installed extensions"></ul>
+      </fieldset>
       <fieldset class="vd-set-group">
         <legend>Density</legend>
         <div class="vd-seg" id="vd-density">
@@ -83,6 +92,19 @@
 </main>
 <div class="vd-install-hint" id="vd-install-hint" role="note" hidden><span>Install vdocmd to open .vdocmd files with a double-click.</span> <button type="button" class="vd-btn" data-vd-install>Install</button> <button type="button" class="vd-btn vd-install-close" data-vd-install-dismiss aria-label="Dismiss">&#x2715;</button></div>
 <div class="vd-drop" aria-hidden="true"><div>Drop to open</div></div>
+<dialog class="vd-dialog" id="vd-ext-confirm" aria-labelledby="vd-ext-confirm-title">
+  <h2 id="vd-ext-confirm-title">Install extension?</h2>
+  <p class="vd-dialog-warn" role="alert"><strong>Extensions can run JavaScript code.</strong> vdocmd runs them in a sandboxed frame that cannot read your files or this page, but only install extensions you wrote yourself or fully trust.</p>
+  <dl class="vd-dialog-facts">
+    <dt>Extension</dt><dd id="vd-ext-confirm-name"></dd>
+    <dt>Blocks it adds</dt><dd id="vd-ext-confirm-blocks"></dd>
+    <dt>File</dt><dd id="vd-ext-confirm-file"></dd>
+  </dl>
+  <div class="vd-dialog-actions">
+    <button type="button" class="vd-btn" id="vd-ext-cancel">Cancel</button>
+    <button type="button" class="vd-btn vd-btn-danger" id="vd-ext-install">Install</button>
+  </div>
+</dialog>
 <!--VDOCMD_SOURCE-->
 <!--VDOCMD_MERMAID-->
 <script>

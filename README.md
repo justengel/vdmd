@@ -1,12 +1,14 @@
 # vdocmd
 
-**Markdown that renders as real browser UI: cards, tabs, metrics, callouts and more, written as plain text.**
+**Stop reading walls of raw Markdown.**
+
+Plain text in, rich UI out. **vdocmd** is a lightweight Markdown extension that's easy for AI and humans to write and effortless to read—turning simple .vdocmd files into real browser UI like cards, tabs, collapsibles, trees, and charts. Install it once in a single click, then double-click any .vdocmd file to view it instantly. No servers, no setup, nothing uploaded: everything stays fast, offline-ready, and completely local.
 
 [![CI](https://github.com/justengel/vdocmd/actions/workflows/ci.yml/badge.svg)](https://github.com/justengel/vdocmd/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/justengel/vdocmd)](https://github.com/justengel/vdocmd/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-[Live showcase](https://vdocmd.com/showcase.html) · [Cheat sheet](https://vdocmd.com/cheat-sheet.html) · [Viewer](https://vdocmd.com/vdocmd-viewer.html) · [Install](#install) · [Syntax](#syntax-at-a-glance)
+[vdocmd.com](https://vdocmd.com/) · [Live showcase](https://vdocmd.com/showcase.html) · [Cheat sheet](https://vdocmd.com/cheat-sheet.html) · [Viewer](https://vdocmd.com/vdocmd-viewer.html) · [Install](#install) · [Syntax](#syntax-at-a-glance)
 
 ![The q4-launch sample: the .vdocmd source on the left, the same file rendered in the viewer on the right](docs/images/source-and-rendered.png)
 
@@ -312,6 +314,7 @@ A document can name a theme. It can never supply CSS. A theme is a `NAME.theme.j
 - Values are validated. Unknown tokens, bad values and contrast problems are reported as W217 and dropped or adjusted.
 - The cascade is built-in < document < section, unless you pick a theme in Settings, which then applies to the whole page, plus a 4.5:1 contrast floor. Appearance (Auto, Light or Dark) is a separate choice: every theme, including section themes, has light and dark colors, so Dark mode keeps the document's theme. Auto shows a theme you or the document picked as it was designed (clean is light, dark is dark); only with no theme picked does Auto follow your system. Settings shows a line such as "Theme: Clean (you picked) · Light (the theme's own)".
 - The built-in themes are `clean`, `slate`, `warm` and `dark`. A missing theme falls back to the default with W217.
+- **Import theme** (viewer **Settings**): pick a `NAME.theme.json` file (or drop one onto the page). It is checked with the same validator as every theme file and refused as a whole if anything in it would be ignored (an unknown token, or a value that is not a color, length, font list or listed word), so no CSS or script can get in. `NAME` comes from the file name and may not be a built-in theme name (`clean`, `slate`, `warm`, `dark`, `default`, `light`). Imported themes are kept in this browser's storage, show up in the Theme selector for every document you open, and are listed in Settings with a **Remove** button. Nothing is uploaded. An operator can turn this off with `--local-themes off`.
 - A theme file can add `light` and `dark` sections. If it gives only one set of colors, the other mode is derived from the built-in palette: neutrals from the base light or dark palette, and accent and named colors kept at the same hue in a tone that reads on that background.
 
 ## Mobile
@@ -353,6 +356,12 @@ node scripts/build-viewer.js --extension ./my-extensions/acme-chart --local-exte
 
 **Local extensions** (stage 2): pack a folder into one data file with `vdocmd ext pack DIR` and add it with `vdocmd ext add`; `vdocmd open` then embeds the extensions a document names, each allowed by its SHA-256 in the page CSP and run in a sandboxed frame with no network. A changed file is left out (W606). They live in `%LOCALAPPDATA%\vdocmd-extensions` or `~/.local/share/vdocmd-extensions` (or `VDOCMD_EXTENSIONS_DIR`), so reinstalling vdocmd keeps them. The browser extension takes the same package file in its Options page. The rules, security model and lint codes are in [SPEC §14](SPEC.md#14-extension-blocks-v2-stages-1-and-2) and [the V2 proposal](docs/proposals/extensions-v2.md).
 
+**Install extension** (hosted viewer and the installed web app): open **Settings > Extensions > Install extension** and pick a package file made by `vdocmd ext pack` (`NAME.vdocmd-ext.json`). vdocmd checks it with the same package check as `vdocmd ext add` (it never runs it to check it) and then asks before saving anything:
+
+> **Extensions can run JavaScript code.** vdocmd runs them in a sandboxed frame that cannot read your files or this page, but only install extensions you wrote yourself or fully trust.
+
+The dialog names the extension and the blocks it adds (`::: NAME`). Only **Install** saves it; **Cancel** saves nothing. A name the viewer already has (a built-in, the site's own, or one you installed) is refused at once with W607, and `vd-` names are reserved. Installed extensions are kept in this browser with their SHA-256 (checked again before each use; a changed one does not run, W606), can be turned off and on or removed in Settings, and always run in `vdocmd-ext-frame.html`, a sandboxed frame page with its own CSP and no network. The viewer page's CSP only gains `frame-src` for that one URL. Documents, links, `?src=`, URL parameters, dropped files and **+ Open** never install or load extension code; a dropped package is refused with a note. Single-file pages (`vdocmd-viewer.html` from the zip, `vdocmd open`) don't offer it; use local extensions there.
+
 ## On GitHub
 
 GitHub doesn't know `:::`, so openers, closers and `+++` lines show as text, and in the compact form a closer can trail the last paragraph. Spans show their braces (`[Done]{.badge .green}`), which still reads as an annotation. Front matter shows as a small table. Tables, lists and headings render normally. The test suite checks that an opener is never swallowed by the text before it.
@@ -363,7 +372,7 @@ GitHub doesn't know `:::`, so openers, closers and `+++` lines show as text, and
 - Span words and style values are a fixed vocabulary. They become `vd-` classes and `data-` attributes, never CSS from the document.
 - Interactive parts (tabs, filters, sort, reveal toggles, tree toggles) are built by the viewer from data attributes after sanitizing.
 - Mermaid runs with `securityLevel: "strict"`, and its SVG is sanitized.
-- Extensions (SPEC §14) run only code bundled into the page by its build, evaluated when a document uses the block. Props are validated before the code runs; output is sanitized into a closed shadow root, or the extension runs in a sandboxed iframe with no network.
+- Extensions (SPEC §14) run only code bundled into the page by its build, evaluated when a document uses the block, or code the person installed themselves in the hosted viewer's Settings after a warning (always in a sandboxed frame page with no network). Props are validated before the code runs; output is sanitized into a closed shadow root, or the extension runs in a sandboxed iframe with no network.
 - Sample pages carry a CSP with `default-src 'none'`. Theme paths stay inside the document's folder, and nothing is fetched cross-origin.
 
 ## Known limitations
@@ -376,7 +385,7 @@ GitHub doesn't know `:::`, so openers, closers and `+++` lines show as text, and
 
 ## Viewer extras
 
-- **Settings:** open **Settings** in the toolbar. **Appearance** switches Auto, Light and Dark with one click, and the choice is remembered. **Density** and **Text size** change spacing and text size for you, not for the document. The menu ends with `About: vdocmd vX.Y.Z`, and generated pages carry `<meta name="generator" content="vdocmd X.Y.Z">`.
+- **Settings:** open **Settings** in the toolbar. **Appearance** switches Auto, Light and Dark with one click, and the choice is remembered. **Import theme** adds your own theme files and **Extensions** (hosted viewer) installs your own extensions; see [Themes](#themes) and [Extensions](#extensions). **Density** and **Text size** change spacing and text size for you, not for the document. The menu ends with `About: vdocmd vX.Y.Z`, and generated pages carry `<meta name="generator" content="vdocmd X.Y.Z">`.
 - **Source view:** the viewer's **Settings** menu has a **Show source toggles** switch (off by default, remembered by the browser). With it on, each block and section gets a **Source** button that shows its original `.vdocmd` lines, and the toolbar gets **Show all source**. Adding `?source` or `#source` to the address turns the toggles on for that visit.
 
 ## Decisions

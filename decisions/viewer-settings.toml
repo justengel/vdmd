@@ -19,7 +19,7 @@ why = "Keep Lock my theme. It explains why a choice did not apply, but it needs 
 
 [[decision]]
 id = "viewer-settings-menu-and-density"
-rule = "The toolbar keeps the file name, Open, the warnings count and Settings. Settings holds Appearance, Theme, Add theme file, Density (Compact, Comfortable, Spacious), Text size (Small, Medium, Large), Show source toggles, and \"About: vdocmd vX.Y.Z\" from package.json. Density and text size are reader preferences remembered by the browser; a section's own density= still applies inside that section. Generated pages carry <meta name=\"generator\" content=\"vdocmd X.Y.Z\">."
+rule = "The toolbar keeps the file name, Open, the warnings count and Settings. Settings holds Appearance, Theme, Import theme (with the imported themes listed, each with Remove), Extensions (hosted viewer: Install extension and the installed list), Density (Compact, Comfortable, Spacious), Text size (Small, Medium, Large), Show source toggles, and \"About: vdocmd vX.Y.Z\" from package.json. Density and text size are reader preferences remembered by the browser; a section's own density= still applies inside that section. Generated pages carry <meta name=\"generator\" content=\"vdocmd X.Y.Z\">."
 why = "The toolbar was crowded, especially on phones, and the density options from the design notes were missing. Settings is one place for reader preferences and shows which version is running."
 decided_by = "agent"
 explain = "The toolbar only shows the file name, Open, warnings and Settings. Settings has appearance, theme, density, text size, source toggles and the vdocmd version."
@@ -36,3 +36,22 @@ test = "tests/viewer-settings.test.js::toolbar keeps only the essentials; the re
 value = "all-controls-in-toolbar"
 patch = "viewer-settings-menu-and-density.all-controls-in-toolbar.patch"
 why = "Keep theme, density and the rest in the toolbar. One click closer, but the toolbar wraps onto several rows on phones."
+
+[[decision]]
+id = "settings-import-theme"
+rule = "Settings > Import theme takes a NAME.theme.json file (the theme file format documents use). It is checked with the same validateTheme as every theme file and refused as a whole when validateTheme had to ignore anything (unknown keys, values that are not a color, length, font list or listed word); contrast adjustments are not errors. NAME comes from the file name and may not be a built-in theme name or alias (clean, slate, warm, dark, default, light). Imported themes are kept in this browser's localStorage, appear in the Theme selector of every page of the viewer, and are listed in Settings with a Remove button; removing the selected theme returns to the document theme. Dropping a theme file imports it the same way. --local-themes off removes it."
+why = "Justin's decision (Dec 16, 2026): import of custom themes in Settings, approved with the Settings-installed extensions (settings-installed-extensions). Refusing a partly invalid file says what is wrong instead of silently dropping parts of it."
+explain = "You can add your own theme file in Settings. A file with anything the viewer doesn't understand is refused with the reason, and you can't replace the built-in themes."
+decided_by = "Justin"
+impact = "medium"
+test = "tests/viewer-install.test.js::refuses built-in names and unsafe values with a message, storing nothing"
+examples = [
+  { chosen = "Settings > Import theme > ocean.theme.json: \"ocean (file)\" in the Theme selector and in the list with Remove" },
+  { before = "Add theme file stored any JSON; bad tokens were dropped later with W217, and clean.theme.json was accepted." },
+  { after = "clean.theme.json: refused (built-in name). {\"bg\": \"url(...)\"}: refused (not a color)." },
+]
+
+[[decision.rejected]]
+value = "keep-what-validates"
+why = "Store any theme file and let validateTheme drop what it can't use (the earlier Add theme file), including files named after built-in themes."
+patch = "settings-import-theme.keep-what-validates.patch"

@@ -16,28 +16,17 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, rmSync
 import { join, resolve } from 'node:path';
 import { homedir } from 'node:os';
 import { createHash } from 'node:crypto';
-import { validateManifest, isExtensionName, UNSAFE_EXT_CSS, EXT_API } from './extensions.js';
+import { validateManifest, isExtensionName, PACKAGE_FORMAT, checkPackage } from './extensions.js';
 
-export const PACKAGE_FORMAT = 'vdocmd-extension-package/1';
+// The package check is browser-safe (src/extensions.js): the hosted viewer's
+// Settings > Install extension uses the same one.
+export { PACKAGE_FORMAT, checkPackage };
 const sha = (text) => 'sha256-' + createHash('sha256').update(text, 'utf8').digest('base64');
 
 export function extensionsDir(env = process.env, platform = process.platform) {
   if (env.VDOCMD_EXTENSIONS_DIR) return resolve(env.VDOCMD_EXTENSIONS_DIR);
   if (platform === 'win32') return join(env.LOCALAPPDATA || join(homedir(), 'AppData', 'Local'), 'vdocmd-extensions');
   return join(env.XDG_DATA_HOME || join(homedir(), '.local', 'share'), 'vdocmd-extensions');
-}
-
-// Checks a package object (from pack or a .vdocmd-ext.json file). Never runs code.
-export function checkPackage(pkg) {
-  if (!pkg || typeof pkg !== 'object' || pkg.format !== PACKAGE_FORMAT) throw new Error('not a vdocmd extension package (format ' + PACKAGE_FORMAT + ')');
-  const v = validateManifest(pkg.manifest, { source: 'local' });
-  if (!v.ok) throw new Error('manifest:\n  - ' + v.errors.join('\n  - '));
-  if (v.manifest.vdocmdApi !== EXT_API) throw new Error(v.manifest.name + ' needs vdocmd API ' + v.manifest.vdocmdApi + '; this vdocmd has API ' + EXT_API);
-  if (typeof pkg.code !== 'string' || !pkg.code || pkg.code.length > 5e6) throw new Error('code must be text');
-  if (/<\/script|<!--|\ue000/i.test(pkg.code)) throw new Error('code may not contain "<\/script", "<!--" or U+E000');
-  const css = typeof pkg.css === 'string' ? pkg.css : '';
-  if (UNSAFE_EXT_CSS.test(css)) throw new Error('extension CSS may not load anything');
-  return { manifest: { ...v.manifest, isolation: 'frame' }, code: pkg.code, css };
 }
 
 export async function packExtension(dir) {

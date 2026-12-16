@@ -56,8 +56,7 @@ describe('allowedSrcUrl', () => {
 describe('viewer page: ?src= outside the site', () => {
   let html;
   beforeAll(async () => {
-    await buildViewer({ quiet: true });
-    html = readFileSync(join(root, 'dist', 'vdocmd-viewer.html'), 'utf8');
+    html = (await buildViewer({ quiet: true, write: false })).find((o) => o.name === 'vdocmd-viewer.html').html;
   }, 120000);
 
   function boot(query) {

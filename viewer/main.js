@@ -8,9 +8,9 @@
 
 import DOMPurify from 'dompurify';
 import { render, makeSanitizer } from '../src/render.js';
-import { resolveThemeRef, validateTheme, compileThemeCss, themeIdOf, builtinThemeName } from '../src/themes.js';
+import { resolveThemeRef, validateTheme, compileThemeCss, themeIdOf, builtinThemeName, checkThemeImport } from '../src/themes.js';
 import { allowedSrcUrl } from '../src/src-param.js';
-import { pageExtensions, pageSettings, mountExtensions, refreshExtensionTheme } from './extensions.js';
+import { pageExtensions, pageSettings, mountExtensions, refreshExtensionTheme, installSupported, installedExtensions, checkInstall, installExtension, setInstalledEnabled, removeInstalled } from './extensions.js';
 import { describeFormat, describeMarkdown } from '../src/describe.js';
 import { initPwa, siblingReferences } from './pwa.js';
 import { BUILTIN_THEMES } from '../src/themes.js';
@@ -47,6 +47,8 @@ const state = {
   // dropping NAME.theme.json (stored in this browser), or fetched next to a
   // ?src= document on the same origin.
   fileThemes: new Map(),
+  // names in fileThemes that came from this browser's storage (imported)
+  storedThemeNames: new Set(),
   docCss: '',
 };
 
@@ -125,8 +127,15 @@ function storedThemes() {
   }
 }
 
+// Imported themes (Settings > Import theme) live in this browser; built-in
+// names are never stored or used from storage.
 function loadStoredThemes() {
-  for (const [k, v] of Object.entries(storedThemes())) if (BARE_THEME_RE.test(k) && !state.fileThemes.has(k)) state.fileThemes.set(k, v);
+  for (const [k, v] of Object.entries(storedThemes())) {
+    if (BARE_THEME_RE.test(k) && !builtinThemeName(k) && !state.fileThemes.has(k)) {
+      state.fileThemes.set(k, v);
+      state.storedThemeNames.add(k);
+    }
+  }
 }
 
 // Compiled CSS of every known theme file plus the document's own references.
@@ -149,18 +158,55 @@ function refreshThemeCss() {
 function refreshThemeOptions() {
   const sel = $('#vd-theme');
   if (!sel) return;
+  for (const o of $$('option[data-vd-file]', sel)) if (!state.fileThemes.has(o.value)) o.remove();
   const have = new Set($$('option', sel).map((o) => o.value));
   for (const k of [...state.fileThemes.keys()].sort()) {
     if (!BARE_THEME_RE.test(k) || have.has(k) || builtinThemeName(k) === k) continue;
     const o = document.createElement('option');
     o.value = k;
+    o.setAttribute('data-vd-file', '');
     o.textContent = `${k} (file)`;
     sel.append(o);
   }
+  sel.value = userTheme() || '';
+  refreshThemeList();
 }
 
-// Add NAME.theme.json files: stored in this browser, so every document that
-// names NAME uses them (§9.2 "Themes -> Add theme file").
+// Settings: the imported themes, each with a Remove button.
+function refreshThemeList() {
+  const ul = $('#vd-theme-list');
+  if (!ul) return;
+  ul.replaceChildren();
+  for (const name of [...state.storedThemeNames].sort()) {
+    const li = document.createElement('li');
+    const label = document.createElement('span');
+    label.className = 'vd-set-name';
+    label.textContent = name;
+    const rm = document.createElement('button');
+    rm.type = 'button';
+    rm.className = 'vd-btn vd-mini-btn';
+    rm.textContent = 'Remove';
+    rm.setAttribute('aria-label', `Remove theme ${name}`);
+    rm.addEventListener('click', () => removeThemeFile(name));
+    li.append(label, rm);
+    ul.append(li);
+  }
+  ul.hidden = !ul.children.length;
+}
+
+function themesChanged() {
+  refreshThemeOptions();
+  if (state.src) showDocument(state.src, state.name);
+  else {
+    refreshThemeCss();
+    applyTheme();
+  }
+}
+
+// Import NAME.theme.json files (Settings > Import theme, or dropped): checked
+// with the same theme validator as every theme file (checkThemeImport refuses
+// any file validateTheme had to ignore something in, and built-in names),
+// then stored in this browser, so every document that names NAME uses them.
 export async function addThemeFiles(files) {
   const added = [];
   if (!SETTINGS.allowLocalThemes) {
@@ -168,34 +214,41 @@ export async function addThemeFiles(files) {
     return added;
   }
   const stored = storedThemes();
+  const problems = [];
   for (const f of files) {
-    const m = /^(.+?)(\.theme)?\.json$/i.exec(f.name || '');
-    const name = m ? m[1].toLowerCase() : '';
-    if (!BARE_THEME_RE.test(name)) {
-      showMessage(document.createTextNode(`“${f.name}” is not a theme file name (use NAME.theme.json with letters, digits, - or _).`));
-      continue;
-    }
-    let json;
+    let t;
     try {
-      json = JSON.parse(await f.text());
+      t = checkThemeImport(f.name, await f.text());
     } catch (e) {
-      showMessage(document.createTextNode(`“${f.name}” is not valid JSON: ${e.message}`));
+      problems.push(`“${f.name}” was not imported: ${e.message}.`);
       continue;
     }
-    state.fileThemes.set(name, json);
-    stored[name] = json;
-    added.push(name);
+    state.fileThemes.set(t.name, t.json);
+    state.storedThemeNames.add(t.name);
+    stored[t.name] = t.json;
+    added.push(t.name);
   }
+  showMessage(problems.length ? document.createTextNode(problems.join(' ')) : null);
   if (added.length) {
     lsSet(LS_FILE_THEMES, JSON.stringify(stored));
-    refreshThemeOptions();
-    if (state.src) showDocument(state.src, state.name);
-    else {
-      refreshThemeCss();
-      applyTheme();
-    }
+    themesChanged();
   }
   return added;
+}
+
+export function removeThemeFile(name) {
+  const stored = storedThemes();
+  if (!state.storedThemeNames.has(name)) return false;
+  delete stored[name];
+  lsSet(LS_FILE_THEMES, Object.keys(stored).length ? JSON.stringify(stored) : null);
+  state.storedThemeNames.delete(name);
+  state.fileThemes.delete(name);
+  // an embedded theme of the same name (from the page's build) comes back
+  loadEmbeddedThemes();
+  if (lsGet(LS_THEME) === name && !state.fileThemes.has(name)) lsSet(LS_THEME, null);
+  if (lsGet(LS_LIGHT_THEME) === name && !state.fileThemes.has(name)) lsSet(LS_LIGHT_THEME, null);
+  themesChanged();
+  return true;
 }
 
 // ?src= over http(s): look for missing theme files next to the document, on
@@ -1478,7 +1531,7 @@ function initSettings() {
     sync();
     menu.addEventListener('toggle', sync);
     document.addEventListener('pointerdown', (e) => {
-      if (menu.open && !menu.contains(e.target)) menu.open = false;
+      if (menu.open && !menu.contains(e.target) && !(e.target && e.target.closest && e.target.closest('dialog'))) menu.open = false;
     });
     menu.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && menu.open) {
@@ -1502,10 +1555,15 @@ function showMessage(html) {
 
 // Open dropped or chosen files: NAME.theme.json files are added as themes
 // first, then the first document is shown.
+// Extension packages are never installed this way (only Settings > Install
+// extension, after the warning), so a dropped one is refused with a note.
+export const EXT_PACKAGE_RE = /\.vdocmd-ext\.json$/i;
 async function readFiles(list) {
   const files = Array.from(list || []);
-  const themes = files.filter((f) => /\.json$/i.test(f.name));
+  const pkgs = files.filter((f) => EXT_PACKAGE_RE.test(f.name));
+  const themes = files.filter((f) => /\.json$/i.test(f.name) && !EXT_PACKAGE_RE.test(f.name));
   if (themes.length) await addThemeFiles(themes);
+  if (pkgs.length) showMessage(document.createTextNode(`“${pkgs[0].name}” is an extension package. Extensions are only installed from Settings > Install extension, never by opening or dropping a file; nothing was installed.`));
   const docFile = files.find((f) => !/\.json$/i.test(f.name));
   if (docFile) await readFile(docFile);
 }
@@ -1614,7 +1672,11 @@ function initToolbar() {
   if (addBtn && !SETTINGS.allowLocalThemes) addBtn.hidden = true;
   if (themeInput && addBtn && SETTINGS.allowLocalThemes) {
     addBtn.addEventListener('click', () => themeInput.click());
-    themeInput.addEventListener('change', () => addThemeFiles(Array.from(themeInput.files || [])));
+    themeInput.addEventListener('change', async () => {
+      const files = Array.from(themeInput.files || []);
+      await addThemeFiles(files);
+      try { themeInput.value = ''; } catch { /* read-only in some browsers */ }
+    });
   }
   $('#vd-warn').addEventListener('click', () => ($('#vd-lint').hidden ? openLint() : closeLint()));
   $('#vd-lint-close').addEventListener('click', () => {
@@ -1641,6 +1703,140 @@ function initToolbar() {
     document.body.classList.remove('vd-dragging');
     readFiles(e.dataTransfer && e.dataTransfer.files);
   });
+}
+
+// ---------------------------------------------------------------------------
+// Settings > Extensions (hosted viewer; decision settings-installed-extensions)
+// The person picks a NAME.vdocmd-ext.json package. It is checked (never run),
+// then a warning dialog names the extension and its blocks; only the Install
+// button in that dialog stores it. Cancel, Escape or closing stores nothing.
+
+function extMessage(text) {
+  showMessage(text ? document.createTextNode(text) : null);
+}
+
+function refreshExtensionList() {
+  const ul = $('#vd-ext-list');
+  if (!ul) return;
+  ul.replaceChildren();
+  for (const e of installedExtensions()) {
+    const name = String(e.manifest.name);
+    const li = document.createElement('li');
+    const label = document.createElement('label');
+    label.className = 'vd-switch vd-set-name';
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.checked = e.enabled !== false;
+    box.setAttribute('data-vd-ext', name);
+    box.addEventListener('change', () => {
+      setInstalledEnabled(name, box.checked);
+      extensionsChanged();
+    });
+    const text = document.createElement('span');
+    text.textContent = name + ' ' + String(e.manifest.version || '');
+    label.append(box, text);
+    const rm = document.createElement('button');
+    rm.type = 'button';
+    rm.className = 'vd-btn vd-mini-btn';
+    rm.textContent = 'Remove';
+    rm.setAttribute('aria-label', `Remove extension ${name}`);
+    rm.addEventListener('click', () => {
+      removeInstalled(name);
+      extensionsChanged();
+      extMessage(`Removed the extension ${name}.`);
+    });
+    li.append(label, rm);
+    ul.append(li);
+  }
+  if (!ul.children.length) {
+    const li = document.createElement('li');
+    li.className = 'vd-muted';
+    li.textContent = 'No extensions installed.';
+    ul.append(li);
+  }
+}
+
+function extensionsChanged() {
+  refreshExtensionList();
+  if (state.src) showDocument(state.src, state.name);
+}
+
+// Shows the warning dialog; resolves true only when Install is clicked.
+export function confirmInstall(checked, fileName) {
+  const dlg = $('#vd-ext-confirm');
+  if (!dlg) return Promise.resolve(false);
+  $('#vd-ext-confirm-name').textContent = `${checked.manifest.name} ${checked.manifest.version}` + (checked.manifest.description ? ` — ${checked.manifest.description}` : '');
+  $('#vd-ext-confirm-blocks').textContent = checked.blocks.map((b) => `::: ${b}`).join(', ');
+  $('#vd-ext-confirm-file').textContent = fileName || '';
+  return new Promise((resolve) => {
+    const ok = $('#vd-ext-install');
+    const cancel = $('#vd-ext-cancel');
+    let settled = false;
+    const finish = (v) => {
+      if (settled) return;
+      settled = true;
+      ok.removeEventListener('click', onOk);
+      cancel.removeEventListener('click', onCancel);
+      dlg.removeEventListener('close', onCancel);
+      dlg.removeEventListener('cancel', onCancel);
+      if (typeof dlg.close === 'function' && dlg.open) dlg.close();
+      dlg.removeAttribute('open');
+      resolve(v);
+    };
+    const onOk = () => finish(true);
+    const onCancel = () => finish(false);
+    ok.addEventListener('click', onOk);
+    cancel.addEventListener('click', onCancel);
+    dlg.addEventListener('close', onCancel);
+    dlg.addEventListener('cancel', onCancel);
+    if (typeof dlg.showModal === 'function') {
+      try {
+        dlg.showModal();
+      } catch {
+        dlg.setAttribute('open', '');
+      }
+    } else dlg.setAttribute('open', '');
+    cancel.focus();
+  });
+}
+
+// One picked file: check, confirm, store. Returns the name or null.
+export async function installExtensionFile(file) {
+  if (!file) return null;
+  let checked;
+  try {
+    checked = checkInstall(await file.text());
+  } catch (e) {
+    extMessage(`“${file.name}” was not installed: ${e.message}`);
+    return null;
+  }
+  if (!(await confirmInstall(checked, file.name))) {
+    extMessage(`${checked.manifest.name} was not installed.`);
+    return null;
+  }
+  try {
+    const r = await installExtension(checked);
+    extensionsChanged();
+    extMessage(`Installed ${r.name} ${r.version}. Its ::: ${r.name} blocks now render in a sandboxed frame in this browser.`);
+    return r.name;
+  } catch (e) {
+    extMessage(`“${file.name}” was not installed: ${e.message}`);
+    return null;
+  }
+}
+
+function initExtensionSettings() {
+  const group = $('#vd-ext-group');
+  if (!group || !installSupported()) return;
+  group.hidden = false;
+  const input = $('#vd-ext-file');
+  $('#vd-install-ext').addEventListener('click', () => input.click());
+  input.addEventListener('change', async () => {
+    const f = input.files && input.files[0];
+    input.value = '';
+    await installExtensionFile(f);
+  });
+  refreshExtensionList();
 }
 
 // Self-description (vdocmd describe): what this viewer actually has. Built
@@ -1678,6 +1874,7 @@ async function boot() {
   refreshThemeCss();
   initToolbar();
   initSettings();
+  initExtensionSettings();
   initDescribe();
   applyTheme();
   if (helpRequested()) return showGuide();

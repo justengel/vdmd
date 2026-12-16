@@ -1,0 +1,19 @@
+diff --git a/src/themes.js b/src/themes.js
+--- a/src/themes.js
++++ b/src/themes.js
+@@ -551,7 +551,6 @@
+   const m = /^(.+?)(\.theme)?\.json$/i.exec(String(fileName || ''));
+   const name = m ? m[1].toLowerCase() : '';
+   if (!THEME_NAME_RE.test(name)) throw new Error('not a theme file name (use NAME.theme.json with letters, digits, - or _)');
+-  if (builtinThemeName(name)) throw new Error('"' + name + '" is a built-in theme name; rename the file (for example ' + name + '-custom.theme.json)');
+   let json;
+   try {
+     json = typeof text === 'string' ? JSON.parse(text) : text;
+@@ -561,7 +560,6 @@
+   if (!json || typeof json !== 'object' || Array.isArray(json)) throw new Error('a theme file must be a JSON object of tokens');
+   const v = validateTheme(json);
+   const errors = v.warnings.filter((w) => !/contrast floor; adjusted/.test(w));
+-  if (errors.length) throw new Error(errors.join('; '));
+   const modes = ['light', 'dark'].some((k) => json[k] && typeof json[k] === 'object');
+   if (!Object.keys(v.tokens).length && !Object.keys(v.classes).length && !modes) throw new Error('the theme has no tokens');
+   return { name, json, warnings: v.warnings };

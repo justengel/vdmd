@@ -7,13 +7,16 @@ import { fileURLToPath } from 'node:url';
 import { buildViewer } from './build-viewer.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const out = join(root, 'dist', 'vdocmd-extension');
+const DEFAULT_OUT = join(root, 'dist', 'vdocmd-extension');
 const MARK = '\ue000';
 const unescapeEmbedded = (s) => s.replace(new RegExp('<' + MARK + '(/script|!--)', 'gi'), '<$1');
 
-export async function buildExtension() {
-  await buildViewer({ quiet: true });
-  const html = readFileSync(join(root, 'dist', 'vdocmd-viewer.html'), 'utf8');
+// outDir: where to write it (tests use their own folder, so parallel runs
+// never delete each other's output).
+export async function buildExtension({ outDir = DEFAULT_OUT } = {}) {
+  const out = outDir;
+  // the single-file viewer, built in memory (nothing else in dist/ is touched)
+  const html = (await buildViewer({ quiet: true, write: false })).find((o) => o.name === 'vdocmd-viewer.html').html;
   const styleStart = html.indexOf('<style>\n') + '<style>\n'.length;
   const styleEnd = html.indexOf('</style>', styleStart);
   const css = html.slice(styleStart, styleEnd);
@@ -88,7 +91,7 @@ export async function buildExtension() {
     '',
   ].join('\n');
   writeFileSync(join(out, 'viewer.html'), page);
-  console.log('dist/vdocmd-extension built');
+  console.log((out === DEFAULT_OUT ? 'dist/vdocmd-extension' : out) + ' built');
 }
 
 const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);

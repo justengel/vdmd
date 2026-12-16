@@ -70,3 +70,37 @@ export const FRAME_BOOT = String.raw`(function () {
 })();`;
 
 export const FRAME_CSS = 'html,body{margin:0;padding:0;background:transparent;color:var(--vd-text,#1f2328);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}';
+
+// Settings-installed extensions on the hosted viewer (decision
+// settings-installed-extensions). Their code is not part of the build, so
+// the page CSP can't allow it by hash, and a srcdoc frame inherits that CSP.
+// They run instead in vdocmd-ext-frame.html, a static page in the viewer's
+// folder with its own CSP: no network (default-src 'none'), the loader and
+// FRAME_BOOT by hash, and eval for the code that arrives once with the render
+// message (the same model as the browser extension's sandbox page). The page
+// is always framed with sandbox="allow-scripts" (opaque origin), so the code
+// can't read the site's storage or the viewer page. The loader refuses to run
+// anything unless it really is in an opaque-origin frame: opened directly or
+// framed without a sandbox by another site, it does nothing.
+export const FRAME_LOADER = String.raw`(function () {
+  var loaded = false;
+  var sandboxed = false;
+  try { sandboxed = window.parent !== window && String(self.origin) === 'null'; } catch (e) { sandboxed = false; }
+  if (!sandboxed) return;
+  window.addEventListener('message', function (e) {
+    if (loaded || e.source !== window.parent || !e.data || e.data.type !== 'vdocmd-ext-render' || typeof e.data.code !== 'string') return;
+    loaded = true;
+    try { (0, eval)(e.data.code); } catch (err) { /* the bootstrap reports "did not load" */ }
+  });
+})();`;
+
+export const USER_FRAME_FILE = 'vdocmd-ext-frame.html';
+
+// The page text; hashes are "'sha256-...'" CSP sources for FRAME_LOADER and FRAME_BOOT.
+export function userFramePage(loaderHash, bootHash) {
+  const lt = String.fromCharCode(60);
+  const csp = "default-src 'none'; script-src " + loaderHash + ' ' + bootHash + " 'unsafe-eval'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'";
+  return '<!doctype html>\n<html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="' + csp + '"><meta name="robots" content="noindex">' +
+    '<title>vdocmd extension frame</title><style>' + FRAME_CSS + '</style></head><body>' +
+    lt + 'script>' + FRAME_LOADER + lt + '/script>' + lt + 'script>' + FRAME_BOOT + lt + '/script></body></html>\n';
+}

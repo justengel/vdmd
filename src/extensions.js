@@ -202,7 +202,9 @@ export function createRegistry(entries = [], settings = {}) {
       const m = e.manifest;
       if (m.vdocmdApi !== EXT_API) return { state: 'missing', code: 'W604', message: name + ' needs vdocmd API ' + m.vdocmdApi + ' (this viewer has API ' + EXT_API + '); shown as plain content', entry: e, conflict };
       if (m.status === 'incubating' && !e.enabled) return { state: 'missing', code: 'W601', message: name + ' is incubating and not turned on in this viewer; shown as plain content', entry: e, conflict };
-      if (e.source === 'local' && (local === 'off' || (local === 'opt-in' && !settings.localOptIn))) {
+      // installed: added by the person in this viewer's Settings > Install
+      // extension, with the script warning; that is the opt-in
+      if (e.source === 'local' && (local === 'off' || (local === 'opt-in' && !settings.localOptIn && !e.installed))) {
         return { state: 'missing', code: 'W605', message: 'local extensions are turned off on this viewer; ' + name + ' is shown as plain content', entry: e, conflict };
       }
       if (e.source === 'local' && e.changed) {
@@ -219,4 +221,22 @@ export function setDefaultExtensions(reg) {
 }
 export function getDefaultExtensions() {
   return defaultRegistry;
+}
+
+// ---- extension packages (NAME.vdocmd-ext.json) --------------------------------
+// One data file: { format, manifest, code, css }, made by `vdocmd ext pack`.
+// Used by `vdocmd ext add` and by the hosted viewer's Settings > Install
+// extension. Checks only; never runs the code. Local and installed extensions
+// always run in frame mode.
+export const PACKAGE_FORMAT = 'vdocmd-extension-package/1';
+export function checkPackage(pkg) {
+  if (!pkg || typeof pkg !== 'object' || pkg.format !== PACKAGE_FORMAT) throw new Error('not a vdocmd extension package (format ' + PACKAGE_FORMAT + ')');
+  const v = validateManifest(pkg.manifest, { source: 'local' });
+  if (!v.ok) throw new Error('manifest:\n  - ' + v.errors.join('\n  - '));
+  if (v.manifest.vdocmdApi !== EXT_API) throw new Error(v.manifest.name + ' needs vdocmd API ' + v.manifest.vdocmdApi + '; this vdocmd has API ' + EXT_API);
+  if (typeof pkg.code !== 'string' || !pkg.code || pkg.code.length > 5e6) throw new Error('code must be text');
+  if (/<[/]script|<[!]--|\ue000/i.test(pkg.code)) throw new Error('code may not contain "<\/script", "<!--" or U+E000');
+  const css = typeof pkg.css === 'string' ? pkg.css : '';
+  if (UNSAFE_EXT_CSS.test(css)) throw new Error('extension CSS may not load anything');
+  return { manifest: { ...v.manifest, isolation: 'frame' }, code: pkg.code, css };
 }

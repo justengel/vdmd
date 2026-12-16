@@ -538,6 +538,35 @@ function pick(o, keys) {
   return r;
 }
 
+// ---- importing a theme file into a viewer (Settings > Import theme) ------------
+//
+// The theme file format is the one documents use (NAME.theme.json, §9.2). An
+// imported theme goes through validateTheme like every other theme file, and
+// is refused (not partly kept) when validateTheme had to ignore anything:
+// unknown keys or values that are not a color, length, font list or listed
+// word. Contrast adjustments are not errors. The name comes from the file
+// name and may not be a built-in theme name (or alias).
+export const THEME_NAME_RE = /^[a-z0-9][\w-]*$/;
+export function checkThemeImport(fileName, text) {
+  const m = /^(.+?)(\.theme)?\.json$/i.exec(String(fileName || ''));
+  const name = m ? m[1].toLowerCase() : '';
+  if (!THEME_NAME_RE.test(name)) throw new Error('not a theme file name (use NAME.theme.json with letters, digits, - or _)');
+  if (builtinThemeName(name)) throw new Error('"' + name + '" is a built-in theme name; rename the file (for example ' + name + '-custom.theme.json)');
+  let json;
+  try {
+    json = typeof text === 'string' ? JSON.parse(text) : text;
+  } catch (e) {
+    throw new Error('not valid JSON: ' + e.message);
+  }
+  if (!json || typeof json !== 'object' || Array.isArray(json)) throw new Error('a theme file must be a JSON object of tokens');
+  const v = validateTheme(json);
+  const errors = v.warnings.filter((w) => !/contrast floor; adjusted/.test(w));
+  if (errors.length) throw new Error(errors.join('; '));
+  const modes = ['light', 'dark'].some((k) => json[k] && typeof json[k] === 'object');
+  if (!Object.keys(v.tokens).length && !Object.keys(v.classes).length && !modes) throw new Error('the theme has no tokens');
+  return { name, json, warnings: v.warnings };
+}
+
 // ---- resolution (§9.3) ---------------------------------------------------------
 //
 // resolver(ref) returns the parsed JSON of the theme file the reference names

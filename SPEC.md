@@ -534,7 +534,7 @@ The difference from the metrics block is layout only: cards don't enlarge the va
 
 | Tier | What | Loaded by | Safety |
 |---|---|---|---|
-| **Token theme** (V1.3, decided) | A theme file of token values (§9.2) | The CLI or build, from a file next to the document; the viewer (Themes → Add theme file); the extension settings | Values are validated as colors, lengths, font names and enum words, and compile to `[data-vd-theme="NAME"]` variables. The contrast floor applies. |
+| **Token theme** (V1.3, decided) | A theme file of token values (§9.2) | The CLI or build, from a file next to the document; the viewer (Settings → Import theme); the extension settings | Values are validated as colors, lengths, font names and enum words, and compile to `[data-vd-theme="NAME"]` variables. The contrast floor applies. |
 | **CSS skin pack** (later, not V1.3) | A token theme plus `skin.css` | Only the build or a configured extension | Trusted like an npm package |
 
 ### 9.2 Token themes, and the simplest way to make one
@@ -566,7 +566,7 @@ The author's requirement: it must be easy for a person or an agent to create and
    ```
 
 2. **Name it in the document** with `theme: ocean`, or a relative path `theme: ./themes/ocean` (decided; §9.3).
-3. **Render.** `vdocmd render report.vdocmd` finds `ocean.theme.json` in the document's folder. `--theme ./ocean.theme.json` names a file directly. `node scripts/build-viewer.js --theme ./ocean.theme.json` inlines it into the single HTML viewer, so the theme travels with the file. In the viewer, add the file once with the toolbar's **Add theme** button, or drop it on the page; it is stored in the browser, and every document that names `ocean` uses it.
+3. **Render.** `vdocmd render report.vdocmd` finds `ocean.theme.json` in the document's folder. `--theme ./ocean.theme.json` names a file directly. `node scripts/build-viewer.js --theme ./ocean.theme.json` inlines it into the single HTML viewer, so the theme travels with the file. In the viewer, add the file once with **Settings > Import theme**, or drop it on the page; it is stored in the browser, and every document that names `ocean` uses it. An imported file is refused as a whole if validation would ignore anything in it, and a built-in theme name (or alias) is refused; Settings lists imported themes with **Remove**.
 
 - For agents: the whole format is the token table above, and `vdocmd lint --theme FILE` reports unknown tokens, bad values and contrast failures. Copy a sample theme such as `docs/samples/ocean.theme.json` to start your own.
 - Looking up `NAME.theme.json` is not a guess. It resolves a name the author wrote, the same way Quarto finds the `theme:` file named in its front matter.
@@ -919,15 +919,16 @@ W602 comes from the viewer at render time; the others come from `vdocmd lint` as
 
 ### 14.6 Where code comes from, and how it runs
 
-- **Never from a document**, a URL parameter (`?src=`) or an upload. A document only names a block.
+- **Never from a document**, a link, a URL parameter (`?src=` or any other) or an upload (dropped or opened file). A document only names a block.
+- **Installed by the person** (hosted viewer only, decided by Justin, Dec 16, 2026): **Settings > Extensions > Install extension** takes a package file (`NAME.vdocmd-ext.json`, from `vdocmd ext pack`), checks it like `vdocmd ext add`, and stores it in the site's localStorage with its SHA-256 only after a dialog that warns "Extensions can run JavaScript code. vdocmd runs them in a sandboxed frame that cannot read your files or this page, but only install extensions you wrote yourself or fully trust." and names the extension and its blocks. A name the viewer already has is refused with W607. Installed extensions always run in frame mode inside `vdocmd-ext-frame.html`, a static page of the viewer's folder with its own CSP (no network; loader and bootstrap by hash; `unsafe-eval` only there), framed with `sandbox="allow-scripts"`; the code arrives with the render message. The hash is checked before each use (W606). The viewer page's CSP only gains `frame-src` for that one URL. They can be turned off, on or removed in Settings.
 - **Built-ins** (`extensions/*` in this repo, currently `vd-chart`) and **operator extensions** (`node scripts/build-viewer.js --extension DIR`) are bundled at build time. The single-file viewer stores each as inert text whose SHA-256 is in the page CSP. Hosted builds (`--site-url URL`) and the split viewer use `ext/vdocmd-ext-NAME.js` in the viewer's own folder, allowed by exact URL with Subresource Integrity (hosted) or `file:` (split). Code is evaluated only when a document contains its block.
 - **Shadow mode** (default): output built with `ui.h()` and `ui.svg()` (in an inert document) is sanitized in place by DOMPurify and placed in a closed shadow root. Extension CSS applies only inside it and may not load anything.
 - **Frame mode** (`"isolation": "frame"`): an `<iframe sandbox="allow-scripts">` with an opaque origin and its own CSP (`default-src 'none'`, so no network). Data goes in once by `postMessage`; only a clamped height comes back.
-- The page CSP stays hash-only: no `unsafe-inline`, no `unsafe-eval`.
+- The page CSP stays hash-only: no `unsafe-inline`, no `unsafe-eval` (hosted pages add `frame-src` for the frame page only).
 
 ### 14.7 Operator settings
 
-`--local-themes on|off` and `--local-extensions opt-in|off|on` (or `allowLocalThemes` and `allowLocalExtensions` in `--config vdocmd.config.json`) write `<meta name="vdocmd-local-themes">` and `<meta name="vdocmd-local-extensions">` into the page head. With local themes off, *Add theme file* is hidden and themes stored in the browser are ignored. Without a setting, pages opened from disk behave as `on` and hosted pages as `opt-in`; vdocmd's own Pages site is built with `opt-in`.
+`--local-themes on|off` and `--local-extensions opt-in|off|on` (or `allowLocalThemes` and `allowLocalExtensions` in `--config vdocmd.config.json`) write `<meta name="vdocmd-local-themes">` and `<meta name="vdocmd-local-extensions">` into the page head. With local themes off, *Import theme* is hidden and themes stored in the browser are ignored. Without a setting, pages opened from disk behave as `on` and hosted pages as `opt-in`; vdocmd's own Pages site is built with `opt-in`. On hosted pages, installing an extension in Settings is the opt-in for that extension; with `off`, Install extension is hidden and installed extensions don't run.
 
 ### 14.8 One name, one syntax (decided by Justin, Dec 15, 2026)
 
