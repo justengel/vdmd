@@ -1,4 +1,4 @@
-// vdmd fmt: canonical text (SPEC.md §2.3, §3.1, §4.5).
+// vdocmd fmt: canonical text (SPEC.md §2.3, §3.1, §4.5).
 // Idempotent: fmt(fmt(x)) === fmt(x).
 //
 // 1. Closers: an unclosed block gets a proposed closer before the next # or ##
@@ -6,7 +6,7 @@
 // 2. Rewrites with exactly one meaning: "::: name key=value", callout aliases,
 //    V1 forms (--- Label -> +++ Label, uses: -> front matter, opener titles
 //    moved into the body), bare values -> key=value when one option accepts them.
-// 3. Per-component blank-line spacing next to vdoc md syntax lines only. The
+// 3. Per-component blank-line spacing next to vdocmd syntax lines only. The
 //    spacing pass is applied only if the rendered HTML is unchanged.
 
 import { scan, ownTopLines, startsTable, inTable } from './scan.js';
@@ -168,7 +168,7 @@ function roleOf(sc, i) {
 }
 
 // Blank lines wanted between non-blank lines p and n (roles), given the
-// author's count. Only gaps next to vdoc md syntax lines are changed (§3.1).
+// author's count. Only gaps next to vdocmd syntax lines are changed (§3.1).
 function want(sc, p, n, pi, ni, count) {
   const keep = count > 0 ? 1 : 0;
   const lines = sc.lines;

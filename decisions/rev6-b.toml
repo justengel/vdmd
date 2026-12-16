@@ -7,7 +7,7 @@ test = "tests/pdt-behavior.test.js::pdt: any CSS named color is a color word; co
 explain = "You can color text with any standard web color name, such as tomato or teal. The six core colors (red, green, yellow, blue, purple, gray) follow the theme and adapt to dark mode; other names are fixed colors."
 impact = "high"
 examples = [
-  { chosen = "[tomato]{.tomato}, [teal]{.teal}, [slate blue]{.slateblue}", alt = "Only .red .green .yellow .blue .purple .gray work; .tomato is an unknown word", lang = "vdmd" },
+  { chosen = "[tomato]{.tomato}, [teal]{.teal}, [slate blue]{.slateblue}", alt = "Only .red .green .yellow .blue .purple .gray work; .tomato is an unknown word", lang = "vdocmd" },
   { before = "[On track]{.green} [Note]{.teal}", after = "Renders: On track in the theme's green (changes with dark mode); Note in fixed CSS teal" },
 ]
 
@@ -25,7 +25,7 @@ test = "tests/pdt-behavior.test.js::pdt: delta words .up .down .flat draw arrows
 explain = "To show a change arrow, add .up, .down or .flat to a span: [8%]{.up} shows ▲ 8%. These short words read like plain English."
 impact = "high"
 examples = [
-  { chosen = "[+8%]{.up .green} vs Q3", alt = "[+8%]{.trend-up .green} vs Q3", lang = "vdmd" },
+  { chosen = "[+8%]{.up .green} vs Q3", alt = "[+8%]{.trend-up .green} vs Q3", lang = "vdocmd" },
   { before = "[+8%]{.up .green}", after = "Renders: green ▲ +8% (screen readers hear 'up +8%')" },
 ]
 
@@ -43,7 +43,7 @@ test = "tests/pdt-behavior.test.js::pdt: an undefined style name is ignored with
 explain = "If a block asks for a style that is not defined (say a typo like style=stauts), the style is skipped and lint shows a warning. The table still renders normally."
 impact = "medium"
 examples = [
-  { chosen = "::: table style=stauts\n| Task | Status |\n|---|---|\n| Docs | Done |\n:::", alt = "Same table: a red error banner at the top of the page", lang = "vdmd" },
+  { chosen = "::: table style=stauts\n| Task | Status |\n|---|---|\n| Docs | Done |\n:::", alt = "Same table: a red error banner at the top of the page", lang = "vdocmd" },
   { before = "::: table style=stauts", after = "Renders: a normal table with plain Done; lint W214 says style 'stauts' is not defined" },
 ]
 
@@ -61,7 +61,7 @@ test = "tests/pdt-behavior.test.js::pdt: the props block renders key/value pairs
 explain = "Label/value pairs are written only with ::: props. The 'term, then a line starting with a colon' definition-list syntax that some Markdown tools support stays ordinary text."
 impact = "high"
 examples = [
-  { chosen = "::: props\n- Owner: Platform team\n- Due: 2027-01-15\n:::", alt = "Owner\n: Platform team\n\nDue\n: 2027-01-15", lang = "vdmd" },
+  { chosen = "::: props\n- Owner: Platform team\n- Due: 2027-01-15\n:::", alt = "Owner\n: Platform team\n\nDue\n: 2027-01-15", lang = "vdocmd" },
   { before = "Owner\n: Platform team", after = "Renders: one plain paragraph, 'Owner : Platform team'" },
 ]
 
@@ -79,7 +79,7 @@ test = "tests/pdt-behavior.test.js::pdt: each source line of a metric tile is it
 explain = "In a metric tile, each line you write becomes its own row: the number, the change, a note. You don't need blank lines between them."
 impact = "medium"
 examples = [
-  { chosen = "::: metrics\n+++ Revenue\n$1.25M\n[+8%]{.up .green} vs Q3\nTarget was $1.2M\n:::", alt = "::: metrics\n+++ Revenue\n$1.25M\n\n[+8%]{.up .green} vs Q3\n\nTarget was $1.2M\n:::", lang = "vdmd" },
+  { chosen = "::: metrics\n+++ Revenue\n$1.25M\n[+8%]{.up .green} vs Q3\nTarget was $1.2M\n:::", alt = "::: metrics\n+++ Revenue\n$1.25M\n\n[+8%]{.up .green} vs Q3\n\nTarget was $1.2M\n:::", lang = "vdocmd" },
   { before = "+++ Revenue\n$1.25M\n[+8%]{.up .green} vs Q3\nTarget was $1.2M", after = "Renders: a Revenue tile with three rows: $1.25M, green ▲ +8% vs Q3, Target was $1.2M" },
 ]
 

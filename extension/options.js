@@ -4,7 +4,7 @@
 // replace it, and built-in names (vd-...) are never accepted.
 (() => {
   'use strict';
-  const FORMAT = 'vdmd-extension-package/1';
+  const FORMAT = 'vdocmd-extension-package/1';
   const NAME = /^[a-z][a-z0-9]*(-[a-z0-9]+)+$/;
   const $ = (id) => document.getElementById(id);
   const msg = (t, err) => { $('msg').textContent = t; $('msg').className = err ? 'err' : ''; };
@@ -46,7 +46,7 @@
     try {
       const pkg = JSON.parse(await f.text());
       const m = pkg && pkg.manifest;
-      if (!pkg || pkg.format !== FORMAT || !m || typeof m !== 'object') throw new Error('not a vdmd extension package');
+      if (!pkg || pkg.format !== FORMAT || !m || typeof m !== 'object') throw new Error('not a vdocmd extension package');
       if (!NAME.test(String(m.name)) || /^vd-/.test(m.name)) throw new Error('the name must be hyphenated and may not start with vd- (built-in names)');
       if (typeof pkg.code !== 'string' || !pkg.code) throw new Error('the package has no code');
       if (typeof pkg.css === 'string' && /@import|url\s*\(|expression\s*\(|behavior\s*:|-moz-binding/i.test(pkg.css)) throw new Error('extension CSS may not load anything');

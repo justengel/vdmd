@@ -19,5 +19,5 @@ index 5ca59f6..43bd1d3 100644
 -| (rev 3) | Blank-line style is set per component; callouts are compact (§3.1). |
 +| (rev 3) | Blank-line style is set per component; callouts use blank lines everywhere (§3.1). |
  | (rev 3) | There will be a metrics block, built on spans, with no `change=`, `trend=` or `good=`. |
- | (rev 3) | The format is called vdoc markdown (vdoc md); files keep `.vdmd`. |
+ | (rev 3) | The format, library and CLI are called vdocmd; files end in `.vdocmd`. |
  | (rev 6) 1 | Badge and color syntax is the bracketed span: `[Done]{.badge .green}`, `[text]{.red}`. |

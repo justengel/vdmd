@@ -1,5 +1,5 @@
-// GitHub-readability: canonical .vdmd files rendered by PLAIN markdown-it
-// (GFM-ish: tables, footnotes, html:false, no vdmd plugin) must keep every
+// GitHub-readability: canonical .vdocmd files rendered by PLAIN markdown-it
+// (GFM-ish: tables, footnotes, html:false, no vdocmd plugin) must keep every
 // word, keep tables as tables, and never append a ::: opener or +++ line to
 // ordinary text before it. (Closers may trail the last paragraph: that is the
 // compact form SPEC-v1.3 §3.1 accepts, where GitHub shows a trailing ' :::'.)
@@ -18,22 +18,22 @@ const samples = join(root, '..', 'docs', 'samples');
 
 // Deliberately messy samples: the raw file is not canonical (that is the
 // point); its fmt output is checked for readability instead.
-const SLOPPY = new Set(['sloppy-ai.vdmd']);
-const SLOPPY_FMT = new Set(['sloppy-ai.fmt.vdmd']);
+const SLOPPY = new Set(['sloppy-ai.vdocmd']);
+const SLOPPY_FMT = new Set(['sloppy-ai.fmt.vdocmd']);
 
 const files = [
   ...readdirSync(golden)
-    .filter((f) => f.endsWith('.fmt.vdmd'))
+    .filter((f) => f.endsWith('.fmt.vdocmd'))
     .map((f) => join(golden, f)),
   ...readdirSync(samples)
-    .filter((f) => f.endsWith('.vdmd') && !SLOPPY.has(f))
+    .filter((f) => f.endsWith('.vdocmd') && !SLOPPY.has(f))
     .map((f) => join(samples, f)),
 ];
 
 describe('readability file list', () => {
   it('includes the design-review sample and the formatted sloppy sample', () => {
-    expect(files.some((f) => f.endsWith('design-review.vdmd'))).toBe(true);
-    expect(files.some((f) => f.endsWith('sloppy-ai.fmt.vdmd'))).toBe(true);
+    expect(files.some((f) => f.endsWith('design-review.vdocmd'))).toBe(true);
+    expect(files.some((f) => f.endsWith('sloppy-ai.fmt.vdocmd'))).toBe(true);
   });
 });
 
@@ -75,7 +75,7 @@ describe.each(files.map((f) => [f.slice(root.length - 5), f]))('%s', (_name, fil
   });
 
   it('no ::: opener or +++ line is appended to ordinary text before it', () => {
-    // structural lines as the vdoc md scanner sees them: openers and +++ titles
+    // structural lines as the vdocmd scanner sees them: openers and +++ titles
     const { info } = scan(src);
     const syntax = (i) => !!info[i] && (info[i].kind === 'open' || info[i].kind === 'close' || (info[i].kind === 'marker' && (info[i].role === 'child' || info[i].role === 'title')));
     for (const t of tokens) {
@@ -89,8 +89,8 @@ describe.each(files.map((f) => [f.slice(root.length - 5), f]))('%s', (_name, fil
 });
 
 describe('docs samples are canonical and lint-clean', () => {
-  const docs = readdirSync(samples).filter((f) => f.endsWith('.vdmd') && !SLOPPY.has(f) && !SLOPPY_FMT.has(f));
-  it('design-review.vdmd is among them', () => expect(docs).toContain('design-review.vdmd'));
+  const docs = readdirSync(samples).filter((f) => f.endsWith('.vdocmd') && !SLOPPY.has(f) && !SLOPPY_FMT.has(f));
+  it('design-review.vdocmd is among them', () => expect(docs).toContain('design-review.vdocmd'));
   it.each(docs)('%s', (f) => {
     const src = readFileSync(join(samples, f), 'utf8');
     expect(fmt(src)).toBe(src);
@@ -100,9 +100,9 @@ describe('docs samples are canonical and lint-clean', () => {
 });
 
 describe('sloppy-ai sample', () => {
-  const raw = readFileSync(join(samples, 'sloppy-ai.vdmd'), 'utf8');
-  const saved = readFileSync(join(samples, 'sloppy-ai.fmt.vdmd'), 'utf8');
-  it('sloppy-ai.fmt.vdmd is exactly `vdmd fmt sloppy-ai.vdmd`', () => {
+  const raw = readFileSync(join(samples, 'sloppy-ai.vdocmd'), 'utf8');
+  const saved = readFileSync(join(samples, 'sloppy-ai.fmt.vdocmd'), 'utf8');
+  it('sloppy-ai.fmt.vdocmd is exactly `vdocmd fmt sloppy-ai.vdocmd`', () => {
     expect(fmt(raw)).toBe(saved);
     expect(fmt(saved)).toBe(saved);
   });

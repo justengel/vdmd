@@ -1,8 +1,8 @@
 <#
-  vdmd.ps1 - open a .vdmd file in the browser. Needs only Windows PowerShell 5.1.
-  Usage: vdmd.cmd <file.vdmd> [--browser brave|chrome|edge|firefox|<path-to-exe>] [--no-open] [--out <file.html>]
-  Writes a self-contained viewer page (vdmd-viewer.html with the document embedded)
-  to %TEMP%\vdmd-open\ and opens it in the default browser. No Node, no server.
+  vdocmd.ps1 - open a .vdocmd file in the browser. Needs only Windows PowerShell 5.1.
+  Usage: vdocmd.cmd <file.vdocmd> [--browser brave|chrome|edge|firefox|<path-to-exe>] [--no-open] [--out <file.html>]
+  Writes a self-contained viewer page (vdocmd-viewer.html with the document embedded)
+  to %TEMP%\vdocmd-open\ and opens it in the default browser. No Node, no server.
 #>
 param(
   [Parameter(Position = 0)][string]$File,
@@ -17,11 +17,11 @@ $Here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $NL = [string][char]10
 
 function Fail([string]$msg, [int]$code = 2) {
-  [Console]::Error.WriteLine("vdmd: $msg")
+  [Console]::Error.WriteLine("vdocmd: $msg")
   exit $code
 }
 
-# Options may arrive as remaining arguments (vdmd.cmd file --browser brave).
+# Options may arrive as remaining arguments (vdocmd.cmd file --browser brave).
 $all = @()
 if ($Rest) { $all += $Rest }
 for ($i = 0; $i -lt $all.Count; $i++) {
@@ -35,7 +35,7 @@ for ($i = 0; $i -lt $all.Count; $i++) {
 }
 
 if (-not $File) {
-  Write-Output 'usage: vdmd <file.vdmd> [--browser brave|chrome|edge|firefox|<exe>] [--no-open] [--out <file.html>]'
+  Write-Output 'usage: vdocmd <file.vdocmd> [--browser brave|chrome|edge|firefox|<exe>] [--no-open] [--out <file.html>]'
   exit 2
 }
 if (-not (Test-Path -LiteralPath $File -PathType Leaf)) { Fail "cannot read $File" }
@@ -43,7 +43,7 @@ $DocPath = (Resolve-Path -LiteralPath $File).ProviderPath
 $DocDir = Split-Path -Parent $DocPath
 $DocName = Split-Path -Leaf $DocPath
 
-$Template = Join-Path $Here 'vdmd-viewer.html'
+$Template = Join-Path $Here 'vdocmd-viewer.html'
 if (-not (Test-Path -LiteralPath $Template)) { Fail "viewer template not found: $Template" }
 
 $Utf8 = New-Object System.Text.UTF8Encoding($false)
@@ -116,11 +116,11 @@ foreach ($ref in $Refs) {
   }
 }
 
-$SourceTag = '<script type="text/vdmd" id="vdmd-src" data-name="' + (Html-Attr $DocName) + '">' + $NL + (Protect-Embedded $Src) + '</script>'
+$SourceTag = '<script type="text/vdocmd" id="vdocmd-src" data-name="' + (Html-Attr $DocName) + '">' + $NL + (Protect-Embedded $Src) + '</script>'
 $Insert = $ThemeTags + $SourceTag
-$MermaidTag = '<script type="text/plain" id="vdmd-mermaid">'
-if ($Viewer.Contains('<!--VDMD_SOURCE-->')) {
-  $Page = $Viewer.Replace('<!--VDMD_SOURCE-->', $Insert)
+$MermaidTag = '<script type="text/plain" id="vdocmd-mermaid">'
+if ($Viewer.Contains('<!--VDOCMD_SOURCE-->')) {
+  $Page = $Viewer.Replace('<!--VDOCMD_SOURCE-->', $Insert)
 } elseif (([regex]::Matches($Viewer, [regex]::Escape($MermaidTag))).Count -eq 1) {
   $at = $Viewer.IndexOf($MermaidTag)
   # the built viewer kept one empty line where the placeholder was; drop it
@@ -129,7 +129,7 @@ if ($Viewer.Contains('<!--VDMD_SOURCE-->')) {
   $Page = $Viewer.Substring(0, $pre) + $Insert + $NL + $Viewer.Substring($at)
 } else { Fail 'viewer template: cannot find where to embed the document' }
 
-# Output folder: %TEMP%\vdmd-open\<name>-<hash of full path>\
+# Output folder: %TEMP%\vdocmd-open\<name>-<hash of full path>\
 $sha = [Security.Cryptography.SHA1]::Create()
 $hash = (($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($DocPath.ToLowerInvariant())) | ForEach-Object { $_.ToString('x2') }) -join '').Substring(0, 10)
 $stem = [IO.Path]::GetFileNameWithoutExtension($DocName) -replace '[^\w.-]+', '_'
@@ -139,7 +139,7 @@ if ($Out) {
   else { $OutPath = [IO.Path]::GetFullPath((Join-Path (Get-Location).ProviderPath $Out)) }
   $OutDir = Split-Path -Parent $OutPath
 } else {
-  $OutDir = Join-Path ([IO.Path]::GetTempPath()) ("vdmd-open\" + $stem + '-' + $hash)
+  $OutDir = Join-Path ([IO.Path]::GetTempPath()) ("vdocmd-open\" + $stem + '-' + $hash)
   $OutPath = Join-Path $OutDir ($stem + '.html')
 }
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null

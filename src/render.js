@@ -6,10 +6,10 @@
 
 import MarkdownIt from 'markdown-it';
 import footnote from 'markdown-it-footnote';
-import vdmdPlugin, { extensionData } from './plugin.js';
+import vdocmdPlugin, { extensionData } from './plugin.js';
 
 // markdown-it runs with html:false, so documents cannot write tags; this is the
-// second line of defence. Markdown and the vdmd plugin never emit SVG, MathML,
+// second line of defence. Markdown and the vdocmd plugin never emit SVG, MathML,
 // templates or frames, so those are refused outright as well.
 export const PURIFY_CONFIG = {
   FORBID_TAGS: ['style', 'script', 'iframe', 'frame', 'frameset', 'object', 'embed', 'form', 'input', 'button', 'textarea', 'select', 'link', 'meta', 'base', 'svg', 'math', 'template', 'noscript', 'portal'],
@@ -53,7 +53,7 @@ export function setDefaultSanitizer(fn) {
 }
 
 export function createMarkdown() {
-  return new MarkdownIt({ html: false, linkify: true, typographer: false }).use(footnote).use(vdmdPlugin);
+  return new MarkdownIt({ html: false, linkify: true, typographer: false }).use(footnote).use(vdocmdPlugin);
 }
 
 let md = null;
@@ -65,7 +65,7 @@ function resolveSanitizer(s) {
   if (defaultSanitizer) return defaultSanitizer;
   const g = globalThis.DOMPurify || (globalThis.window && globalThis.window.DOMPurify);
   if (g && typeof g.sanitize === 'function') return makeSanitizer(g);
-  throw new Error('vdmd render: no sanitizer available (pass {sanitize} or import src/index.js in Node)');
+  throw new Error('vdocmd render: no sanitizer available (pass {sanitize} or import src/index.js in Node)');
 }
 
 // opts.themes: resolver(ref) -> parsed NAME.theme.json | null (or an object
@@ -82,10 +82,10 @@ function resolveSanitizer(s) {
 export function render(src, opts = {}) {
   if (!md) md = createMarkdown();
   const sanitize = resolveSanitizer(opts.sanitize);
-  const env = { vdmdOptions: { themes: opts.themes, theme: opts.theme, sourceMap: !!opts.sourceMap, extensions: opts.extensions } };
+  const env = { vdocmdOptions: { themes: opts.themes, theme: opts.theme, sourceMap: !!opts.sourceMap, extensions: opts.extensions } };
   const tokens = md.parse(String(src ?? ''), env);
   const raw = md.renderer.render(tokens, md.options, env);
-  const sc = env.vdmd;
+  const sc = env.vdocmd;
   return {
     html: sanitize(raw),
     warnings: sc ? sc.warnings : [],

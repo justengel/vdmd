@@ -1,20 +1,20 @@
 <#
   uninstall.ps1 - undo install.cmd for this user. Called by uninstall.cmd.
-  Removes the .vdmd association only if it still points at vdmd, restores a
+  Removes the .vdocmd association only if it still points at vdocmd, restores a
   previous association if there was one, deletes the shim, and removes this
   folder from the user PATH if install.cmd -AddToPath added it.
-  The folder itself and your .vdmd files are left alone.
+  The folder itself and your .vdocmd files are left alone.
 #>
 param([string]$ClassesRoot = 'Software\Classes')
 $ErrorActionPreference = 'Stop'
 $Here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Manifest = Join-Path $Here 'install-manifest.json'
-$ProgId = 'vdmd.Document'
+$ProgId = 'vdocmd.Document'
 $m = $null
 if (Test-Path -LiteralPath $Manifest) { try { $m = Get-Content -LiteralPath $Manifest -Raw | ConvertFrom-Json } catch {} }
 
 $classes = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($ClassesRoot, $true)
-$ext = $classes.OpenSubKey('.vdmd', $true)
+$ext = $classes.OpenSubKey('.vdocmd', $true)
 if ($ext) {
   $cur = $ext.GetValue('', $null)
   if ($cur -eq $ProgId) {
@@ -38,11 +38,11 @@ if ($m -and $m.pathAdded) {
   $envKey.Close()
   Write-Host "Removed $Here from your user PATH."
 }
-foreach ($f in 'vdmd-open.vbs', 'vdmd-open.exe', 'install-manifest.json') { $p = Join-Path $Here $f; if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force } }
+foreach ($f in 'vdocmd-open.vbs', 'vdocmd-open.exe', 'install-manifest.json') { $p = Join-Path $Here $f; if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force } }
 
 try {
-  Add-Type -Namespace Vdmd -Name Shell -MemberDefinition '[DllImport("shell32.dll")] public static extern void SHChangeNotify(int e, uint f, IntPtr a, IntPtr b);'
-  [Vdmd.Shell]::SHChangeNotify(0x08000000, 0, [IntPtr]::Zero, [IntPtr]::Zero)
+  Add-Type -Namespace Vdocmd -Name Shell -MemberDefinition '[DllImport("shell32.dll")] public static extern void SHChangeNotify(int e, uint f, IntPtr a, IntPtr b);'
+  [Vdocmd.Shell]::SHChangeNotify(0x08000000, 0, [IntPtr]::Zero, [IntPtr]::Zero)
 } catch {}
-Write-Host 'Done: the .vdmd association for this user is removed.'
+Write-Host 'Done: the .vdocmd association for this user is removed.'
 if ($m -and $m.previous) { Write-Host "Restored '$($m.previous)'." }

@@ -15,24 +15,24 @@ const root = resolve(__dirname, '..');
 const FIX = join(root, 'tests', 'fixtures', 'extensions');
 const sha = (t) => 'sha256-' + createHash('sha256').update(t, 'utf8').digest('base64');
 
-describe('local extensions on this machine (vdmd ext)', () => {
+describe('local extensions on this machine (vdocmd ext)', () => {
   let dir;
   let pkgFile;
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), 'vdmd-local-'));
+    dir = mkdtempSync(join(tmpdir(), 'vdocmd-local-'));
     const pkg = await packExtension(join(FIX, 'acme-echo'));
-    pkgFile = join(dir, 'acme-echo.vdmd-ext.json');
+    pkgFile = join(dir, 'acme-echo.vdocmd-ext.json');
     writeFileSync(pkgFile, JSON.stringify(pkg));
   }, 30000);
   it('the data folder is outside the install folder, with an override', () => {
-    expect(extensionsDir({ VDMD_EXTENSIONS_DIR: '/x/y' }, 'linux')).toBe(resolve('/x/y'));
-    expect(extensionsDir({ XDG_DATA_HOME: '/d' }, 'linux')).toBe(join('/d', 'vdmd-extensions'));
-    expect(extensionsDir({ LOCALAPPDATA: 'C:/L' }, 'win32')).toBe(join('C:/L', 'vdmd-extensions'));
+    expect(extensionsDir({ VDOCMD_EXTENSIONS_DIR: '/x/y' }, 'linux')).toBe(resolve('/x/y'));
+    expect(extensionsDir({ XDG_DATA_HOME: '/d' }, 'linux')).toBe(join('/d', 'vdocmd-extensions'));
+    expect(extensionsDir({ LOCALAPPDATA: 'C:/L' }, 'win32')).toBe(join('C:/L', 'vdocmd-extensions'));
   });
   it('pack makes one data file; add checks it and records the hash; never runs it', async () => {
     const pkg = JSON.parse(readFileSync(pkgFile, 'utf8'));
     expect(pkg.format).toBe(PACKAGE_FORMAT);
-    expect(pkg.code).toContain('__vdmdExtDefine');
+    expect(pkg.code).toContain('__vdocmdExtDefine');
     const d = join(dir, 'store');
     const r = await addExtension(pkgFile, { dir: d });
     expect(r.hash).toBe(sha(pkg.code));
@@ -52,7 +52,7 @@ describe('local extensions on this machine (vdmd ext)', () => {
     await addExtension(pkgFile, { dir: d }); // the same code again is fine
     const other = JSON.parse(readFileSync(pkgFile, 'utf8'));
     other.code += '\n;';
-    const f = join(dir, 'other.vdmd-ext.json');
+    const f = join(dir, 'other.vdocmd-ext.json');
     writeFileSync(f, JSON.stringify(other));
     await expect(addExtension(f, { dir: d })).rejects.toThrow(/already installed; give your extension its own name/);
     await addExtension(f, { dir: d, replace: true });
@@ -74,7 +74,7 @@ describe('local extensions on this machine (vdmd ext)', () => {
     expect(r.code).toBe(null);
     const parts = localPageParts('::: acme-echo\n- a\n:::\n', { dir: d });
     expect(parts.head).toContain('"changed":true');
-    expect(parts.head).not.toContain('vdmd-local-code-acme-echo');
+    expect(parts.head).not.toContain('vdocmd-local-code-acme-echo');
     expect(parts.hashes).toEqual([]);
   });
   it('pages embed only the extensions the document names, allowed by hash in the CSP', async () => {
@@ -82,22 +82,22 @@ describe('local extensions on this machine (vdmd ext)', () => {
     await addExtension(pkgFile, { dir: d });
     await addExtension(join(FIX, 'acme-frame'), { dir: d });
     expect(documentExtensionNames('::: acme-echo\n:::\n::: {block=acme-frame}\n:::\n::: cards\n:::\n')).toEqual(['acme-echo', 'acme-frame']);
-    const doc = join(dir, 'doc.vdmd');
+    const doc = join(dir, 'doc.vdocmd');
     writeFileSync(doc, '# T\n\n::: acme-echo\n- a\n:::\n');
     const html = await buildDocumentPage(doc, { local: true, localDir: d });
-    expect(html).toContain('<script type="application/json" id="vdmd-local-extensions">');
-    expect(html).toContain('id="vdmd-local-code-acme-echo"');
+    expect(html).toContain('<script type="application/json" id="vdocmd-local-extensions">');
+    expect(html).toContain('id="vdocmd-local-code-acme-echo"');
     expect(html).not.toContain('acme-frame');
     const csp = /script-src ([^;]*)/.exec(html)[1];
     expect(csp).toContain("'" + readInstalled('acme-echo', { dir: d }).entry.hash + "'");
     expect(csp).not.toMatch(/unsafe/);
     // without local: nothing local
-    expect(await buildDocumentPage(doc, {})).not.toContain('<script type="application/json" id="vdmd-local-extensions">');
+    expect(await buildDocumentPage(doc, {})).not.toContain('<script type="application/json" id="vdocmd-local-extensions">');
   }, 60000);
 });
 
 describe('manifest tableView and example', () => {
-  const good = () => ({ name: 'acme-t', version: '1.0.0', vdmdApi: 2, entry: 'acme-t.js', props: { table: { type: 'boolean', default: true } }, body: ['table'] });
+  const good = () => ({ name: 'acme-t', version: '1.0.0', vdocmdApi: 2, entry: 'acme-t.js', props: { table: { type: 'boolean', default: true } }, body: ['table'] });
   it('tableView must name a boolean prop', () => {
     expect(validateManifest({ ...good(), tableView: 'table' }).ok).toBe(true);
     expect(validateManifest({ ...good(), tableView: 'nope' }).ok).toBe(false);
@@ -118,41 +118,41 @@ describe('Mermaid: lazy on hosted pages, left out of the lite viewer', () => {
   }, 120000);
   const get = (out, n) => (out.find((o) => o.name === n) || {}).html;
   it('hosted pages carry a data-src holder with SRI instead of the library', () => {
-    const h = get(hosted, 'vdmd-viewer.html');
+    const h = get(hosted, 'vdocmd-viewer.html');
     expect(h.length).toBeLessThan(600000);
-    expect(h).toMatch(/<script type="text\/plain" id="vdmd-mermaid" data-src="https:\/\/example\.github\.io\/vdmd\/vdmd-mermaid\.js" data-integrity="sha256-[A-Za-z0-9+/]{43}="><\/script>/);
-    expect(get(hosted, 'vdmd-viewer-lite.html')).toBeUndefined();
+    expect(h).toMatch(/<script type="text\/plain" id="vdocmd-mermaid" data-src="https:\/\/example\.github\.io\/vdmd\/vdocmd-mermaid\.js" data-integrity="sha256-[A-Za-z0-9+/]{43}="><\/script>/);
+    expect(get(hosted, 'vdocmd-viewer-lite.html')).toBeUndefined();
   });
   it('the full single-file viewer embeds it; the lite one has no Mermaid at all', () => {
-    const full = get(single, 'vdmd-viewer.html');
-    const lite = get(single, 'vdmd-viewer-lite.html');
+    const full = get(single, 'vdocmd-viewer.html');
+    const lite = get(single, 'vdocmd-viewer-lite.html');
     expect(full.length).toBeGreaterThan(5000000);
     expect(lite.length).toBeLessThan(600000);
-    expect(lite).not.toContain('id="vdmd-mermaid"');
+    expect(lite).not.toContain('id="vdocmd-mermaid"');
     const csp = /script-src ([^;]*)/.exec(lite)[1];
     expect(csp).not.toMatch(/unsafe|https?:/);
   });
   it('every built page has the static self-description and a help link', () => {
     for (const out of [single, hosted]) {
-      const h = get(out, 'vdmd-viewer.html');
-      const m = /<script type="application\/json" id="vdmd-describe">([^<]*)<\/script>/.exec(h);
+      const h = get(out, 'vdocmd-viewer.html');
+      const m = /<script type="application\/json" id="vdocmd-describe">([^<]*)<\/script>/.exec(h);
       expect(m).not.toBe(null);
       const d = JSON.parse(m[1].replace(/\ue000/g, ''));
-      expect(d.format).toBe('vdmd');
+      expect(d.format).toBe('vdocmd');
       expect(d.extensions.map((e) => e.name)).toContain('vd-chart');
-      expect(h).toMatch(/<link rel="help" href="https:\/\/[^"]+vdmd-for-agents\.md">/);
+      expect(h).toMatch(/<link rel="help" href="https:\/\/[^"]+vdocmd-for-agents\.md">/);
     }
   });
 });
 
 describe('browser extension build (stage 2)', () => {
-  const out = join(root, 'dist', 'vdmd-extension');
+  const out = join(root, 'dist', 'vdocmd-extension');
   beforeAll(async () => { await buildExtension(); }, 120000);
   it('packages the built-in extensions as files with a registry', () => {
     const reg = readFileSync(join(out, 'ext-registry.js'), 'utf8');
-    expect(reg).toContain('ext/vdmd-ext-vd-chart.js');
-    expect(existsSync(join(out, 'ext', 'vdmd-ext-vd-chart.js'))).toBe(true);
-    expect(readFileSync(join(out, 'viewer.html'), 'utf8')).toContain('id="vdmd-extensions"');
+    expect(reg).toContain('ext/vdocmd-ext-vd-chart.js');
+    expect(existsSync(join(out, 'ext', 'vdocmd-ext-vd-chart.js'))).toBe(true);
+    expect(readFileSync(join(out, 'viewer.html'), 'utf8')).toContain('id="vdocmd-extensions"');
   });
   it('manifest: storage, options page, a sandbox page with no network', () => {
     const m = JSON.parse(readFileSync(join(out, 'manifest.json'), 'utf8'));
@@ -182,7 +182,7 @@ describe('decisions from Justin (Dec 15, 2026)', () => {
     expect(chartData({ head, rows: Array.from({ length: 2000 }, (_, i) => ['R' + i, String(i)]) }, {}).rows.length).toBe(2000);
   });
   it('vd-chart: Chart / Table toggle on by default, table=false turns it off', async () => {
-    const m = JSON.parse(readFileSync(join(root, 'extensions', 'vd-chart', 'vdmd-extension.json'), 'utf8'));
+    const m = JSON.parse(readFileSync(join(root, 'extensions', 'vd-chart', 'vdocmd-extension.json'), 'utf8'));
     expect(m.tableView).toBe('table');
     expect(m.props.table).toEqual(expect.objectContaining({ type: 'boolean', default: true }));
     const { render } = await import('../src/index.js');

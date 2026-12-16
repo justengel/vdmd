@@ -6,9 +6,9 @@ index 24aef52..e8b6a7e 100644
  export function render(src, opts = {}) {
    if (!md) md = createMarkdown();
    const sanitize = resolveSanitizer(opts.sanitize);
--  const env = { vdmdOptions: { themes: opts.themes, theme: opts.theme, sourceMap: !!opts.sourceMap, extensions: opts.extensions } };
-+  const env = { vdmdOptions: { themes: opts.themes, theme: opts.theme, sourceMap: true, extensions: opts.extensions } };
+-  const env = { vdocmdOptions: { themes: opts.themes, theme: opts.theme, sourceMap: !!opts.sourceMap, extensions: opts.extensions } };
++  const env = { vdocmdOptions: { themes: opts.themes, theme: opts.theme, sourceMap: true, extensions: opts.extensions } };
    const tokens = md.parse(String(src ?? ''), env);
    const raw = md.renderer.render(tokens, md.options, env);
-   const sc = env.vdmd;
+   const sc = env.vdocmd;
    return {

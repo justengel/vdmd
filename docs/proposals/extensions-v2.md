@@ -5,15 +5,15 @@
 ## 1. Rules (agreed)
 
 1. **Themes stay pure data.** A theme is a validated `*.theme.json` of tokens and never CSS. Themes are allowed everywhere. A theme added with *Settings > Add theme file* stays in that person's browser and is never uploaded.
-2. **Extensions run code, so they never load from content.** Code never comes from a document, a link, a URL parameter (`?src=` or any other) or a user upload on a hosted viewer (GitHub Pages, a future vdmd.com, a company's cloud service).
+2. **Extensions run code, so they never load from content.** Code never comes from a document, a link, a URL parameter (`?src=` or any other) or a user upload on a hosted viewer (GitHub Pages, a future vdocmd.com, a company's cloud service).
 3. **Extension code comes from exactly three places:**
-   - the operator's own build of the viewer (a company hosting vdmd bundles company-wide extensions into its deployment);
+   - the operator's own build of the viewer (a company hosting vdocmd bundles company-wide extensions into its deployment);
    - the local browser extension;
    - the local launcher or CLI on the person's machine.
 4. **Documents name extensions and nothing more.** A block such as `::: acme-chart key=value` uses the existing block syntax and props. If the extension is not installed, the block is a plain placeholder card with a lint warning, and nothing runs.
 5. **Operators can switch local additions off.** A hosted viewer has settings to disable local themes, local extensions or both.
 
-The V1 principles still hold: readable raw text, prior-art syntax, no HTML escape hatch in documents, GitHub-safe, and no migration paths or aliases while vdmd is pre-release.
+The V1 principles still hold: readable raw text, prior-art syntax, no HTML escape hatch in documents, GitHub-safe, and no migration paths or aliases while vdocmd is pre-release.
 
 ## 2. Themes
 
@@ -44,10 +44,10 @@ An extension block is an ordinary `:::` block whose name contains a hyphen:
 ```
 
 - **The name must contain a hyphen.** This is the rule HTML custom elements use (`<acme-chart>`). V1 block names never contain a hyphen, so an extension can never shadow a built-in block, and adding a built-in later can never break an extension. Names match `[a-z][a-z0-9]*(-[a-z0-9]+)+`.
-- **The first segment is the namespace.** In `acme-chart`, that's `acme`. `vd-` and `vdmd-` are reserved for extensions that live in the vdmd repo (§9.2). There's no central registry; a company uses its own short prefix.
+- **The first segment is the namespace.** In `acme-chart`, that's `acme`. `vd-` and `vdocmd-` are reserved for extensions that live in the vdocmd repo (§9.2). There's no central registry; a company uses its own short prefix.
 - **Props are the usual `key=value` opener options.** The body is ordinary Markdown: headings for titles, `+++` for children, tables for data. An extension reads the parsed body; it never reads raw HTML, because documents still have none.
 - **The document gives no version and no location.** It names the block and nothing else (rule 4), so there's never a URL to fetch.
-- **On GitHub and in any plain Markdown viewer** the block reads as text: the opener line, a heading and a table. The data stays readable without vdmd.
+- **On GitHub and in any plain Markdown viewer** the block reads as text: the opener line, a heading and a table. The data stays readable without vdocmd.
 
 ### When the extension is missing
 
@@ -57,7 +57,7 @@ The block renders like V1's unknown-block container:
 - below it, the body rendered as normal sanitized Markdown, so the table is still visible;
 - lint warning **W601** (`acme-chart is not installed; shown as plain content`).
 
-`vdmd fmt` keeps the opener exactly as written, unknown props included, so a missing extension never loses data.
+`vdocmd fmt` keeps the opener exactly as written, unknown props included, so a missing extension never loses data.
 
 ## 4. Where code may come from
 
@@ -65,7 +65,7 @@ The block renders like V1's unknown-block container:
 |---|---|---|
 | Operator build | whoever deploys the viewer | bundled at build time; each script's SHA-256 is in the page CSP |
 | Browser extension | the person, in the extension's options page | stored in the browser extension; runs only in the extension's sandbox page (see §6.2) |
-| Launcher or CLI | the person, with `vdmd ext add` | copied into the generated page; hashes added to that page's CSP |
+| Launcher or CLI | the person, with `vdocmd ext add` | copied into the generated page; hashes added to that page's CSP |
 
 **Never** (enforced in code, with a test for each path):
 
@@ -80,7 +80,7 @@ An extension is a folder (or a .zip of one):
 
 ```text
 acme-chart/
-  vdmd-extension.json
+  vdocmd-extension.json
   acme-chart.js
   acme-chart.css      (optional; applied inside the block's shadow root only)
 ```
@@ -89,7 +89,7 @@ acme-chart/
 {
   "name": "acme-chart",
   "version": "1.2.0",
-  "vdmdApi": 2,
+  "vdocmdApi": 2,
   "description": "Bar and line charts from a Markdown table",
   "entry": "acme-chart.js",
   "style": "acme-chart.css",
@@ -103,9 +103,9 @@ acme-chart/
 }
 ```
 
-- **`props` is the schema.** The vdmd core checks every opener value against it before any extension code runs. Unknown props get W202, bad values W204, out-of-range numbers W203: the same codes and the same behaviour as built-in blocks. The extension only ever sees typed, validated values. Prop types are `string` (with an optional `pattern`), `integer`, `number`, `boolean` and `enum`.
+- **`props` is the schema.** The vdocmd core checks every opener value against it before any extension code runs. Unknown props get W202, bad values W204, out-of-range numbers W203: the same codes and the same behaviour as built-in blocks. The extension only ever sees typed, validated values. Prop types are `string` (with an optional `pattern`), `integer`, `number`, `boolean` and `enum`.
 - **`body`** says which parsed parts the extension wants: `title`, `table` (rows of cell text), `list`, `children` (from `+++`) and `markdown` (the already-sanitized rendered body).
-- **`version`** is semver for the extension itself. **`vdmdApi`** is the major version of the extension API. A mismatch means the block shows the placeholder with **W604** (`acme-chart needs vdmd API 3`).
+- **`version`** is semver for the extension itself. **`vdocmdApi`** is the major version of the extension API. A mismatch means the block shows the placeholder with **W604** (`acme-chart needs vdocmd API 3`).
 
 The entry is an ES module with one export:
 
@@ -145,19 +145,19 @@ It can't read or change the document text, other blocks, the toolbar, Settings, 
 **Launcher and CLI**
 
 ```sh
-vdmd ext add ./acme-chart        # copies the folder, records its SHA-256
-vdmd ext list
-vdmd ext remove acme-chart
+vdocmd ext add ./acme-chart        # copies the folder, records its SHA-256
+vdocmd ext list
+vdocmd ext remove acme-chart
 ```
 
-- Extensions live in `~/.local/share/vdmd/extensions/` (macOS and Linux) and `%LOCALAPPDATA%\vdmd\extensions\` (Windows).
+- Extensions live in `~/.local/share/vdocmd/extensions/` (macOS and Linux) and `%LOCALAPPDATA%\vdocmd\extensions\` (Windows).
 - When a document is opened, the launcher embeds **only the extensions that document names**, checks each file against its recorded hash, and adds those hashes to the generated page's CSP.
-- A changed file is refused with **W606** (`acme-chart changed since it was added; run vdmd ext add again`).
-- The Windows launcher (vdmd-open.exe), `vdmd.sh` and `vdmd open` all share one folder layout.
+- A changed file is refused with **W606** (`acme-chart changed since it was added; run vdocmd ext add again`).
+- The Windows launcher (vdocmd-open.exe), `vdocmd.sh` and `vdocmd open` all share one folder layout.
 
 **Browser extension**
 
-The browser extension can host local vdmd extensions:
+The browser extension can host local vdocmd extensions:
 
 - **Files the person picks, nothing else.** The options page gets an *Extensions* list with **Add folder or .zip** (a file picker), an on/off switch per extension, and *Remove*. Code is never fetched from a URL, and nothing is ever added from a web page, a document or a message. The options page is the only way in.
 - **Stored locally with hashes.** Packages are kept in the browser extension's own storage, each with its SHA-256.
@@ -175,7 +175,7 @@ The browser extension can host local vdmd extensions:
 }
 ```
 
-`vdmd build --config vdmd.config.json` writes the viewer with these extensions bundled and hashed into the CSP. The settings are fixed in the built page, so a document or a URL can't change them.
+`vdocmd build --config vdocmd.config.json` writes the viewer with these extensions bundled and hashed into the CSP. The settings are fixed in the built page, so a document or a URL can't change them.
 
 ## 8. Operator settings (rule 5)
 
@@ -190,11 +190,11 @@ The browser extension can host local vdmd extensions:
 - **`"off"`**: local extensions never run there. Their blocks show the placeholder with **W605** (`local extensions are turned off on this viewer`).
 - **`"on"`**: local extensions run there without asking, for example on a company's internal viewer.
 
-The page states its setting in `<meta name="vdmd-local-extensions" content="opt-in|off|on">`; the browser extension reads it and never runs local code against it. Local pages (files opened from disk, launcher pages) behave as `"on"`, because they are the person's own machine. Operator-bundled extensions are always on: the operator chose them.
+The page states its setting in `<meta name="vdocmd-local-extensions" content="opt-in|off|on">`; the browser extension reads it and never runs local code against it. Local pages (files opened from disk, launcher pages) behave as `"on"`, because they are the person's own machine. Operator-bundled extensions are always on: the operator chose them.
 
-**Decided (Justin, Dec 15, 2026): vdmd's own hosted site** (GitHub Pages, a future vdmd.com) **ships with local extensions off by default, and they can be turned on.** It uses `"opt-in"`: nothing local runs until the person turns it on. An operator can pick `"off"` or `"on"` for their own deployment.
+**Decided (Justin, Dec 15, 2026): vdocmd's own hosted site** (GitHub Pages, a future vdocmd.com) **ships with local extensions off by default, and they can be turned on.** It uses `"opt-in"`: nothing local runs until the person turns it on. An operator can pick `"off"` or `"on"` for their own deployment.
 
-**The person's opt-in.** On an `"opt-in"` viewer with the browser extension installed, Settings shows **Run my local vdmd extensions on this site** (off). Turning it on:
+**The person's opt-in.** On an `"opt-in"` viewer with the browser extension installed, Settings shows **Run my local vdocmd extensions on this site** (off). Turning it on:
 
 - asks the browser for permission to that one site (an optional host permission, requested only at that moment);
 - is remembered in the browser extension's storage, not in the page, so a page can't switch it on by itself;
@@ -204,18 +204,18 @@ Until then, extension blocks show the placeholder with **W605**.
 
 **Name conflicts (decided by Justin, Dec 15, 2026: one name means one syntax).** An extension never overrides a built-in name or another installed extension's name. The one already there is kept (built-in, then the viewer's own, then local), the newcomer is left out, and a warning card with **W607** shows above the block. Custom versions use their own names (for example `acme-chart`); themes handle restyling. This replaces the earlier rule where a higher source silently won (W603, no longer used).
 
-## 9. Promoting extensions into vdmd
+## 9. Promoting extensions into vdocmd
 
 **Goal (Justin, Dec 15, 2026):** a really useful extension should have an easy way into the base product. Browser extensions don't show on phones, and running your own viewer website just to share one is a pain.
 
 *Everything below this goal is an agent-made design choice, not yet confirmed by Justin.*
 
-**Why it fits the rules.** vdmd's own build is an operator build (rule 3a). A built-in extension is just one the vdmd project chose to bundle, and it ships everywhere vdmd ships: the single-file viewer, the Pages site, the launchers and the browser extension. It never needs a browser extension or a custom site.
+**Why it fits the rules.** vdocmd's own build is an operator build (rule 3a). A built-in extension is just one the vdocmd project chose to bundle, and it ships everywhere vdocmd ships: the single-file viewer, the Pages site, the launchers and the browser extension. It never needs a browser extension or a custom site.
 
 ### 9.1 Contribution path
 
-1. Write the extension against the same API (§5). Develop and use it locally with `vdmd ext add` or the browser extension.
-2. Open a pull request that adds `extensions/<name>/` to the vdmd repo: the package (§5), tests and a short README with an example document.
+1. Write the extension against the same API (§5). Develop and use it locally with `vdocmd ext add` or the browser extension.
+2. Open a pull request that adds `extensions/<name>/` to the vdocmd repo: the package (§5), tests and a short README with an example document.
 3. The pull request is reviewed against a checklist that CI enforces where it can:
    - **Schema:** every prop typed, defaults set, no free-form HTML or CSS props.
    - **Security:** shadow-mode output passes the sanitizer unchanged (CI renders the hostile-document corpus through it); no `eval`, no `Function`, no network, no storage, no globals.
@@ -223,14 +223,14 @@ Until then, extension blocks show the placeholder with **W605**.
    - **Size:** CI reports the minified and gzipped size in the pull request, so reviewers can see it and discuss a very large one. There is no fixed cap (§9.3).
    - **License:** MIT-compatible, dependencies included; third-party notices added.
    - **Placeholder:** the block still reads well as plain Markdown when the extension is missing (GitHub, older viewers).
-4. Once merged, it ships in the next release. A built-in follows vdmd's version, has a CHANGELOG entry, and can be removed only in a major version.
+4. Once merged, it ships in the next release. A built-in follows vdocmd's version, has a CHANGELOG entry, and can be removed only in a major version.
 
 ### 9.2 Names never change on promotion
 
 Two kinds of name, decided from the start, so promotion never renames a block and no alias is ever needed (pre-release rule: no migration paths):
 
 - **Third-party extensions keep their own name forever.** If `acme-chart` is promoted, it ships as `acme-chart`. Documents written before promotion keep working, and the author's prefix stays as credit.
-- **`vd-` names exist only for extensions that live in the vdmd repo from their first pull request.** An extension meant to be standard from day one is proposed there as `vd-chart`, can be merged off by default (`"status": "incubating"` in its manifest) while it settles, and keeps the name when turned on.
+- **`vd-` names exist only for extensions that live in the vdocmd repo from their first pull request.** An extension meant to be standard from day one is proposed there as `vd-chart`, can be merged off by default (`"status": "incubating"` in its manifest) while it settles, and keeps the name when turned on.
 
 Why not rename to `vd-` on promotion: that would break every existing document or require an alias, which the pre-release rule forbids. Why not a shared namespace that anyone can use before review: two people could ship different `vd-chart`s locally, and promotion would break one of them. A built-in name is never replaced by a local or operator extension with the same name (**W607**, one name means one syntax).
 
@@ -242,7 +242,7 @@ Why not rename to `vd-` on promotion: that would break every existing document o
 
 ### 9.4 Phones
 
-Phone browsers generally don't run the desktop vdmd browser extension. Chrome on Android has no extension support, and Safari on iOS only runs extensions shipped inside an App Store app. The launcher and CLI don't exist on phones either. So on a phone:
+Phone browsers generally don't run the desktop vdocmd browser extension. Chrome on Android has no extension support, and Safari on iOS only runs extensions shipped inside an App Store app. The launcher and CLI don't exist on phones either. So on a phone:
 
 - built-in (promoted) extensions work everywhere: the Pages site, a shared single-file viewer and an emailed viewer page;
 - an operator's bundled extensions work on that operator's hosted viewer;
@@ -257,7 +257,7 @@ That's the main reason the promotion path matters: it is the only way a third-pa
 | W601 | extension not installed; shown as plain content |
 | W602 | extension failed or timed out |
 | W603 | two sources provide the same extension name |
-| W604 | extension needs a different vdmd API version |
+| W604 | extension needs a different vdocmd API version |
 | W605 | local extensions are turned off on this viewer |
 | W606 | local extension file changed since it was added |
 
@@ -265,7 +265,7 @@ That's the main reason the promotion path matters: it is the only way a third-pa
 
 - **Inline (span) extensions.** `[x]{.acme-tag}` stays a theme class word.
 - **Network access, `eval` and WebAssembly for extensions.**
-- **A public registry or install-from-URL.** The way to share an extension widely is to promote it into vdmd (§9).
+- **A public registry or install-from-URL.** The way to share an extension widely is to promote it into vdocmd (§9).
 - **Extensions that change parsing**, such as new syntax or new fence types.
 
 ## 12. Open questions
@@ -274,7 +274,7 @@ That's the main reason the promotion path matters: it is the only way a third-pa
 2. **WebAssembly.** Allow `'wasm-unsafe-eval'` for operator-bundled extensions only, as an explicit per-extension flag?
 3. **Signing.** Are recorded SHA-256 hashes enough for local installs, or should operator bundles be signed?
 4. **Shadow vs frame default for operator extensions.** Shadow is lighter and themes cleanly; frame is stronger isolation. Should operators be allowed to force frame mode for every extension?
-5. **Printing and export.** Frame-mode blocks don't print with the page. Should extensions provide a static SVG or text fallback for print and for `vdmd` HTML export?
+5. **Printing and export.** Frame-mode blocks don't print with the page. Should extensions provide a static SVG or text fallback for print and for `vdocmd` HTML export?
 6. **Firefox and Safari.** Confirm that sandboxed extension pages work the same way before the browser extension supports them.
 7. **Chrome Web Store policy for picked code in the sandboxed page.** This needs confirming, ideally with a test submission, before the feature ships. As of Dec 15, 2026, the current documents say:
    - The MV3 requirements ([Additional Requirements for Manifest V3](https://developer.chrome.com/docs/webstore/program-policies/mv3-requirements)) forbid running logic from a remote source. The only APIs they name as exceptions are the Debugger and User Scripts APIs. They also state: "code run in contexts that are isolated from extension APIs (such as iframes and sandboxed pages) are exempt from the restriction on loading code from remote sources". It must still be possible to determine the extension's full functionality, and its user data policies still apply.
@@ -291,15 +291,15 @@ That's the main reason the promotion path matters: it is the only way a third-pa
 
 - `src/extensions.js`: names, manifest validation, prop schemas and the registry (operator > built-in > local; W601, W603, W604, W605). `src/resolve.js` validates props and collects block data before any extension code exists on the page. `viewer/extensions.js` loads and mounts extensions.
 - **Sample built-in: `vd-chart`** (`extensions/vd-chart/`, status stable, on by default): bar and line charts from the first table in the block, props `kind`, `x`, `y`, `height`. It shows on the Pages site's new Extensions sample page.
-- **Build switches** (`scripts/build-viewer.js`): `--extension DIR`, `--exclude-extension NAME`, `--enable-extension NAME` (turns on an incubating one), `--site-url URL`, `--local-themes on|off`, `--local-extensions opt-in|off|on`, `--config FILE`. The `vdmd build` command named in §7 is still a script flag set, not a CLI command.
-- **Hosted build.** With `--site-url`, each extension is `ext/vdmd-ext-NAME.js` in the viewer's folder. The page CSP allows that exact URL (no `'self'`, because a github.io origin is shared by every Pages site of the account), and the viewer loads it with Subresource Integrity, so a changed file is refused (W602). The Pages workflow builds this way, with `--local-extensions opt-in`. The single-file viewer, the release assets and `vdmd open` inline the code instead.
+- **Build switches** (`scripts/build-viewer.js`): `--extension DIR`, `--exclude-extension NAME`, `--enable-extension NAME` (turns on an incubating one), `--site-url URL`, `--local-themes on|off`, `--local-extensions opt-in|off|on`, `--config FILE`. The `vdocmd build` command named in §7 is still a script flag set, not a CLI command.
+- **Hosted build.** With `--site-url`, each extension is `ext/vdocmd-ext-NAME.js` in the viewer's folder. The page CSP allows that exact URL (no `'self'`, because a github.io origin is shared by every Pages site of the account), and the viewer loads it with Subresource Integrity, so a changed file is refused (W602). The Pages workflow builds this way, with `--local-extensions opt-in`. The single-file viewer, the release assets and `vdocmd open` inline the code instead.
 - **Block data.** `markdown` is the sanitized HTML of the body as a string; `children` is `{ title, text }` per `+++` marker (text is the raw Markdown); the block also gets `api`. A bare word turns on a boolean prop; other bare words give W206.
 - **Output sanitizing.** `ui.h()` and `ui.svg()` build in an inert document, so nothing loads while an extension builds its output. Output is sanitized in place, which keeps `ui.on()` listeners. Beyond the V1 config it refuses media elements, `feImage`, `srcset`, any attribute value with a non-`#` `url()`, and any `src` other than raster data images. Links get `target="_blank" rel="noopener noreferrer"`.
 - **Build-time checks.** Extension CSS that could load anything (`@import`, `url()`, `image-set()`) fails the build, and so does bundled code that contains `eval(` or `new Function(`. These are review aids, not the security boundary; the CSP is.
 
 **Corrections to the design above**
 
-- **§6.3 in shadow mode is enforced by review, not by the browser.** Shadow-mode code runs in the page's own JavaScript realm, so it *could* read the page; the closed shadow root and sanitizer only stop its *output* from escaping. That is acceptable because shadow-mode code is chosen by the operator or reviewed into vdmd. Frame mode is the technical boundary, which is why local extensions will always use it.
+- **§6.3 in shadow mode is enforced by review, not by the browser.** Shadow-mode code runs in the page's own JavaScript realm, so it *could* read the page; the closed shadow root and sanitizer only stop its *output* from escaping. That is acceptable because shadow-mode code is chosen by the operator or reviewed into vdocmd. Frame mode is the technical boundary, which is why local extensions will always use it.
 - **The 2 s limit can't interrupt a synchronous infinite loop.** It catches slow or never-finishing async renders and throws (W602) per block; a busy loop in shadow mode would freeze the page. Frame mode removes the frame after 2 s.
 - **W603 can't happen in stage 1 builds**: operator extensions can't use `vd-`, and two operator folders with one name fail the build. It is implemented in the registry and tested for stage 2.
 
@@ -320,26 +320,26 @@ That's the main reason the promotion path matters: it is the only way a third-pa
 
 All recorded in `decisions/extensions-stage2.toml` with tests.
 
-- **Lighter Mermaid.** Hosted and Pages builds fetch `vdmd-mermaid.js` from the same folder only when a document has a diagram (exact URL in the CSP, Subresource Integrity). A light single-file viewer, `vdmd-viewer-lite.html`, leaves Mermaid out; a `mermaid` block shows as code with a note and W503. Launcher installs already kept Mermaid separate and are unchanged.
-- **Stage 2:** local extensions through the launcher (`vdmd open`) and the browser extension, in a sandboxed frame, opt-in as in section 8; the built-in extensions packaged into the browser extension. Nothing submitted to the Chrome Web Store (0.1.1 stays in review); `docs/chrome-web-store.md` says what to upload later.
+- **Lighter Mermaid.** Hosted and Pages builds fetch `vdocmd-mermaid.js` from the same folder only when a document has a diagram (exact URL in the CSP, Subresource Integrity). A light single-file viewer, `vdocmd-viewer-lite.html`, leaves Mermaid out; a `mermaid` block shows as code with a note and W503. Launcher installs already kept Mermaid separate and are unchanged.
+- **Stage 2:** local extensions through the launcher (`vdocmd open`) and the browser extension, in a sandboxed frame, opt-in as in section 8; the built-in extensions packaged into the browser extension. Nothing submitted to the Chrome Web Store (0.1.1 stays in review); `docs/chrome-web-store.md` says what to upload later.
 - **vd-chart:** no table-size warning or limit; `y=` takes several columns; a Chart / Table toggle on every block, on by default, `table=false` turns it off; kinds `bar`, `line`, `area`, `scatter`, `stacked` and `pie` with the same `x=` / `y=` props (pie: `x` labels, first `y` column values).
 - **One name, one syntax** (W607), see section 8.
-- **Agent docs.** The hosted format guide (`vdmd-for-agents.md`) and `/llms.txt` are the primary agent path; an optional hidden first line `<!-- vdmd: GUIDE_URL -->` points to it (no YAML key); the site URL is one constant (`src/site.js`) for the planned domain; `vdmd check`, `vdmd help` and `vdmd init` are developer extras.
+- **Agent docs.** The hosted format guide (`vdocmd-for-agents.md`) and `/llms.txt` are the primary agent path; an optional hidden first line `<!-- vdocmd: GUIDE_URL -->` points to it (no YAML key); the site URL is one constant (`src/site.js`) for the planned domain; `vdocmd check`, `vdocmd help` and `vdocmd init` are developer extras.
 
 ### 14.2 How it was built (agent-made, not yet confirmed)
 
-- **Package format:** one `NAME.vdmd-ext.json` (`format: "vdmd-extension-package/1"`, manifest, bundled code, CSS), made by `vdmd ext pack DIR`. `vdmd ext add` takes the file or a folder and never runs the code; a different extension under an installed name is refused unless `--replace`.
-- **Data folder:** `%LOCALAPPDATA%\vdmd-extensions` or `$XDG_DATA_HOME/vdmd-extensions` (`~/.local/share/vdmd-extensions`), override `VDMD_EXTENSIONS_DIR`; outside the install folder, because reinstalling deletes that.
-- **Launcher pages:** `vdmd open` embeds only the local extensions the document names, as `<script type="application/json" id="vdmd-local-extensions">` plus inert code holders, each allowed by its recorded SHA-256 in the page CSP. The viewer reads them only on `file:` pages and only from `<head>`. A changed file is left out (W606). Local extensions always run in frame mode.
-- **Browser extension 0.2.0:** built-ins are packaged as `ext/vdmd-ext-NAME.js` with a registry and run through a bridge (`host.js`, present only where `chrome.runtime.id` exists). Local extensions come from its Options page (stored with their SHA-256 in `chrome.storage.local`, checked again before every use) and run in `sandbox.html`, a manifest sandbox page whose CSP has `default-src 'none'` (no network); the code goes in with the render message. They run on files from disk and in the extension's viewer page; on raw GitHub pages only if turned on in Options. New permission: `storage`.
+- **Package format:** one `NAME.vdocmd-ext.json` (`format: "vdocmd-extension-package/1"`, manifest, bundled code, CSS), made by `vdocmd ext pack DIR`. `vdocmd ext add` takes the file or a folder and never runs the code; a different extension under an installed name is refused unless `--replace`.
+- **Data folder:** `%LOCALAPPDATA%\vdocmd-extensions` or `$XDG_DATA_HOME/vdocmd-extensions` (`~/.local/share/vdocmd-extensions`), override `VDOCMD_EXTENSIONS_DIR`; outside the install folder, because reinstalling deletes that.
+- **Launcher pages:** `vdocmd open` embeds only the local extensions the document names, as `<script type="application/json" id="vdocmd-local-extensions">` plus inert code holders, each allowed by its recorded SHA-256 in the page CSP. The viewer reads them only on `file:` pages and only from `<head>`. A changed file is left out (W606). Local extensions always run in frame mode.
+- **Browser extension 0.2.0:** built-ins are packaged as `ext/vdocmd-ext-NAME.js` with a registry and run through a bridge (`host.js`, present only where `chrome.runtime.id` exists). Local extensions come from its Options page (stored with their SHA-256 in `chrome.storage.local`, checked again before every use) and run in `sandbox.html`, a manifest sandbox page whose CSP has `default-src 'none'` (no network); the code goes in with the render message. They run on files from disk and in the extension's viewer page; on raw GitHub pages only if turned on in Options. New permission: `storage`.
 - **Table view:** a generic manifest field `tableView` naming a boolean prop; the core builds the table view from the block's own body with the viewer's filterable table. Nothing from the extension enters it.
-- **Frame theme:** frame-mode extensions now redraw when the reader switches light and dark (`vdmd-ext-theme` message).
-- **Self-description:** `window.vdmd.describe()`, `?help` / `#help`, **Settings > Format guide**, a static `#vdmd-describe` JSON and `<link rel="help">` in built pages, and `vdmd help --json` all come from `src/describe.js`, which reads the live schema, registry and themes. Manifests may add `example`; a missing description or example is a W608 note in that output, not a failure. Manifest text is escaped and shown as text only.
+- **Frame theme:** frame-mode extensions now redraw when the reader switches light and dark (`vdocmd-ext-theme` message).
+- **Self-description:** `window.vdocmd.describe()`, `?help` / `#help`, **Settings > Format guide**, a static `#vdocmd-describe` JSON and `<link rel="help">` in built pages, and `vdocmd help --json` all come from `src/describe.js`, which reads the live schema, registry and themes. Manifests may add `example`; a missing description or example is a W608 note in that output, not a failure. Manifest text is escaped and shown as text only.
 
 ### 14.3 Still open
 
-- **Fast Windows launcher, `vdmd.ps1` and `vdmd.sh`** don't embed local extensions yet (only `vdmd open` in Node does). The C# launcher would need the same embedding.
-- **`vdmd check` without Node:** not possible with what the launchers ship (they have no JavaScript runtime besides the browser). A headless-browser checker (Edge/Chrome `--headless --dump-dom`) would work but is not built; the guide is the main path.
+- **Fast Windows launcher, `vdocmd.ps1` and `vdocmd.sh`** don't embed local extensions yet (only `vdocmd open` in Node does). The C# launcher would need the same embedding.
+- **`vdocmd check` without Node:** not possible with what the launchers ship (they have no JavaScript runtime besides the browser). A headless-browser checker (Edge/Chrome `--headless --dump-dom`) would work but is not built; the guide is the main path.
 - **Browser extension on raw GitHub with a sandbox CSP:** the page CSP blocks the sandbox frame, so local extensions stay pending there; the extension's viewer page works. Firefox has no manifest sandbox pages, so local extensions are Chromium-only.
 - **Per-site opt-in on hosted viewers** (section 8) is not built; local extensions stay off on hosted sites, which is the opt-in default.
 - **Shadow-mode synchronous infinite loop** still freezes the page (section 13); not cheap to fix.

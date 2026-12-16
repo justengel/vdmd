@@ -1,5 +1,5 @@
-// Every cheat-sheet sample in SPEC.md is canonical vdoc md:
-// `vdmd fmt` leaves it unchanged and it renders without structural warnings.
+// Every cheat-sheet sample in SPEC.md is canonical vdocmd:
+// `vdocmd fmt` leaves it unchanged and it renders without structural warnings.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fmt, lint, render } from '../src/index.js';

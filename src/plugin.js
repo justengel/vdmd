@@ -1,4 +1,4 @@
-// markdown-it plugin implementing the vdoc md V1.3 block grammar and spans.
+// markdown-it plugin implementing the vdocmd V1.3 block grammar and spans.
 // Structure comes from scan.js (shared with lint/fmt); this file turns it into
 // tokens. All generated markup is escaped; documents can never inject HTML,
 // inline scripts or style attributes. Nothing is inferred: values, numbers and
@@ -11,7 +11,7 @@ import { spanRule, spanOpenHtml, spanCloseHtml } from './spans.js';
 import { resolveDocument, applyStyles, resolveExtensions } from './resolve.js';
 
 function pushHtml(state, html) {
-  const t = state.push('vdmd_html', '', 0);
+  const t = state.push('vdocmd_html', '', 0);
   t.content = html;
   t.block = true;
   return t;
@@ -30,7 +30,7 @@ function tokenizeRange(state, start, end) {
   const oldMax = state.lineMax;
   const oldParent = state.parentType;
   state.lineMax = end;
-  state.parentType = 'vdmd';
+  state.parentType = 'vdocmd';
   state.md.block.tokenize(state, start, end);
   state.lineMax = oldMax;
   state.parentType = oldParent;
@@ -85,7 +85,7 @@ function lastLine(lines, start, end) {
 }
 
 function srcRange(state, start, end) {
-  const sc = state.env.vdmd;
+  const sc = state.env.vdocmd;
   if (!sc || !sc.sourceMap) return null;
   return `${start + 1}-${lastLine(sc.lines, start, end)}`;
 }
@@ -238,7 +238,7 @@ function numberLists(state, from, level) {
 }
 
 function renderBlock(state, b) {
-  const lines = state.env.vdmd.lines;
+  const lines = state.env.vdocmd.lines;
   const start = b.bodyStart;
   const end = b.contentEnd;
   const o = b.opts;
@@ -254,7 +254,7 @@ function renderBlock(state, b) {
     // extension has rendered successfully.
     const x = b.extInfo;
     pushHtml(state, `<div class="vd-block vd-ext"${base({ 'data-ext': b.name, 'data-ext-id': String(x.id), 'data-ext-state': x.state === 'ready' ? 'pending' : 'placeholder', 'data-ext-code': x.code })}>`);
-    if (x.state !== 'ready') pushHtml(state, `<span class="vd-chip vd-ext-chip">${esc(b.name)}: ${esc(x.code === 'W604' ? 'needs a different vdmd version' : x.code === 'W605' ? 'local extensions are off here' : 'extension not installed')}</span>`);
+    if (x.state !== 'ready') pushHtml(state, `<span class="vd-chip vd-ext-chip">${esc(b.name)}: ${esc(x.code === 'W604' ? 'needs a different vdocmd version' : x.code === 'W605' ? 'local extensions are off here' : 'extension not installed')}</span>`);
     let from = start;
     if (x.titleLine != null) {
       pushHtml(state, '<div class="vd-ext-title">');
@@ -262,11 +262,11 @@ function renderBlock(state, b) {
       pushHtml(state, '</div>');
       from = x.titleLine + 1;
     }
-    const bo = state.push('vdmd_ext_body_open', '', 0);
+    const bo = state.push('vdocmd_ext_body_open', '', 0);
     bo.block = true;
     bo.meta = { block: b };
     tokenizeRange(state, from, end);
-    const bc = state.push('vdmd_ext_body_close', '', 0);
+    const bc = state.push('vdocmd_ext_body_close', '', 0);
     bc.block = true;
     bc.meta = { block: b };
     pushHtml(state, '</div>');
@@ -431,13 +431,13 @@ function renderBlock(state, b) {
   }
 }
 
-function vdmdBlock(state, startLine, endLine, silent) {
-  const sc = state.env && state.env.vdmd;
+function vdocmdBlock(state, startLine, endLine, silent) {
+  const sc = state.env && state.env.vdocmd;
   if (!sc) return false;
   const li = sc.info[startLine];
   if (!li) return false;
   if (li.kind === 'header') {
-    // the hidden <!-- vdmd: ... --> first line, plus any front matter after it
+    // the hidden <!-- vdocmd: ... --> first line, plus any front matter after it
     if (startLine !== 0) return false;
     if (silent) return true;
     state.line = sc.frontMatter ? sc.frontMatter.end : 1;
@@ -455,12 +455,12 @@ function vdmdBlock(state, startLine, endLine, silent) {
   const after = b.closeLine != null ? b.closeLine + 1 : b.contentEnd;
   if (after > endLine) return false;
   if (silent) return true;
-  const open = state.push('vdmd_block_open', '', 0);
+  const open = state.push('vdocmd_block_open', '', 0);
   open.map = [startLine, after];
   open.hidden = true;
   open.meta = { block: b };
   renderBlock(state, b);
-  const close = state.push('vdmd_block_close', '', 0);
+  const close = state.push('vdocmd_block_close', '', 0);
   close.hidden = true;
   close.meta = { block: b };
   state.line = after;
@@ -487,8 +487,8 @@ function markTopLevel(state, sc) {
   const top = [];
   let depth = 0;
   for (const t of state.tokens) {
-    if (t.type === 'vdmd_block_open') depth++;
-    else if (t.type === 'vdmd_block_close') depth--;
+    if (t.type === 'vdocmd_block_open') depth++;
+    else if (t.type === 'vdocmd_block_close') depth--;
     else if (depth === 0 && t.level === 0 && t.block && t.map && t.nesting >= 0 && t.type !== 'inline') top.push(t);
   }
   const heads = top.filter((t) => t.type === 'heading_open');
@@ -519,10 +519,10 @@ export function extensionData(tokens) {
   const out = [];
   for (let i = 0; i < tokens.length; i++) {
     const t = tokens[i];
-    if (t.type !== 'vdmd_ext_body_open') continue;
+    if (t.type !== 'vdocmd_ext_body_open') continue;
     const b = t.meta.block;
     let j = i + 1;
-    while (j < tokens.length && !(tokens[j].type === 'vdmd_ext_body_close' && tokens[j].meta.block === b)) j++;
+    while (j < tokens.length && !(tokens[j].type === 'vdocmd_ext_body_close' && tokens[j].meta.block === b)) j++;
     let table = null;
     let list = null;
     for (let k = i + 1; k < j; k++) {
@@ -560,7 +560,7 @@ export function extensionData(tokens) {
 }
 
 function postRule(state) {
-  const sc = state.env.vdmd;
+  const sc = state.env.vdocmd;
   const toks = state.tokens;
   if (sc.sourceMap) markTopLevel(state, sc);
   // named styles, style fences, inline lookups, theme class words, W209
@@ -572,14 +572,14 @@ function postRule(state) {
       const c = ch[k];
       // tooltip: [term](# "definition") - the standard link title (A29)
       if (c.type === 'link_open' && c.attrGet('href') === '#' && c.attrGet('title')) {
-        c.type = 'vdmd_tip_open';
+        c.type = 'vdocmd_tip_open';
         c.meta = { tip: c.attrGet('title') };
         let depth = 0;
         for (let j = k + 1; j < ch.length; j++) {
           if (ch[j].type === 'link_open') depth++;
           if (ch[j].type === 'link_close') {
             if (depth === 0) {
-              ch[j].type = 'vdmd_tip_close';
+              ch[j].type = 'vdocmd_tip_close';
               break;
             }
             depth--;
@@ -590,7 +590,7 @@ function postRule(state) {
   }
   const unclosed = sc.warnings.filter((w) => w.code === 'W101');
   if (unclosed.length) {
-    const t = new state.Token('vdmd_html', '', 0);
+    const t = new state.Token('vdocmd_html', '', 0);
     t.block = true;
     t.content = bannerHtml(unclosed);
     toks.unshift(t);
@@ -598,33 +598,33 @@ function postRule(state) {
   sc.warnings.sort((a, b) => a.line - b.line || a.code.localeCompare(b.code));
 }
 
-export default function vdmdPlugin(md) {
-  md.core.ruler.after('normalize', 'vdmd_scan', (state) => {
+export default function vdocmdPlugin(md) {
+  md.core.ruler.after('normalize', 'vdocmd_scan', (state) => {
     if (state.inlineMode) return;
-    state.env.vdmd = scan(state.src);
-    state.env.vdmd.sourceMap = !!(state.env.vdmdOptions && state.env.vdmdOptions.sourceMap);
-    resolveDocument(state.env.vdmd, state.env.vdmdOptions || {});
-    resolveExtensions(state.env.vdmd, state.env.vdmdOptions || {});
+    state.env.vdocmd = scan(state.src);
+    state.env.vdocmd.sourceMap = !!(state.env.vdocmdOptions && state.env.vdocmdOptions.sourceMap);
+    resolveDocument(state.env.vdocmd, state.env.vdocmdOptions || {});
+    resolveExtensions(state.env.vdocmd, state.env.vdocmdOptions || {});
   });
-  md.block.ruler.before('table', 'vdmd_block', vdmdBlock, {
+  md.block.ruler.before('table', 'vdocmd_block', vdocmdBlock, {
     alt: ['paragraph', 'reference', 'blockquote', 'list'],
   });
-  md.inline.ruler.before('link', 'vdmd_span', spanRule);
-  md.core.ruler.push('vdmd_post', (state) => {
+  md.inline.ruler.before('link', 'vdocmd_span', spanRule);
+  md.core.ruler.push('vdocmd_post', (state) => {
     if (state.inlineMode) return;
     postRule(state);
   });
 
-  md.renderer.rules.vdmd_html = (tokens, idx) => tokens[idx].content;
-  md.renderer.rules.vdmd_block_open = () => '';
-  md.renderer.rules.vdmd_ext_body_open = () => '<div class="vd-body">';
-  md.renderer.rules.vdmd_ext_body_close = () => '</div>';
-  md.renderer.rules.vdmd_block_close = () => '';
-  md.renderer.rules.vdmd_span_open = (tokens, idx) => spanOpenHtml(tokens[idx].meta);
-  md.renderer.rules.vdmd_span_close = (tokens, idx) => spanCloseHtml(tokens[idx].meta);
-  md.renderer.rules.vdmd_tip_open = (tokens, idx) =>
+  md.renderer.rules.vdocmd_html = (tokens, idx) => tokens[idx].content;
+  md.renderer.rules.vdocmd_block_open = () => '';
+  md.renderer.rules.vdocmd_ext_body_open = () => '<div class="vd-body">';
+  md.renderer.rules.vdocmd_ext_body_close = () => '</div>';
+  md.renderer.rules.vdocmd_block_close = () => '';
+  md.renderer.rules.vdocmd_span_open = (tokens, idx) => spanOpenHtml(tokens[idx].meta);
+  md.renderer.rules.vdocmd_span_close = (tokens, idx) => spanCloseHtml(tokens[idx].meta);
+  md.renderer.rules.vdocmd_tip_open = (tokens, idx) =>
     `<span class="vd-tip" tabindex="0" data-tip="${esc(tokens[idx].meta.tip)}">`;
-  md.renderer.rules.vdmd_tip_close = () => '</span>';
+  md.renderer.rules.vdocmd_tip_close = () => '</span>';
 
   const defaultFence = md.renderer.rules.fence;
   md.renderer.rules.fence = (tokens, idx, options, env, self) => {

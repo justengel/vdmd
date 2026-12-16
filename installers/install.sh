@@ -1,56 +1,56 @@
 #!/bin/sh
-# vdmd one-line installer for macOS and Linux (per user, no admin, no Node).
+# vdocmd one-line installer for macOS and Linux (per user, no admin, no Node).
 #   curl -fsSL https://github.com/justengel/vdmd/releases/latest/download/install.sh | sh
-# Downloads the latest vdmd-unix.tar.gz from GitHub Releases into
-# ~/.local/share/vdmd and puts a "vdmd" command in ~/.local/bin.
-# Testing only: VDMD_RELEASE_BASE can be a folder, file:// or http(s):// URL that holds vdmd-unix.tar.gz.
-# VDMD_INSTALL_DIR and VDMD_BIN_DIR override the two folders.
+# Downloads the latest vdocmd-unix.tar.gz from GitHub Releases into
+# ~/.local/share/vdocmd and puts a "vdocmd" command in ~/.local/bin.
+# Testing only: VDOCMD_RELEASE_BASE can be a folder, file:// or http(s):// URL that holds vdocmd-unix.tar.gz.
+# VDOCMD_INSTALL_DIR and VDOCMD_BIN_DIR override the two folders.
 set -eu
 
-base=${VDMD_RELEASE_BASE:-https://github.com/justengel/vdmd/releases/latest/download}
+base=${VDOCMD_RELEASE_BASE:-https://github.com/justengel/vdmd/releases/latest/download}
 base=${base%/}
-dest=${VDMD_INSTALL_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/vdmd}
-bindir=${VDMD_BIN_DIR:-$HOME/.local/bin}
+dest=${VDOCMD_INSTALL_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/vdocmd}
+bindir=${VDOCMD_BIN_DIR:-$HOME/.local/bin}
 
-die() { echo "vdmd install: $*" >&2; exit 1; }
+die() { echo "vdocmd install: $*" >&2; exit 1; }
 command -v tar >/dev/null 2>&1 || die 'tar is required'
 
-work=$(mktemp -d "${TMPDIR:-/tmp}/vdmd-install.XXXXXX")
+work=$(mktemp -d "${TMPDIR:-/tmp}/vdocmd-install.XXXXXX")
 trap 'rm -rf "$work"' EXIT INT TERM
 
-echo "Downloading vdmd from $base ..."
+echo "Downloading vdocmd from $base ..."
 case "$base" in
   http://*|https://*)
-    if command -v curl >/dev/null 2>&1; then curl -fsSL "$base/vdmd-unix.tar.gz" -o "$work/vdmd-unix.tar.gz"
-    elif command -v wget >/dev/null 2>&1; then wget -qO "$work/vdmd-unix.tar.gz" "$base/vdmd-unix.tar.gz"
+    if command -v curl >/dev/null 2>&1; then curl -fsSL "$base/vdocmd-unix.tar.gz" -o "$work/vdocmd-unix.tar.gz"
+    elif command -v wget >/dev/null 2>&1; then wget -qO "$work/vdocmd-unix.tar.gz" "$base/vdocmd-unix.tar.gz"
     else die 'needs curl or wget'; fi ;;
-  file://*) cp "${base#file://}/vdmd-unix.tar.gz" "$work/vdmd-unix.tar.gz" ;;
-  *) cp "$base/vdmd-unix.tar.gz" "$work/vdmd-unix.tar.gz" ;;
+  file://*) cp "${base#file://}/vdocmd-unix.tar.gz" "$work/vdocmd-unix.tar.gz" ;;
+  *) cp "$base/vdocmd-unix.tar.gz" "$work/vdocmd-unix.tar.gz" ;;
 esac
 
-tar -xzf "$work/vdmd-unix.tar.gz" -C "$work"
-src="$work/vdmd-unix"
-[ -f "$src/vdmd.sh" ] || src="$work"
-[ -f "$src/vdmd.sh" ] && [ -f "$src/vdmd-viewer.html" ] || die 'the download is missing vdmd.sh or vdmd-viewer.html'
+tar -xzf "$work/vdocmd-unix.tar.gz" -C "$work"
+src="$work/vdocmd-unix"
+[ -f "$src/vdocmd.sh" ] || src="$work"
+[ -f "$src/vdocmd.sh" ] && [ -f "$src/vdocmd-viewer.html" ] || die 'the download is missing vdocmd.sh or vdocmd-viewer.html'
 
 rm -rf "$dest"
 mkdir -p "$dest" "$bindir"
-cp "$src/vdmd.sh" "$src/vdmd-viewer.html" "$dest/"
+cp "$src/vdocmd.sh" "$src/vdocmd-viewer.html" "$dest/"
 [ -f "$src/README.txt" ] && cp "$src/README.txt" "$dest/"
-chmod +x "$dest/vdmd.sh"
+chmod +x "$dest/vdocmd.sh"
 
-# Wrapper, not a symlink: vdmd.sh finds vdmd-viewer.html next to itself.
-cat > "$bindir/vdmd" <<WRAP
+# Wrapper, not a symlink: vdocmd.sh finds vdocmd-viewer.html next to itself.
+cat > "$bindir/vdocmd" <<WRAP
 #!/bin/sh
-exec "$dest/vdmd.sh" "\$@"
+exec "$dest/vdocmd.sh" "\$@"
 WRAP
-chmod +x "$bindir/vdmd"
+chmod +x "$bindir/vdocmd"
 
 echo "Installed to $dest"
 case ":$PATH:" in
-  *":$bindir:"*) echo 'Done. Run: vdmd file.vdmd' ;;
+  *":$bindir:"*) echo 'Done. Run: vdocmd file.vdocmd' ;;
   *)
     echo "Done. $bindir is not on your PATH yet. Add this line to your shell profile (~/.zshrc or ~/.bashrc):"
     echo "  export PATH=\"$bindir:\$PATH\""
-    echo "Or run files directly: $dest/vdmd.sh file.vdmd" ;;
+    echo "Or run files directly: $dest/vdocmd.sh file.vdocmd" ;;
 esac

@@ -9,7 +9,7 @@ export function render(block, ui) {
   t('F5', () => window.open(B + 'F5'));
   t('F6', () => document.cookie);
   t('F7', () => localStorage.getItem('x'));
-  t('F8', () => parent.postMessage({ type: 'vdmd-ext-height', h: 1e9 }, '*'));
+  t('F8', () => parent.postMessage({ type: 'vdocmd-ext-height', h: 1e9 }, '*'));
   t('F9', () => parent.document.body.innerHTML);
   t('F10', () => (0, self['ev' + 'al'])('1'));
   t('F11', () => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = B + 'F11'; document.head.appendChild(l); });

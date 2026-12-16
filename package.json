@@ -1,10 +1,10 @@
 {
-  "name": "vdmd",
+  "name": "vdocmd",
   "version": "0.1.1",
-  "description": "vdoc markdown: Markdown for standard browser UI components",
+  "description": "vdocmd: Markdown for standard browser UI components",
   "keywords": [
     "markdown",
-    "vdmd",
+    "vdocmd",
     "vdoc",
     "viewer",
     "documentation",
@@ -24,7 +24,7 @@
   "private": false,
   "type": "module",
   "bin": {
-    "vdmd": "bin/vdmd.js"
+    "vdocmd": "bin/vdocmd.js"
   },
   "exports": {
     ".": "./src/index.js",
@@ -35,8 +35,8 @@
   },
   "scripts": {
     "test": "vitest run",
-    "fmt": "node bin/vdmd.js fmt",
-    "lint": "node bin/vdmd.js lint",
+    "fmt": "node bin/vdocmd.js fmt",
+    "lint": "node bin/vdocmd.js lint",
     "build": "node scripts/build-viewer.js",
     "bundle": "node scripts/build-bundles.js"
   },

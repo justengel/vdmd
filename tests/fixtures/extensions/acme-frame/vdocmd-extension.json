@@ -1,7 +1,7 @@
 {
   "name": "acme-frame",
   "version": "1.0.0",
-  "vdmdApi": 2,
+  "vdocmdApi": 2,
   "entry": "acme-frame.js",
   "description": "test fixture: frame mode",
   "isolation": "frame",

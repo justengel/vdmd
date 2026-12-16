@@ -115,7 +115,7 @@ describe('pdt behaviour: revision 6 decisions', () => {
   });
   it('pdt: style values may use theme-defined class words', () => {
     const src = '---\ntheme: brand\nstyles:\n  s:\n    Launch: badge brand\n---\n\n::: table style=s\n\n| A |\n|---|\n| Launch |\n\n:::\n';
-    const h = html(src, { themes: fileThemeResolver(join(root, 'docs', 'samples', 'cheat-sheet.vdmd')) });
+    const h = html(src, { themes: fileThemeResolver(join(root, 'docs', 'samples', 'cheat-sheet.vdocmd')) });
     expect(h).toMatch(/brand/);
     expect(h).toMatch(/vd-badge/);
   });

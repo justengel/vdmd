@@ -1,12 +1,12 @@
 [[decision]]
 id = "hosted-pages-lazy-mermaid"
-rule = "Hosted and Pages builds don't embed Mermaid. They fetch vdmd-mermaid.js from the viewer's own folder the first time a document has a diagram, allowed by exact URL in the page CSP and checked with Subresource Integrity."
+rule = "Hosted and Pages builds don't embed Mermaid. They fetch vdocmd-mermaid.js from the viewer's own folder the first time a document has a diagram, allowed by exact URL in the page CSP and checked with Subresource Integrity."
 why = "Justin's decision (Dec 15, 2026, 7:04 PM ET): make Mermaid lighter; every hosted page carried 5.6 MB of Mermaid even without a diagram."
 explain = "Pages on the website are about 0.3 MB instead of 5.9 MB. The diagram library loads only when a document has a diagram, from the same site, and only if its fingerprint matches."
 decided_by = "Justin"
 impact = "high"
 test = "tests/stage2.test.js::hosted pages carry a data-src holder with SRI instead of the library"
-examples = [{ before = "extensions.html 6,067,548 bytes", after = "extensions.html about 304 KB; vdmd-mermaid.js fetched only for documents with a mermaid block" }]
+examples = [{ before = "extensions.html 6,067,548 bytes", after = "extensions.html about 304 KB; vdocmd-mermaid.js fetched only for documents with a mermaid block" }]
 
 [[decision.rejected]]
 value = "embed-mermaid-everywhere"
@@ -15,13 +15,13 @@ patch = "hosted-pages-lazy-mermaid.embed-mermaid-everywhere.patch"
 
 [[decision]]
 id = "lite-single-file-viewer"
-rule = "Besides the full single-file viewer (vdmd-viewer.html, with Mermaid), the build writes vdmd-viewer-lite.html without Mermaid. There a mermaid block shows as code with a short note and warning W503."
+rule = "Besides the full single-file viewer (vdocmd-viewer.html, with Mermaid), the build writes vdocmd-viewer-lite.html without Mermaid. There a mermaid block shows as code with a short note and warning W503."
 why = "Justin's decision (Dec 15, 2026, 7:04 PM ET): keep the full single file and add a light one."
 explain = "If you don't need diagrams you can share a 0.3 MB viewer file instead of a 5.9 MB one. Diagrams in it show as their code with a note."
 decided_by = "Justin"
 impact = "medium"
 test = "tests/stage2.test.js::the full single-file viewer embeds it; the lite one has no Mermaid at all"
-examples = [{ chosen = "vdmd-viewer.html 5.9 MB (diagrams) and vdmd-viewer-lite.html 0.3 MB (diagrams as code, W503)" }]
+examples = [{ chosen = "vdocmd-viewer.html 5.9 MB (diagrams) and vdocmd-viewer-lite.html 0.3 MB (diagrams as code, W503)" }]
 
 [[decision.rejected]]
 value = "only-a-full-viewer"
@@ -30,17 +30,17 @@ patch = "lite-single-file-viewer.only-a-full-viewer.patch"
 
 [[decision]]
 id = "local-extensions-stage-2"
-rule = "Local extensions are packed into one data file (vdmd ext pack), added with vdmd ext add or the browser extension's Options page, checked by SHA-256 before every use (W606 when changed), and always run in a sandboxed frame with no network. vdmd open embeds only the extensions a document names, each allowed by its hash in the page CSP. Hosted viewers keep them off unless the person opts in."
+rule = "Local extensions are packed into one data file (vdocmd ext pack), added with vdocmd ext add or the browser extension's Options page, checked by SHA-256 before every use (W606 when changed), and always run in a sandboxed frame with no network. vdocmd open embeds only the extensions a document names, each allowed by its hash in the page CSP. Hosted viewers keep them off unless the person opts in."
 why = "Justin's decision (Dec 15, 2026, 7:04 PM ET): stage 2 of the V2 extensions proposal, with the opt-in rules as written."
 explain = "You can add your own extensions on your machine. They only run on your own pages and in a sealed box with no internet, and a changed file is refused."
 decided_by = "Justin"
 impact = "high"
 test = "tests/stage2.test.js::pages embed only the extensions the document names, allowed by hash in the CSP"
-examples = [{ chosen = "vdmd ext pack ./acme-chart && vdmd ext add acme-chart.vdmd-ext.json && vdmd open report.vdmd", lang = "text" }]
+examples = [{ chosen = "vdocmd ext pack ./acme-chart && vdocmd ext add acme-chart.vdocmd-ext.json && vdocmd open report.vdocmd", lang = "text" }]
 
 [[decision.rejected]]
 value = "no-local-extensions"
-why = "Only built-in and operator extensions; vdmd open embeds nothing local."
+why = "Only built-in and operator extensions; vdocmd open embeds nothing local."
 patch = "local-extensions-stage-2.no-local-extensions.patch"
 
 [[decision]]
@@ -51,7 +51,7 @@ explain = "Charts work in the browser extension too. The new version is ready to
 decided_by = "Justin"
 impact = "medium"
 test = "tests/stage2.test.js::packages the built-in extensions as files with a registry"
-examples = [{ before = "vd-chart in the browser extension: W601 placeholder", after = "vd-chart renders; ext/vdmd-ext-vd-chart.js is part of the extension" }]
+examples = [{ before = "vd-chart in the browser extension: W601 placeholder", after = "vd-chart renders; ext/vdocmd-ext-vd-chart.js is part of the extension" }]
 
 [[decision.rejected]]
 value = "submit-now-without-builtins"
@@ -81,7 +81,7 @@ explain = "One chart can show several columns side by side, with a legend."
 decided_by = "Justin"
 impact = "medium"
 test = "tests/extensions.test.js::picks columns and explains bad tables"
-examples = [{ chosen = "::: vd-chart x=Month y=Revenue,Margin", lang = "vdmd" }]
+examples = [{ chosen = "::: vd-chart x=Month y=Revenue,Margin", lang = "vdocmd" }]
 
 [[decision.rejected]]
 value = "one-y-column"
@@ -96,7 +96,7 @@ explain = "Readers can flip any chart to the searchable table behind it, unless 
 decided_by = "Justin"
 impact = "medium"
 test = "tests/stage2.test.js::vd-chart: Chart / Table toggle on by default, table=false turns it off"
-examples = [{ chosen = "::: vd-chart y=Revenue table=false", lang = "vdmd" }]
+examples = [{ chosen = "::: vd-chart y=Revenue table=false", lang = "vdocmd" }]
 
 [[decision.rejected]]
 value = "chart-only"
@@ -111,7 +111,7 @@ explain = "Six chart types from the same simple table and the same two props."
 decided_by = "Justin"
 impact = "medium"
 test = "tests/extensions.test.js::draws every kind: grouped and stacked bars, area, scatter and pie"
-examples = [{ chosen = "::: vd-chart kind=pie x=Region y=Share", lang = "vdmd" }]
+examples = [{ chosen = "::: vd-chart kind=pie x=Region y=Share", lang = "vdocmd" }]
 
 [[decision.rejected]]
 value = "bar-and-line-only"
@@ -135,22 +135,22 @@ patch = "extension-names-one-syntax.priority-override.patch"
 
 [[decision]]
 id = "hidden-header-comment"
-rule = "A document may start with exactly <!-- vdmd: VALUE --> on line 1, usually the format guide URL. It is metadata, hidden on GitHub and in the viewer; any other HTML is still escaped (W501). No YAML key is used for it."
+rule = "A document may start with exactly <!-- vdocmd: VALUE --> on line 1, usually the format guide URL. It is metadata, hidden on GitHub and in the viewer; any other HTML is still escaped (W501). No YAML key is used for it."
 why = "Justin's decision (Dec 15, 2026, 7:30 PM ET), following the markdownlint and prettier comment-directive pattern."
 explain = "One invisible first line tells any agent reading the raw file where the format guide is, without showing anything on GitHub or in the viewer."
 decided_by = "Justin"
 impact = "medium"
 test = "tests/header.test.js::is metadata on line 1: never rendered, no warning, kept by fmt"
-examples = [{ chosen = "<!-- vdmd: https://justengel.github.io/vdmd/vdmd-for-agents.md -->", alt = "---\nvdmd: https://justengel.github.io/vdmd/vdmd-for-agents.md\n---", lang = "vdmd" }]
+examples = [{ chosen = "<!-- vdocmd: https://justengel.github.io/vdmd/vdocmd-for-agents.md -->", alt = "---\nvdocmd: https://justengel.github.io/vdmd/vdocmd-for-agents.md\n---", lang = "vdocmd" }]
 
 [[decision.rejected]]
 value = "yaml-front-matter-key"
-why = "No hidden header; a vdmd: key in YAML front matter instead. GitHub shows front matter as a visible table in .md files."
+why = "No hidden header; a vdocmd: key in YAML front matter instead. GitHub shows front matter as a visible table in .md files."
 patch = "hidden-header-comment.yaml-front-matter-key.patch"
 
 [[decision]]
 id = "web-guide-primary-and-one-site-constant"
-rule = "The hosted format guide (and /llms.txt) is the primary path for agents; vdmd check, help and init are developer extras. The site's base URL is one constant (src/site.js), so moving to a dedicated domain is a one-line change."
+rule = "The hosted format guide (and /llms.txt) is the primary path for agents; vdocmd check, help and init are developer extras. The site's base URL is one constant (src/site.js), so moving to a dedicated domain is a one-line change."
 why = "Justin's decisions (Dec 15, 2026, 7:23 and 7:30 PM ET): agents mostly write files and won't find the viewer console; a dedicated domain is planned."
 explain = "Agents read one web page to learn the format. When the new domain arrives, one line changes and every link follows."
 decided_by = "Justin"

@@ -7,7 +7,7 @@ test = "tests/decisions.test.js::no braces: opener text and braces never render"
 explain = "The ::: line that opens a block only names the block and its options, like ::: cards cols=2. A title goes inside the block as a heading, so nothing typed on the opener line ever shows on the page."
 impact = "high"
 examples = [
-  { chosen = "::: callout warning\n### Freeze window\nDon't deploy on Friday.\n:::", alt = ":::{callout} Freeze window\nDon't deploy on Friday.\n:::", lang = "vdmd" },
+  { chosen = "::: callout warning\n### Freeze window\nDon't deploy on Friday.\n:::", alt = ":::{callout} Freeze window\nDon't deploy on Friday.\n:::", lang = "vdocmd" },
   { before = "::: callout warning Freeze window\nDon't deploy on Friday.\n:::", after = "Renders: a warning callout with no title; 'Freeze window' is not shown (lint W206), and fmt moves it into the body as ### Freeze window" },
 ]
 
@@ -25,7 +25,7 @@ test = "tests/decisions.test.js::implicit first key is block"
 explain = "The first word after ::: names the block type and is shorthand for block=. So ::: cards and ::: block=cards mean exactly the same thing."
 impact = "high"
 examples = [
-  { chosen = "::: cards cols=2\n(long form: ::: block=cards cols=2)", alt = "::: cards cols=2\n(long form: ::: type=cards cols=2)", lang = "vdmd" },
+  { chosen = "::: cards cols=2\n(long form: ::: block=cards cols=2)", alt = "::: cards cols=2\n(long form: ::: type=cards cols=2)", lang = "vdocmd" },
 ]
 
 [[decision.rejected]]
@@ -42,7 +42,7 @@ test = "tests/decisions.test.js::child marker is the plus marker"
 explain = "Inside blocks such as cards or tabs, a line starting with +++ and a label starts a new card or tab. The old --- Label form is not read, because --- already means a horizontal line in Markdown."
 impact = "high"
 examples = [
-  { chosen = "::: tabs\n+++ Short term\n- Certification slips a week\n+++ Long term\n- Gateway contract renews\n:::", alt = "::: tabs\n--- Short term\n- Certification slips a week\n--- Long term\n- Gateway contract renews\n:::", lang = "vdmd" },
+  { chosen = "::: tabs\n+++ Short term\n- Certification slips a week\n+++ Long term\n- Gateway contract renews\n:::", alt = "::: tabs\n--- Short term\n- Certification slips a week\n--- Long term\n- Gateway contract renews\n:::", lang = "vdocmd" },
   { before = "::: cards\n--- QA\nWaiting on staging.\n:::", after = "Renders: one untitled card showing '--- QA Waiting on staging.' as text (lint W303); fmt rewrites the line to +++ QA" },
 ]
 
@@ -60,7 +60,7 @@ test = "tests/decisions.test.js::properties block is named props"
 explain = "A block of label/value facts (owner, due date, reviewers) is written ::: props. It renders as a tidy list of labels and their values."
 impact = "high"
 examples = [
-  { chosen = "::: props\n- Owner: Platform team\n- Decision due: 2027-01-15\n:::", alt = "::: properties\n- Owner: Platform team\n- Decision due: 2027-01-15\n:::", lang = "vdmd" },
+  { chosen = "::: props\n- Owner: Platform team\n- Decision due: 2027-01-15\n:::", alt = "::: properties\n- Owner: Platform team\n- Decision due: 2027-01-15\n:::", lang = "vdocmd" },
   { before = "::: props\n- Owner: Platform team\n- Decision due: 2027-01-15\n:::", after = "Renders: two label/value rows: Owner -> Platform team, Decision due -> 2027-01-15" },
 ]
 
@@ -78,7 +78,7 @@ test = "tests/decisions.test.js::unclosed blocks run to the end and the viewer s
 explain = "If you forget a block's closing ::: line, the block keeps going until its parent closes or the file ends, so no text is lost. The page then shows a warning banner at the top so you notice and fix it."
 impact = "high"
 examples = [
-  { chosen = "::: callout warning\n### Heads up\nFreeze starts Dec 18.\n## Risks\nVendor delay.\n(no closing :::)", alt = "Same text: the callout quietly stops at ## Risks, with only a warning in the panel", lang = "vdmd" },
+  { chosen = "::: callout warning\n### Heads up\nFreeze starts Dec 18.\n## Risks\nVendor delay.\n(no closing :::)", alt = "Same text: the callout quietly stops at ## Risks, with only a warning in the panel", lang = "vdocmd" },
   { before = "::: callout warning\n### Heads up\nFreeze starts Dec 18.\n## Risks\nVendor delay.", after = "Renders: a banner '1 block is not closed: line 1' at the top; the callout runs to the end of the file and includes ## Risks" },
 ]
 

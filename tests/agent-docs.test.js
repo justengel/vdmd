@@ -1,5 +1,5 @@
 // Agent-facing docs stay in sync with the real parser, schema and warnings:
-// docs/vdmd-for-agents.md, AGENTS.md, llms.txt, describe(), vdmd check/help/init.
+// docs/vdocmd-for-agents.md, AGENTS.md, llms.txt, describe(), vdocmd check/help/init.
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync, mkdtempSync, writeFileSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -14,7 +14,7 @@ import { agentFiles, GUIDE_URL } from '../scripts/build-agent-docs.js';
 
 const root = resolve(__dirname, '..');
 const read = (f) => readFileSync(join(root, f), 'utf8');
-const BIN = join(root, 'bin', 'vdmd.js');
+const BIN = join(root, 'bin', 'vdocmd.js');
 
 function sourceFiles(dir) {
   const out = [];
@@ -27,21 +27,21 @@ function sourceFiles(dir) {
 }
 
 describe('generated agent docs', () => {
-  it('docs/vdmd-for-agents.md and AGENTS.md match scripts/build-agent-docs.js', () => {
+  it('docs/vdocmd-for-agents.md and AGENTS.md match scripts/build-agent-docs.js', () => {
     for (const [f, text] of Object.entries(agentFiles())) expect(read(f), f + ' is stale: run node scripts/build-agent-docs.js').toBe(text);
   });
   it('the guide is short enough to paste into a prompt and covers every block, extension kind and code', () => {
-    const g = read('docs/vdmd-for-agents.md');
+    const g = read('docs/vdocmd-for-agents.md');
     expect(g.length).toBeLessThan(20000);
     for (const b of Object.keys(BLOCKS)) expect(g).toContain('### ' + b + '\n');
     for (const k of ['bar', 'line', 'area', 'scatter', 'stacked', 'pie']) expect(g).toContain(k);
     for (const c of Object.keys(WARNINGS)) expect(g).toContain('- ' + c + ': ');
-    expect(g).toContain('vdmd check');
-    expect(g).toContain('<!-- vdmd: ' + GUIDE_URL + ' -->');
+    expect(g).toContain('vdocmd check');
+    expect(g).toContain('<!-- vdocmd: ' + GUIDE_URL + ' -->');
   });
   it('llms.txt links to the guide and SPEC.md; AGENTS.md has the managed section', () => {
     const l = read('llms.txt');
-    expect(l.startsWith('# vdmd\n\n> ')).toBe(true);
+    expect(l.startsWith('# vdocmd\n\n> ')).toBe(true);
     expect(l).toContain('(' + GUIDE_URL + ')');
     expect(l).toContain('SPEC.md');
     expect(read('AGENTS.md')).toContain(agentsSection(GUIDE_URL));
@@ -62,7 +62,7 @@ describe('describe() matches the code', () => {
   });
   it('every warning code the tools emit is listed with a fix, and every listed code is emitted', () => {
     const emitted = new Set();
-    for (const f of [...sourceFiles('src'), ...sourceFiles('viewer'), 'bin/vdmd.js']) {
+    for (const f of [...sourceFiles('src'), ...sourceFiles('viewer'), 'bin/vdocmd.js']) {
       if (f.endsWith('describe.js')) continue;
       for (const m of read(f).matchAll(/'(W\d{3})'/g)) emitted.add(m[1]);
     }
@@ -71,7 +71,7 @@ describe('describe() matches the code', () => {
     expect(Object.keys(FIXES).sort()).toEqual(Object.keys(WARNINGS).sort());
   });
   it('a manifest without description or example gets W608 notes, not a failure', () => {
-    const reg = createRegistry([{ manifest: { name: 'acme-bare', version: '1.0.0', vdmdApi: 2, props: {}, body: [] }, source: 'local' }]);
+    const reg = createRegistry([{ manifest: { name: 'acme-bare', version: '1.0.0', vdocmdApi: 2, props: {}, body: [] }, source: 'local' }]);
     const x = describeFormat({ registry: reg }).extensions[0];
     expect(x.source).toBe('local');
     expect(x.notes.map((n) => n.code)).toEqual(['W608', 'W608']);
@@ -80,7 +80,7 @@ describe('describe() matches the code', () => {
 
 describe('hostile manifest and theme text stays text', () => {
   const evil = '<img src=x onerror=alert(1)> [x](javascript:alert(1)) ![i](http://e.example/a.png) *b* §c§ {.red} <script>alert(1)<\/script>'.replace(/§/g, String.fromCharCode(96));
-  const reg = createRegistry([{ manifest: { name: 'acme-evil', version: '1.0.0', vdmdApi: 2, description: evil.slice(0, 290), example: '~~~~\n' + evil + '\n~~~~~\n<b>x</b>', props: { kind: { type: 'enum', values: ['a<b>', 'c'], description: evil.slice(0, 280) } }, body: [] }, source: 'operator' }]);
+  const reg = createRegistry([{ manifest: { name: 'acme-evil', version: '1.0.0', vdocmdApi: 2, description: evil.slice(0, 290), example: '~~~~\n' + evil + '\n~~~~~\n<b>x</b>', props: { kind: { type: 'enum', values: ['a<b>', 'c'], description: evil.slice(0, 280) } }, body: [] }, source: 'operator' }]);
   const md = describeMarkdown(describeFormat({ registry: reg, themes: { 'evil': { description: evil, tokens: { bg: '#fff' } } } }));
   const { html } = render(md);
   it('renders no element, link, image, span or script from manifest text', () => {
@@ -95,7 +95,7 @@ describe('hostile manifest and theme text stays text', () => {
   });
 });
 
-describe('vdmd init / help / check', () => {
+describe('vdocmd init / help / check', () => {
   it('updateAgentsMd is idempotent and keeps other content', () => {
     const a = updateAgentsMd('# Project\n\nKeep this.\n', 'U');
     expect(a).toContain('Keep this.');
@@ -107,8 +107,8 @@ describe('vdmd init / help / check', () => {
     expect(b.split(AGENTS_END).length).toBe(2);
     expect(updateAgentsMd('', 'U').startsWith('# AGENTS.md')).toBe(true);
   });
-  it('vdmd init creates, then leaves AGENTS.md alone', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'vdmd-init-'));
+  it('vdocmd init creates, then leaves AGENTS.md alone', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'vdocmd-init-'));
     writeFileSync(join(dir, 'AGENTS.md'), '# Mine\n\nRules.\n');
     execFileSync(process.execPath, [BIN, 'init'], { cwd: dir });
     const once = readFileSync(join(dir, 'AGENTS.md'), 'utf8');
@@ -117,30 +117,30 @@ describe('vdmd init / help / check', () => {
     execFileSync(process.execPath, [BIN, 'init'], { cwd: dir });
     expect(readFileSync(join(dir, 'AGENTS.md'), 'utf8')).toBe(once);
   });
-  it('vdmd check prints codes, lines and fixes; --json; exit codes', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'vdmd-check-'));
-    const env = { ...process.env, VDMD_EXTENSIONS_DIR: join(dir, 'ext') };
-    writeFileSync(join(dir, 'ok.vdmd'), '# Fine\n\n::: props\n- Owner: me\n:::\n');
-    writeFileSync(join(dir, 'bad.vdmd'), '::: callout bogus=1\nText\n');
-    const ok = spawnSync(process.execPath, [BIN, 'check', join(dir, 'ok.vdmd')], { env, encoding: 'utf8' });
+  it('vdocmd check prints codes, lines and fixes; --json; exit codes', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'vdocmd-check-'));
+    const env = { ...process.env, VDOCMD_EXTENSIONS_DIR: join(dir, 'ext') };
+    writeFileSync(join(dir, 'ok.vdocmd'), '# Fine\n\n::: props\n- Owner: me\n:::\n');
+    writeFileSync(join(dir, 'bad.vdocmd'), '::: callout bogus=1\nText\n');
+    const ok = spawnSync(process.execPath, [BIN, 'check', join(dir, 'ok.vdocmd')], { env, encoding: 'utf8' });
     expect(ok.status).toBe(0);
     expect(ok.stdout).toContain('no warnings');
-    const bad = spawnSync(process.execPath, [BIN, 'check', join(dir, 'bad.vdmd'), '--json'], { env, encoding: 'utf8' });
+    const bad = spawnSync(process.execPath, [BIN, 'check', join(dir, 'bad.vdocmd'), '--json'], { env, encoding: 'utf8' });
     expect(bad.status).toBe(1);
     const j = JSON.parse(bad.stdout);
     expect(j.warnings.map((w) => w.code)).toEqual(['W101', 'W202']);
     expect(j.warnings[0]).toMatchObject({ line: 1, error: true, fix: FIXES.W101 });
-    const txt = spawnSync(process.execPath, [BIN, 'check', join(dir, 'bad.vdmd')], { env, encoding: 'utf8' });
-    expect(txt.stdout).toMatch(/bad\.vdmd:1 W101 .*\n {2}fix: /);
+    const txt = spawnSync(process.execPath, [BIN, 'check', join(dir, 'bad.vdocmd')], { env, encoding: 'utf8' });
+    expect(txt.stdout).toMatch(/bad\.vdocmd:1 W101 .*\n {2}fix: /);
     expect(spawnSync(process.execPath, [BIN, 'check'], { env, encoding: 'utf8' }).status).toBe(2);
   });
-  it('vdmd help prints the guide; --json the data', () => {
-    const env = { ...process.env, VDMD_EXTENSIONS_DIR: join(tmpdir(), 'vdmd-none-' + Date.now()) };
+  it('vdocmd help prints the guide; --json the data', () => {
+    const env = { ...process.env, VDOCMD_EXTENSIONS_DIR: join(tmpdir(), 'vdocmd-none-' + Date.now()) };
     const t = execFileSync(process.execPath, [BIN, 'help'], { env, encoding: 'utf8' });
-    expect(t).toContain('# vdmd format guide');
+    expect(t).toContain('# vdocmd format guide');
     expect(t).toContain('### vd-chart');
     const j = JSON.parse(execFileSync(process.execPath, [BIN, 'help', '--json'], { env, encoding: 'utf8' }));
-    expect(j.format).toBe('vdmd');
+    expect(j.format).toBe('vdocmd');
     expect(j.extensions.map((e) => e.name)).toContain('vd-chart');
     expect(j.themes.map((x) => x.name)).toContain('slate');
   });

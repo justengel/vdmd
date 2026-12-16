@@ -1,14 +1,14 @@
 #!/bin/sh
-# vdmd.sh - open a .vdmd file in the browser on macOS or Linux.
+# vdocmd.sh - open a .vdocmd file in the browser on macOS or Linux.
 # Needs only POSIX sh plus awk (macOS and virtually every Linux ship awk).
-# Usage: ./vdmd.sh <file.vdmd> [--browser <app-or-exe>] [--no-open] [--out <file.html>]
-# Writes a self-contained viewer page (vdmd-viewer.html with the document embedded)
+# Usage: ./vdocmd.sh <file.vdocmd> [--browser <app-or-exe>] [--no-open] [--out <file.html>]
+# Writes a self-contained viewer page (vdocmd-viewer.html with the document embedded)
 # to the temp folder and opens it in the default browser. No Node, no server.
 set -eu
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 
-die() { echo "vdmd: $*" >&2; exit 2; }
-usage() { echo 'usage: vdmd.sh <file.vdmd> [--browser <app-or-exe>] [--no-open] [--out <file.html>]'; }
+die() { echo "vdocmd: $*" >&2; exit 2; }
+usage() { echo 'usage: vdocmd.sh <file.vdocmd> [--browser <app-or-exe>] [--no-open] [--out <file.html>]'; }
 
 FILE=""; BROWSER=""; OUT=""; NOOPEN=0
 while [ $# -gt 0 ]; do
@@ -26,7 +26,7 @@ while [ $# -gt 0 ]; do
 done
 [ -n "$FILE" ] || { usage; exit 2; }
 [ -f "$FILE" ] || die "cannot read $FILE"
-TEMPLATE="$HERE/vdmd-viewer.html"
+TEMPLATE="$HERE/vdocmd-viewer.html"
 [ -f "$TEMPLATE" ] || die "viewer template not found: $TEMPLATE"
 command -v awk >/dev/null 2>&1 || die 'needs awk'
 
@@ -37,7 +37,7 @@ esac
 DOCDIR=$(dirname -- "$DOC")
 DOCNAME=$(basename -- "$DOC")
 
-WORK=$(mktemp -d "${TMPDIR:-/tmp}/vdmd-build.XXXXXX")
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/vdocmd-build.XXXXXX")
 trap 'rm -rf "$WORK"' EXIT
 MARK=$(printf '\356\200\200')
 
@@ -129,13 +129,13 @@ done < "$WORK/refs"
 
 {
   cat "$WORK/themes"
-  printf '<script type="text/vdmd" id="vdmd-src" data-name="%s">\n' "$(html_attr "$DOCNAME")"
+  printf '<script type="text/vdocmd" id="vdocmd-src" data-name="%s">\n' "$(html_attr "$DOCNAME")"
   cat "$WORK/src.prot"
   printf '</script>'
 } > "$WORK/insert"
 
-MERMAID='<script type="text/plain" id="vdmd-mermaid">'
-if grep -qF '<!--VDMD_SOURCE-->' "$TEMPLATE"; then MODE=placeholder
+MERMAID='<script type="text/plain" id="vdocmd-mermaid">'
+if grep -qF '<!--VDOCMD_SOURCE-->' "$TEMPLATE"; then MODE=placeholder
 elif [ "$(grep -oF "$MERMAID" "$TEMPLATE" | wc -l | tr -d ' ')" = "1" ]; then MODE=mermaid
 else die 'viewer template: cannot find where to embed the document'; fi
 
@@ -148,7 +148,7 @@ if [ -n "$OUT" ]; then
   case "$OUT" in /*) OUTPATH=$OUT ;; *) OUTPATH=$(pwd)/$OUT ;; esac
   OUTDIR=$(dirname -- "$OUTPATH")
 else
-  OUTDIR="${TMPDIR:-/tmp}/vdmd-open/$STEM-$H"
+  OUTDIR="${TMPDIR:-/tmp}/vdocmd-open/$STEM-$H"
   OUTPATH="$OUTDIR/$STEM.html"
 fi
 mkdir -p -- "$OUTDIR"
@@ -162,11 +162,11 @@ LC_ALL=C awk -v mode="$MODE" -v ins="$WORK/insert" -v mer="$MERMAID" '
   function flush_prev() { if (have) printf "%s\n", prev; have = 0 }
   BEGIN { done = 0; have = 0 }
   {
-    if (!done && mode == "placeholder" && index($0, "<!--VDMD_SOURCE-->")) {
+    if (!done && mode == "placeholder" && index($0, "<!--VDOCMD_SOURCE-->")) {
       flush_prev()
-      i = index($0, "<!--VDMD_SOURCE-->")
+      i = index($0, "<!--VDOCMD_SOURCE-->")
       printf "%s", substr($0, 1, i - 1); emit_insert()
-      printf "%s\n", substr($0, i + length("<!--VDMD_SOURCE-->"))
+      printf "%s\n", substr($0, i + length("<!--VDOCMD_SOURCE-->"))
       done = 1; next
     }
     if (!done && mode == "mermaid" && index($0, mer)) {
@@ -203,6 +203,6 @@ if [ -n "$BROWSER" ]; then
   esac
 elif [ "$(uname -s)" = Darwin ]; then open "$OUTPATH"
 elif command -v xdg-open >/dev/null 2>&1; then xdg-open "$OUTPATH" >/dev/null 2>&1 &
-else echo "vdmd: open this file in your browser: $OUTPATH" >&2
+else echo "vdocmd: open this file in your browser: $OUTPATH" >&2
 fi
 exit 0

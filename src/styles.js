@@ -64,7 +64,7 @@ export function readValueMap(node, warn, what) {
 export function readFrontMatter(bodyLines, firstLine, warn) {
   const { root, errors } = parseYaml(bodyLines, firstLine);
   const stylesEntry = mapGet(root, 'styles');
-  // YAML errors only matter where vdoc md reads the front matter
+  // YAML errors only matter where vdocmd reads the front matter
   const stylesRange = stylesEntry ? styleLineRange(root, stylesEntry) : null;
   for (const e of errors) {
     if (stylesRange && e.line >= stylesRange[0] && e.line < stylesRange[1]) warn('W214', e.line, `bad YAML under "styles:": ${e.message}`);

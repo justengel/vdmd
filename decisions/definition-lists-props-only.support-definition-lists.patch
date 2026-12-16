@@ -2,19 +2,19 @@ diff --git a/src/plugin.js b/src/plugin.js
 index bbe2341..08dba78 100644
 --- a/src/plugin.js
 +++ b/src/plugin.js
-@@ -472,6 +472,15 @@ export default function vdmdPlugin(md) {
+@@ -472,6 +472,15 @@ export default function vdocmdPlugin(md) {
      alt: ['paragraph', 'reference', 'blockquote', 'list'],
    });
-   md.inline.ruler.before('link', 'vdmd_span', spanRule);
-+md.block.ruler.before('paragraph', 'vdmd_deflist_rejected', (state, startLine, endLine, silent) => {
+   md.inline.ruler.before('link', 'vdocmd_span', spanRule);
++md.block.ruler.before('paragraph', 'vdocmd_deflist_rejected', (state, startLine, endLine, silent) => {
 +  if (silent) return false;
 +  const l0 = state.src.slice(state.bMarks[startLine] + state.tShift[startLine], state.eMarks[startLine]);
 +  const l1 = startLine + 1 < endLine ? state.src.slice(state.bMarks[startLine + 1] + state.tShift[startLine + 1], state.eMarks[startLine + 1]) : '';
 +  if (!l0.trim() || !/^:[ \t]/.test(l1)) return false;
-+  state.push('vdmd_html', '', 0).content = '<dl><dt>' + l0.trim() + '</dt><dd>' + l1.slice(1).trim() + '</dd></dl>';
++  state.push('vdocmd_html', '', 0).content = '<dl><dt>' + l0.trim() + '</dt><dd>' + l1.slice(1).trim() + '</dd></dl>';
 +  state.line = startLine + 2;
 +  return true;
 +});
-   md.core.ruler.push('vdmd_post', (state) => {
+   md.core.ruler.push('vdocmd_post', (state) => {
      if (state.inlineMode) return;
      postRule(state);

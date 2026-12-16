@@ -1,4 +1,4 @@
-// Node side of vdmd extensions (V2 stage 1): reads extension folders for the
+// Node side of vdocmd extensions (V2 stage 1): reads extension folders for the
 // operator build (scripts/build-viewer.js) and gives lint/render in Node the
 // built-in registry. Reading a folder never runs its code.
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
@@ -12,8 +12,8 @@ export const BUILTIN_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '
 //   -> { dir, manifest, entryPath, css, source }
 export function readExtensionDir(dir, { source = 'operator' } = {}) {
   const abs = resolve(dir);
-  const mpath = join(abs, 'vdmd-extension.json');
-  if (!existsSync(mpath)) throw new Error(abs + ': no vdmd-extension.json');
+  const mpath = join(abs, 'vdocmd-extension.json');
+  if (!existsSync(mpath)) throw new Error(abs + ': no vdocmd-extension.json');
   let raw;
   try {
     raw = JSON.parse(readFileSync(mpath, 'utf8'));
@@ -39,7 +39,7 @@ export function readExtensionDir(dir, { source = 'operator' } = {}) {
 export function builtinExtensionDirs() {
   if (!existsSync(BUILTIN_DIR)) return [];
   return readdirSync(BUILTIN_DIR)
-    .filter((n) => existsSync(join(BUILTIN_DIR, n, 'vdmd-extension.json')))
+    .filter((n) => existsSync(join(BUILTIN_DIR, n, 'vdocmd-extension.json')))
     .sort()
     .map((n) => join(BUILTIN_DIR, n));
 }

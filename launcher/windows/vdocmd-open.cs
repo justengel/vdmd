@@ -1,11 +1,11 @@
-// vdmd-open.exe: opens a .vdmd file rendered in the browser, fast.
+// vdocmd-open.exe: opens a .vdocmd file rendered in the browser, fast.
 // Compiled at install time by install.ps1 with the C# compiler that ships with
 // the .NET Framework on every Windows 10/11 (csc.exe). Only this source ships.
 // No console window (target winexe), no PowerShell, no Node, no server.
 //
-// It writes a small page (%TEMP%\vdmd-open\<name>-<hash>\<name>.html) that holds
+// It writes a small page (%TEMP%\vdocmd-open\<name>-<hash>\<name>.html) that holds
 // the document and loads the viewer's script and styles from this folder
-// (vdmd-viewer.js, vdmd-viewer.css, vdmd-mermaid.js via vdmd-page.html), then
+// (vdocmd-viewer.js, vdocmd-viewer.css, vdocmd-mermaid.js via vdocmd-page.html), then
 // opens it with the default browser. The page and images are rewritten only
 // when they changed. A second double-click on the same file within a few
 // seconds does not open a second tab.
@@ -18,7 +18,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 
-static class VdmdOpen
+static class VdocmdOpen
 {
     const int RepeatWindowMs = 4000;
     static readonly string Mark = "\uE000";
@@ -27,12 +27,12 @@ static class VdmdOpen
     static int Main(string[] args)
     {
         try { return Run(args); }
-        catch (Exception e) { Show("vdmd could not open the file:\n" + e.Message); return 1; }
+        catch (Exception e) { Show("vdocmd could not open the file:\n" + e.Message); return 1; }
     }
 
     static void Show(string msg)
     {
-        try { System.Windows.Forms.MessageBox.Show(msg, "vdmd"); } catch { }
+        try { System.Windows.Forms.MessageBox.Show(msg, "vdocmd"); } catch { }
     }
 
     static int Run(string[] args)
@@ -40,11 +40,11 @@ static class VdmdOpen
         bool noOpen = false;
         string file = null;
         foreach (var a in args) { if (a == "--no-open") noOpen = true; else if (file == null) file = a; }
-        if (file == null) { Show("Usage: vdmd-open.exe <file.vdmd>"); return 2; }
+        if (file == null) { Show("Usage: vdocmd-open.exe <file.vdocmd>"); return 2; }
         string docPath = Path.GetFullPath(file);
         if (!File.Exists(docPath)) { Show("Cannot read " + docPath); return 2; }
         string here = AppDomain.CurrentDomain.BaseDirectory;
-        string template = Path.Combine(here, "vdmd-page.html");
+        string template = Path.Combine(here, "vdocmd-page.html");
         if (!File.Exists(template)) { Show("Viewer page template not found: " + template); return 2; }
 
         string docDir = Path.GetDirectoryName(docPath);
@@ -52,11 +52,11 @@ static class VdmdOpen
         string hash = Sha1Hex(docPath.ToLowerInvariant()).Substring(0, 10);
         string stem = Regex.Replace(Path.GetFileNameWithoutExtension(docName), @"[^\w.-]+", "_");
         if (stem.Length == 0) stem = "document";
-        string outDir = Path.Combine(Path.GetTempPath(), "vdmd-open", stem + "-" + hash);
+        string outDir = Path.Combine(Path.GetTempPath(), "vdocmd-open", stem + "-" + hash);
         string outPath = Path.Combine(outDir, stem + ".html");
 
         // One instance per document at a time; a repeat double-click waits here.
-        using (var mutex = new Mutex(false, @"Local\vdmd-open-" + hash))
+        using (var mutex = new Mutex(false, @"Local\vdocmd-open-" + hash))
         {
             try { mutex.WaitOne(10000); } catch (AbandonedMutexException) { }
             try
@@ -64,10 +64,10 @@ static class VdmdOpen
                 string src = ReadText(docPath);
                 if (src.Contains(Mark)) { Show(docName + " contains the reserved character U+E000"); return 2; }
                 string baseUrl = new Uri(here.EndsWith("\\") ? here : here + "\\").AbsoluteUri;
-                string page = ReadText(template).Replace("__VDMD_BASE__", baseUrl);
+                string page = ReadText(template).Replace("__VDOCMD_BASE__", baseUrl);
                 string insert = ThemeTags(src, docDir) +
-                    "<script type=\"text/vdmd\" id=\"vdmd-src\" data-name=\"" + Attr(docName) + "\">\n" + Protect(src) + "</script>";
-                page = page.Replace("<!--VDMD_SOURCE-->", insert);
+                    "<script type=\"text/vdocmd\" id=\"vdocmd-src\" data-name=\"" + Attr(docName) + "\">\n" + Protect(src) + "</script>";
+                page = page.Replace("<!--VDOCMD_SOURCE-->", insert);
 
                 Directory.CreateDirectory(outDir);
                 bool changed = WriteIfChanged(outPath, page);

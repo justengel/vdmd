@@ -7,7 +7,7 @@ test = "tests/decisions.test.js::a style fence inside a block applies automatica
 explain = "Inside one block you can add a small ```style code fence that lists value: words. It styles only that block, needs no name and no style=, and beats the document-wide styles if both define the same value."
 impact = "high"
 examples = [
-  { chosen = "::: table style=status\n```style\nLate: badge red\n```\n\n| Task | State |\n|---|---|\n| Docs | Late |\n:::", alt = "::: table\n::: style\nLate: badge red\n:::\n(a ::: style block; GitHub shows its lines as one run-on paragraph)", lang = "vdmd" },
+  { chosen = "::: table style=status\n```style\nLate: badge red\n```\n\n| Task | State |\n|---|---|\n| Docs | Late |\n:::", alt = "::: table\n::: style\nLate: badge red\n:::\n(a ::: style block; GitHub shows its lines as one run-on paragraph)", lang = "vdocmd" },
   { before = "::: table\n```style\nLate: badge red\n```\n\n| Task | State |\n|---|---|\n| Docs | Late |\n:::", after = "Renders: Late as a red pill badge; the fence itself is not shown" },
 ]
 

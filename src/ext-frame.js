@@ -9,7 +9,7 @@
 export const FRAME_BOOT = String.raw`(function () {
   var mod = null;
   var started = false;
-  window.__vdmdExtDefine = function (name, m) { if (!mod && m && typeof m.render === 'function') mod = m; };
+  window.__vdocmdExtDefine = function (name, m) { if (!mod && m && typeof m.render === 'function') mod = m; };
   var NS = 'http://www.w3.org/2000/svg';
   var EVENTS = ['click', 'dblclick', 'input', 'change', 'keydown', 'keyup', 'pointerdown', 'pointerup', 'pointermove', 'pointerenter', 'pointerleave', 'mouseenter', 'mouseleave', 'focus', 'blur', 'wheel', 'scroll'];
   function post(m) { try { parent.postMessage(m, '*'); } catch (e) { /* ignore */ } }
@@ -27,7 +27,7 @@ export const FRAME_BOOT = String.raw`(function () {
       return el;
     };
   }
-  function height() { post({ type: 'vdmd-ext-height', h: Math.ceil(document.documentElement.getBoundingClientRect().height) }); }
+  function height() { post({ type: 'vdocmd-ext-height', h: Math.ceil(document.documentElement.getBoundingClientRect().height) }); }
   var ui = Object.freeze({
     h: make(null),
     svg: make(NS),
@@ -36,21 +36,21 @@ export const FRAME_BOOT = String.raw`(function () {
     resize: height,
   });
   function freeze(o) { if (o && typeof o === 'object') { Object.freeze(o); for (var k in o) freeze(o[k]); } return o; }
-  function fail(e) { post({ type: 'vdmd-ext-error', message: String((e && e.message) || e).slice(0, 200) }); }
+  function fail(e) { post({ type: 'vdocmd-ext-error', message: String((e && e.message) || e).slice(0, 200) }); }
   var block = null;
   var done = false;
   function setVars(vars) { vars = vars || {}; for (var k in vars) if (/^--vd-[a-z0-9-]+$/.test(k)) document.documentElement.style.setProperty(k, String(vars[k])); }
   function show(out) { document.body.textContent = ''; if (typeof out === 'string') document.body.innerHTML = out; else add(document.body, out); }
   window.addEventListener('message', function (e) {
     if (e.source !== parent || !e.data) return;
-    if (e.data.type === 'vdmd-ext-theme' && done && mod && block) {
+    if (e.data.type === 'vdocmd-ext-theme' && done && mod && block) {
       // theme switch: new colours, and a redraw with the new mode
       setVars(e.data.vars);
       var next = {}; for (var j in block) next[j] = block[j]; next.mode = e.data.mode === 'dark' ? 'dark' : 'light';
       try { Promise.resolve(mod.render(freeze(next), ui)).then(function (out) { show(out); height(); }, function () {}); } catch (err) { /* keep the old drawing */ }
       return;
     }
-    if (started || e.data.type !== 'vdmd-ext-render') return;
+    if (started || e.data.type !== 'vdocmd-ext-render') return;
     started = true;
     try {
       setVars(e.data.vars);
@@ -60,13 +60,13 @@ export const FRAME_BOOT = String.raw`(function () {
       Promise.resolve(mod.render(freeze(e.data.block), ui)).then(function (out) {
         show(out);
         done = true;
-        post({ type: 'vdmd-ext-done' });
+        post({ type: 'vdocmd-ext-done' });
         height();
         if (typeof ResizeObserver === 'function') new ResizeObserver(height).observe(document.documentElement);
       }, fail);
     } catch (err) { fail(err); }
   });
-  window.addEventListener('load', function () { post({ type: 'vdmd-ext-ready' }); });
+  window.addEventListener('load', function () { post({ type: 'vdocmd-ext-ready' }); });
 })();`;
 
 export const FRAME_CSS = 'html,body{margin:0;padding:0;background:transparent;color:var(--vd-text,#1f2328);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}';

@@ -1,7 +1,7 @@
 [[decision]]
 id = "viewer-source-toggle-hidden-setting"
 rule = "Source toggles are a hidden viewer setting: \"Show source toggles\" in a Settings menu in the toolbar, off by default, remembered in this browser (localStorage, with an in-memory fallback when storage throws on file://). A ?source or #source URL flag turns it on for that page load without changing the saved setting. With the setting on, the toolbar also shows a \"Show all source\" switch."
-why = "Readers should see a clean document; authors and reviewers sometimes need to see the exact .vdmd behind a block. A hidden setting gives authors the view without adding buttons to every reader's page, and the URL flag lets someone share a link that opens with toggles on."
+why = "Readers should see a clean document; authors and reviewers sometimes need to see the exact .vdocmd behind a block. A hidden setting gives authors the view without adding buttons to every reader's page, and the URL flag lets someone share a link that opens with toggles on."
 explain = "The viewer has no Source buttons in its normal view. A \"Show source toggles\" checkbox inside the toolbar's Settings menu turns them on, and the browser remembers the choice. Adding ?source or #source to the address turns them on for that visit only."
 decided_by = "agent"
 impact = "medium"
@@ -40,13 +40,13 @@ patch = "viewer-source-toggle-scope.buttons-on-children-too.patch"
 
 [[decision]]
 id = "viewer-source-map-opt-in"
-rule = "The renderer adds data-vd-src and data-vd-section only when called with render(src, { sourceMap: true }). The viewer always passes it; `vdmd render` and other callers get byte-identical HTML to before."
-why = "Line-range attributes are only useful to the viewer's source toggles. Keeping them opt-in means CLI output, golden HTML and anything embedding vdmd HTML do not change, and fmt's whitespace changes never alter rendered HTML through shifted line numbers."
-explain = "The renderer writes source line numbers into the HTML only when the viewer asks for them. The command-line vdmd render output stays exactly as it was."
+rule = "The renderer adds data-vd-src and data-vd-section only when called with render(src, { sourceMap: true }). The viewer always passes it; `vdocmd render` and other callers get byte-identical HTML to before."
+why = "Line-range attributes are only useful to the viewer's source toggles. Keeping them opt-in means CLI output, golden HTML and anything embedding vdocmd HTML do not change, and fmt's whitespace changes never alter rendered HTML through shifted line numbers."
+explain = "The renderer writes source line numbers into the HTML only when the viewer asks for them. The command-line vdocmd render output stays exactly as it was."
 decided_by = "agent"
 impact = "low"
 test = "tests/viewer-source-toggle.test.js::is off by default: no attributes and otherwise byte-identical HTML"
-examples = [{ chosen = "vdmd render doc.vdmd gives the same HTML as before, with no data-vd-src attributes." }, { alt = "Always add data-vd-src to every block, so command-line HTML changes too." }]
+examples = [{ chosen = "vdocmd render doc.vdocmd gives the same HTML as before, with no data-vd-src attributes." }, { alt = "Always add data-vd-src to every block, so command-line HTML changes too." }]
 
 [[decision.rejected]]
 value = "always-emit-line-ranges"
@@ -76,7 +76,7 @@ explain = "On phones, cols= is a maximum: cards and metric tiles show at most 2 
 decided_by = "agent"
 impact = "medium"
 test = "tests/viewer-mobile-cols.test.js::phones: cols is a maximum, at most 2 per row and never an automatic carousel"
-examples = [{ chosen = "::: cards cols=3\n### A\n...\n### B\n...\n### C\n...\n:::", lang = "vdmd" }, { alt = "::: cards cols=3 mobile=scroll  (phones: one swipeable row)", lang = "vdmd" }, { before = "Phones before: 3 cards stacked, 1 per row." }, { after = "Phones now: A and B side by side, C below. With mobile=scroll: one row that swipes sideways." }]
+examples = [{ chosen = "::: cards cols=3\n### A\n...\n### B\n...\n### C\n...\n:::", lang = "vdocmd" }, { alt = "::: cards cols=3 mobile=scroll  (phones: one swipeable row)", lang = "vdocmd" }, { before = "Phones before: 3 cards stacked, 1 per row." }, { after = "Phones now: A and B side by side, C below. With mobile=scroll: one row that swipes sideways." }]
 
 [[decision.rejected]]
 value = "one-per-row-on-phones"

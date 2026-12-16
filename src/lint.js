@@ -8,12 +8,12 @@ let md = null;
 // opts: { themes, theme } as for render().
 export function lint(src, opts = {}) {
   if (!md) md = createMarkdown();
-  const env = { vdmdOptions: { themes: opts.themes, theme: opts.theme, extensions: opts.extensions } };
+  const env = { vdocmdOptions: { themes: opts.themes, theme: opts.theme, extensions: opts.extensions } };
   md.parse(String(src ?? ''), env);
-  return env.vdmd.warnings.map((w) => ({ ...w }));
+  return env.vdocmd.warnings.map((w) => ({ ...w }));
 }
 
-// W1xx (structure) and W3xx (nesting/children) make `vdmd lint` exit non-zero.
+// W1xx (structure) and W3xx (nesting/children) make `vdocmd lint` exit non-zero.
 export function isError(w) {
   return /^W[13]/.test(w.code);
 }

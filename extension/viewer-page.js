@@ -15,7 +15,7 @@
   fetch(u.href).then(async (res) => {
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const text = await res.text();
-    const name = decodeURIComponent(u.pathname.split('/').pop() || 'document.vdmd');
+    const name = decodeURIComponent(u.pathname.split('/').pop() || 'document.vdocmd');
     const dt = new DataTransfer();
     dt.items.add(new File([text], name, { type: 'text/plain' }));
     // theme files named by the document, from the same folder
@@ -40,7 +40,7 @@
         dt.items.add(new File([json], file.split('/').pop(), { type: 'application/json' }));
       } catch { /* theme stays missing */ }
     }
-    if (globalThis.VDMD_HOST) await globalThis.VDMD_HOST.ready;
+    if (globalThis.VDOCMD_HOST) await globalThis.VDOCMD_HOST.ready;
     const input = document.getElementById('vd-file');
     input.files = dt.files;
     input.dispatchEvent(new Event('change', { bubbles: true }));

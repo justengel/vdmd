@@ -55,11 +55,11 @@ describe('viewer Settings menu', () => {
     expect([...menu.querySelectorAll('input[name="vd-density"]')].map((i) => i.value)).toEqual(['compact', 'comfortable', 'spacious']);
   });
 
-  it('shows the vdmd version and writes it to the generator meta tag', () => {
+  it('shows the vdocmd version and writes it to the generator meta tag', () => {
     const { doc } = view();
-    expect(doc.getElementById('vd-about').textContent.trim()).toBe(`About: vdmd v${VERSION}`);
-    expect(doc.querySelector('meta[name="generator"]').getAttribute('content')).toBe(`vdmd ${VERSION}`);
-    for (const html of Object.values(pages)) expect(html).toContain(`<meta name="generator" content="vdmd ${VERSION}">`);
+    expect(doc.getElementById('vd-about').textContent.trim()).toBe(`About: vdocmd v${VERSION}`);
+    expect(doc.querySelector('meta[name="generator"]').getAttribute('content')).toBe(`vdocmd ${VERSION}`);
+    for (const html of Object.values(pages)) expect(html).toContain(`<meta name="generator" content="vdocmd ${VERSION}">`);
   });
 
   it('Dark applies immediately on a document with its own theme, and is remembered', () => {
@@ -69,8 +69,8 @@ describe('viewer Settings menu', () => {
     pick(doc, win, 'vd-mode', 'dark');
     expect(theme(doc)).toBe(before);
     expect(doc.documentElement.getAttribute('data-vd-scheme')).toBe('dark');
-    expect(win.localStorage.getItem('vdmd:mode')).toBe('dark');
-    const again = view('design-review.html', { 'vdmd:mode': 'dark' });
+    expect(win.localStorage.getItem('vdocmd:mode')).toBe('dark');
+    const again = view('design-review.html', { 'vdocmd:mode': 'dark' });
     expect(theme(again.doc)).toBe(before);
     expect(again.doc.documentElement.getAttribute('data-vd-scheme')).toBe('dark');
     expect(again.doc.querySelector('input[name="vd-mode"][value="dark"]').checked).toBe(true);
@@ -81,10 +81,10 @@ describe('viewer Settings menu', () => {
     pick(doc, win, 'vd-mode', 'dark');
     pick(doc, win, 'vd-mode', 'light');
     expect(theme(doc)).not.toBe('dark');
-    expect(win.localStorage.getItem('vdmd:mode')).toBe('light');
+    expect(win.localStorage.getItem('vdocmd:mode')).toBe('light');
     pick(doc, win, 'vd-mode', 'auto');
     expect(theme(doc)).toBe('slate');
-    expect(win.localStorage.getItem('vdmd:mode')).toBeNull();
+    expect(win.localStorage.getItem('vdocmd:mode')).toBeNull();
   });
 
   it('sections that name their own theme keep it in Dark and Light mode', () => {
@@ -101,10 +101,10 @@ describe('viewer Settings menu', () => {
     expect(doc.documentElement.getAttribute('data-vd-density')).toBe('comfortable');
     pick(doc, win, 'vd-density', 'compact');
     expect(doc.documentElement.getAttribute('data-vd-density')).toBe('compact');
-    expect(win.localStorage.getItem('vdmd:density')).toBe('compact');
+    expect(win.localStorage.getItem('vdocmd:density')).toBe('compact');
     pick(doc, win, 'vd-fontsize', 'large');
     expect(doc.documentElement.getAttribute('data-vd-font')).toBe('large');
-    const again = view('showcase.html', { 'vdmd:density': 'spacious', 'vdmd:font-size': 'small' });
+    const again = view('showcase.html', { 'vdocmd:density': 'spacious', 'vdocmd:font-size': 'small' });
     expect(again.doc.documentElement.getAttribute('data-vd-density')).toBe('spacious');
     expect(again.doc.documentElement.getAttribute('data-vd-font')).toBe('small');
   });
@@ -114,11 +114,11 @@ describe('Auto shows the active theme as designed', () => {
   const scheme = (doc) => doc.documentElement.getAttribute('data-vd-scheme');
   const note = (doc) => doc.getElementById('vd-theme-note').textContent;
   it('a theme the reader picked keeps its own scheme under Auto on a dark system', () => {
-    const { doc } = view('showcase.html', { 'vdmd:theme': 'clean' }, { systemDark: true });
+    const { doc } = view('showcase.html', { 'vdocmd:theme': 'clean' }, { systemDark: true });
     expect(doc.documentElement.getAttribute('data-vd-theme')).toBe('clean');
     expect(scheme(doc)).toBe('light');
     expect(note(doc)).toBe("Theme: Clean (you picked) · Light (the theme's own)");
-    const d = view('showcase.html', { 'vdmd:theme': 'dark' }, { systemDark: false });
+    const d = view('showcase.html', { 'vdocmd:theme': 'dark' }, { systemDark: false });
     expect(scheme(d.doc)).toBe('dark');
   });
   it('a document theme also keeps its own scheme under Auto', () => {
@@ -132,7 +132,7 @@ describe('Auto shows the active theme as designed', () => {
     expect(note(doc)).toBe('Theme: Clean (default) · Dark (from your system)');
   });
   it('Light and Dark force that variant of the active theme, sections included', () => {
-    const { doc, win } = view('showcase.html', { 'vdmd:theme': 'clean' }, { systemDark: false });
+    const { doc, win } = view('showcase.html', { 'vdocmd:theme': 'clean' }, { systemDark: false });
     pick(doc, win, 'vd-mode', 'dark');
     expect(scheme(doc)).toBe('dark');
     expect(note(doc)).toBe('Theme: Clean (you picked) · Dark (you picked)');

@@ -1,13 +1,13 @@
 #!/usr/bin/env node
-// vdmd CLI
-//   vdmd fmt <file> [--write]
-//   vdmd lint <file> [--theme FILE]
-//   vdmd lint <NAME.theme.json>          check a theme file (§9.2)
-//   vdmd render <file> [--theme FILE] [-o out.html]
-//   vdmd register | vdmd unregister
-//   vdmd open <file> [--browser brave|chrome|edge|firefox|<path>] [--watch] [--no-open]
-//   vdmd ext pack <folder> | ext add <folder|NAME.vdmd-ext.json> | ext list | ext remove <name>
-//   vdmd check <file> [--json] | vdmd help [--json] | vdmd init
+// vdocmd CLI
+//   vdocmd fmt <file> [--write]
+//   vdocmd lint <file> [--theme FILE]
+//   vdocmd lint <NAME.theme.json>          check a theme file (§9.2)
+//   vdocmd render <file> [--theme FILE] [-o out.html]
+//   vdocmd register | vdocmd unregister
+//   vdocmd open <file> [--browser brave|chrome|edge|firefox|<path>] [--watch] [--no-open]
+//   vdocmd ext pack <folder> | ext add <folder|NAME.vdocmd-ext.json> | ext list | ext remove <name>
+//   vdocmd check <file> [--json] | vdocmd help [--json] | vdocmd init
 // Themes named in front matter are read from NAME.theme.json next to the
 // document (or a ./relative path inside its folder); --theme names a file
 // directly and overrides the document's `theme:`.
@@ -19,18 +19,18 @@ import { fileThemeResolver, readThemeFile } from '../src/themes-node.js';
 import { validateTheme } from '../src/themes.js';
 
 const USAGE = `usage:
-  vdmd check <file> [--json]   warnings with codes, lines and a fix each (for agents)
-  vdmd help [--json]           the format guide, with the themes and extensions on this machine
-  vdmd init                    add or update the vdmd section in ./AGENTS.md
-  vdmd fmt <file> [--write]
-  vdmd lint <file> [--theme FILE]
-  vdmd lint <NAME.theme.json>
-  vdmd render <file> [--theme FILE] [-o out.html]
-  vdmd open <file> [--browser brave|chrome|edge|firefox|<path>] [--watch] [--no-open]
-  vdmd register | vdmd unregister   (.vdmd file association for this user; Windows, Linux)
-  vdmd ext pack <folder> [-o NAME.vdmd-ext.json]
-  vdmd ext add <folder | NAME.vdmd-ext.json> [--replace]
-  vdmd ext list | vdmd ext remove <name>   (local extensions for vdmd open)
+  vdocmd check <file> [--json]   warnings with codes, lines and a fix each (for agents)
+  vdocmd help [--json]           the format guide, with the themes and extensions on this machine
+  vdocmd init                    add or update the vdocmd section in ./AGENTS.md
+  vdocmd fmt <file> [--write]
+  vdocmd lint <file> [--theme FILE]
+  vdocmd lint <NAME.theme.json>
+  vdocmd render <file> [--theme FILE] [-o out.html]
+  vdocmd open <file> [--browser brave|chrome|edge|firefox|<path>] [--watch] [--no-open]
+  vdocmd register | vdocmd unregister   (.vdocmd file association for this user; Windows, Linux)
+  vdocmd ext pack <folder> [-o NAME.vdocmd-ext.json]
+  vdocmd ext add <folder | NAME.vdocmd-ext.json> [--replace]
+  vdocmd ext list | vdocmd ext remove <name>   (local extensions for vdocmd open)
 open writes a self-contained viewer page to the OS temp folder and opens it
 in the default browser (or the browser named by --browser). --watch re-renders
 on save; the page reloads itself every 2 seconds. --no-open only writes the page.`;
@@ -46,7 +46,7 @@ async function openMain(rest) {
     else if (a.startsWith('--browser=')) browser = a.slice('--browser='.length);
     else if (a === '--watch') watching = true;
     else if (a === '--no-open') launchBrowser = false;
-    else if (a.startsWith('-')) { process.stderr.write(`vdmd open: unknown option ${a}\n` + USAGE + '\n'); return 2; }
+    else if (a.startsWith('-')) { process.stderr.write(`vdocmd open: unknown option ${a}\n` + USAGE + '\n'); return 2; }
     else files.push(a);
   }
   if (files.length !== 1 || (rest.includes('--browser') && !browser)) {
@@ -54,14 +54,14 @@ async function openMain(rest) {
     return 2;
   }
   if (!existsSync(files[0])) {
-    process.stderr.write(`vdmd: cannot read ${files[0]}\n`);
+    process.stderr.write(`vdocmd: cannot read ${files[0]}\n`);
     return 2;
   }
   const { openDocument } = await import('../src/open-node.js');
   try {
     await openDocument(files[0], { browser, watch: watching, launchBrowser, log: (m) => process.stdout.write(m + '\n') });
   } catch (e) {
-    process.stderr.write(`vdmd: ${e.message}\n`);
+    process.stderr.write(`vdocmd: ${e.message}\n`);
     return 1;
   }
   return 0;
@@ -102,7 +102,7 @@ async function extMain(rest) {
     if (sub === 'list' && !arg) {
       const list = L.listExtensions();
       if (!list.length) process.stdout.write('no local extensions in ' + L.extensionsDir() + '\n');
-      for (const e of list) process.stdout.write(e.name + ' ' + e.version + (e.changed ? '  (changed since it was added; run vdmd ext add again)' : '') + '\n');
+      for (const e of list) process.stdout.write(e.name + ' ' + e.version + (e.changed ? '  (changed since it was added; run vdocmd ext add again)' : '') + '\n');
       return 0;
     }
     if (sub === 'add' && arg) {
@@ -122,13 +122,13 @@ async function extMain(rest) {
     }
     if (sub === 'pack' && arg) {
       const pkg = await L.packExtension(arg);
-      const out = more[0] === '-o' && more[1] ? more[1] : pkg.manifest.name + '.vdmd-ext.json';
+      const out = more[0] === '-o' && more[1] ? more[1] : pkg.manifest.name + '.vdocmd-ext.json';
       writeFileSync(out, JSON.stringify(pkg, null, 1) + '\n');
       process.stdout.write(out + '\n');
       return 0;
     }
   } catch (e) {
-    process.stderr.write('vdmd ext: ' + e.message + '\n');
+    process.stderr.write('vdocmd ext: ' + e.message + '\n');
     return 1;
   }
   process.stderr.write(USAGE + '\n');
@@ -157,7 +157,7 @@ async function describeMain(cmd, rest) {
     const before = existsSync(path) ? readFileSync(path, 'utf8') : '';
     const after = D.updateAgentsMd(before, GUIDE_URL);
     if (after !== before) writeFileSync(path, after);
-    process.stdout.write((before ? (after === before ? 'AGENTS.md is up to date' : 'updated the vdmd section in AGENTS.md') : 'created AGENTS.md') + '\n');
+    process.stdout.write((before ? (after === before ? 'AGENTS.md is up to date' : 'updated the vdocmd section in AGENTS.md') : 'created AGENTS.md') + '\n');
     return 0;
   }
   const json = rest.includes('--json');
@@ -169,7 +169,7 @@ async function describeMain(cmd, rest) {
     if (files.length) { process.stderr.write(USAGE + '\n'); return 2; }
     const { BUILTIN_THEMES } = await import('../src/themes.js');
     const themes = Object.fromEntries(Object.entries(BUILTIN_THEMES).map(([k, t]) => [k, { description: 'built-in theme', tokens: t.tokens || t }]));
-    const d = D.describeFormat({ registry, themes, viewer: 'vdmd ' + pkg.version });
+    const d = D.describeFormat({ registry, themes, viewer: 'vdocmd ' + pkg.version });
     process.stdout.write(json ? JSON.stringify(d, null, 1) + '\n' : D.describeMarkdown(d) + '\nHosted guide: ' + GUIDE_URL + '\n');
     return 0;
   }
@@ -180,7 +180,7 @@ async function describeMain(cmd, rest) {
   try {
     src = readFileSync(file, 'utf8');
   } catch (e) {
-    process.stderr.write('vdmd: cannot read ' + file + ': ' + e.message + '\n');
+    process.stderr.write('vdocmd: cannot read ' + file + ': ' + e.message + '\n');
     return 2;
   }
   const ws = lint(src, { themes: fileThemeResolver(file), extensions: registry });
@@ -201,7 +201,7 @@ async function main(argv) {
     try {
       await registerCommand(cmd);
     } catch (e) {
-      process.stderr.write('vdmd: ' + e.message + '\n');
+      process.stderr.write('vdocmd: ' + e.message + '\n');
       return 1;
     }
     return 0;
@@ -240,7 +240,7 @@ async function main(argv) {
   try {
     src = readFileSync(file, 'utf8');
   } catch (e) {
-    process.stderr.write(`vdmd: cannot read ${file}: ${e.message}\n`);
+    process.stderr.write(`vdocmd: cannot read ${file}: ${e.message}\n`);
     return 2;
   }
   if (cmd === 'fmt') {
@@ -256,7 +256,7 @@ async function main(argv) {
     try {
       json = readThemeFile(themeFile);
     } catch (e) {
-      process.stderr.write(`vdmd: ${e.message}\n`);
+      process.stderr.write(`vdocmd: ${e.message}\n`);
       return 2;
     }
     const ref = basename(themeFile).replace(/\.theme\.json$/i, '').replace(/\.json$/i, '').toLowerCase().replace(/[^\w-]/g, '-') || 'theme';

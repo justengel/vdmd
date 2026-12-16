@@ -1,15 +1,15 @@
-// Local vdmd extensions on this machine (V2 stage 2, proposal §7).
-//   vdmd ext pack <folder>            -> NAME.vdmd-ext.json (one file: manifest, bundled code, css)
-//   vdmd ext add <folder | NAME.vdmd-ext.json>
-//   vdmd ext list | vdmd ext remove <name>
+// Local vdocmd extensions on this machine (V2 stage 2, proposal §7).
+//   vdocmd ext pack <folder>            -> NAME.vdocmd-ext.json (one file: manifest, bundled code, css)
+//   vdocmd ext add <folder | NAME.vdocmd-ext.json>
+//   vdocmd ext list | vdocmd ext remove <name>
 // Installed extensions live in one folder per extension under
-//   %LOCALAPPDATA%\vdmd-extensions\   (Windows)
-//   $XDG_DATA_HOME/vdmd-extensions/   or ~/.local/share/vdmd-extensions/ (macOS, Linux)
-// (VDMD_EXTENSIONS_DIR overrides it). Each folder holds entry.json (the
+//   %LOCALAPPDATA%\vdocmd-extensions\   (Windows)
+//   $XDG_DATA_HOME/vdocmd-extensions/   or ~/.local/share/vdocmd-extensions/ (macOS, Linux)
+// (VDOCMD_EXTENSIONS_DIR overrides it). Each folder holds entry.json (the
 // registry entry: manifest, css, SHA-256), code.js (the bundled code) and
 // sha256 (the recorded hash). It sits beside, not inside, the install folder,
-// so reinstalling vdmd keeps it. Adding never runs the code.
-// When a page is built for a document (vdmd open), only the extensions the
+// so reinstalling vdocmd keeps it. Adding never runs the code.
+// When a page is built for a document (vdocmd open), only the extensions the
 // document names are embedded, each checked against its recorded hash; a
 // changed file is left out and shows W606.
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, rmSync, statSync } from 'node:fs';
@@ -18,21 +18,21 @@ import { homedir } from 'node:os';
 import { createHash } from 'node:crypto';
 import { validateManifest, isExtensionName, UNSAFE_EXT_CSS, EXT_API } from './extensions.js';
 
-export const PACKAGE_FORMAT = 'vdmd-extension-package/1';
+export const PACKAGE_FORMAT = 'vdocmd-extension-package/1';
 const sha = (text) => 'sha256-' + createHash('sha256').update(text, 'utf8').digest('base64');
 
 export function extensionsDir(env = process.env, platform = process.platform) {
-  if (env.VDMD_EXTENSIONS_DIR) return resolve(env.VDMD_EXTENSIONS_DIR);
-  if (platform === 'win32') return join(env.LOCALAPPDATA || join(homedir(), 'AppData', 'Local'), 'vdmd-extensions');
-  return join(env.XDG_DATA_HOME || join(homedir(), '.local', 'share'), 'vdmd-extensions');
+  if (env.VDOCMD_EXTENSIONS_DIR) return resolve(env.VDOCMD_EXTENSIONS_DIR);
+  if (platform === 'win32') return join(env.LOCALAPPDATA || join(homedir(), 'AppData', 'Local'), 'vdocmd-extensions');
+  return join(env.XDG_DATA_HOME || join(homedir(), '.local', 'share'), 'vdocmd-extensions');
 }
 
-// Checks a package object (from pack or a .vdmd-ext.json file). Never runs code.
+// Checks a package object (from pack or a .vdocmd-ext.json file). Never runs code.
 export function checkPackage(pkg) {
-  if (!pkg || typeof pkg !== 'object' || pkg.format !== PACKAGE_FORMAT) throw new Error('not a vdmd extension package (format ' + PACKAGE_FORMAT + ')');
+  if (!pkg || typeof pkg !== 'object' || pkg.format !== PACKAGE_FORMAT) throw new Error('not a vdocmd extension package (format ' + PACKAGE_FORMAT + ')');
   const v = validateManifest(pkg.manifest, { source: 'local' });
   if (!v.ok) throw new Error('manifest:\n  - ' + v.errors.join('\n  - '));
-  if (v.manifest.vdmdApi !== EXT_API) throw new Error(v.manifest.name + ' needs vdmd API ' + v.manifest.vdmdApi + '; this vdmd has API ' + EXT_API);
+  if (v.manifest.vdocmdApi !== EXT_API) throw new Error(v.manifest.name + ' needs vdocmd API ' + v.manifest.vdocmdApi + '; this vdocmd has API ' + EXT_API);
   if (typeof pkg.code !== 'string' || !pkg.code || pkg.code.length > 5e6) throw new Error('code must be text');
   if (/<\/script|<!--|\ue000/i.test(pkg.code)) throw new Error('code may not contain "<\/script", "<!--" or U+E000');
   const css = typeof pkg.css === 'string' ? pkg.css : '';
@@ -67,7 +67,7 @@ export async function addExtension(path, { dir = extensionsDir(), replace = fals
   const name = p.manifest.name;
   if (!replace && existsSync(join(dir, name, 'entry.json'))) {
     const cur = readInstalled(name, { dir });
-    if (!cur.entry || cur.entry.hash !== sha(p.code)) throw new Error(name + ' is already installed; give your extension its own name, or run vdmd ext add --replace to update it');
+    if (!cur.entry || cur.entry.hash !== sha(p.code)) throw new Error(name + ' is already installed; give your extension its own name, or run vdocmd ext add --replace to update it');
   }
   const hash = sha(p.code);
   const target = join(dir, name);
@@ -126,11 +126,11 @@ export function localPageParts(src, { dir = extensionsDir() } = {}) {
     if (!r.entry) continue;
     list.push({ ...r.entry, changed: r.changed });
     if (r.code != null) {
-      holders.push('<script type="text/plain" id="vdmd-local-code-' + name + '">' + r.code + '<\/script>');
+      holders.push('<script type="text/plain" id="vdocmd-local-code-' + name + '">' + r.code + '<\/script>');
       hashes.push("'" + r.entry.hash + "'");
     }
   }
   if (!list.length) return null;
   const json = JSON.stringify(list).replace(/<\/script|<!--/gi, (m) => m.replace('<', '\\u003c'));
-  return { head: '<script type="application/json" id="vdmd-local-extensions">' + json + '<\/script>\n' + holders.join('\n'), hashes };
+  return { head: '<script type="application/json" id="vdocmd-local-extensions">' + json + '<\/script>\n' + holders.join('\n'), hashes };
 }

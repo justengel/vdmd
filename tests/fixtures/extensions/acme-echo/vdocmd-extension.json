@@ -1,7 +1,7 @@
 {
   "name": "acme-echo",
   "version": "1.0.0",
-  "vdmdApi": 2,
+  "vdocmdApi": 2,
   "entry": "acme-echo.js",
   "description": "test fixture: echoes its data",
   "style": "acme-echo.css",

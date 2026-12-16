@@ -12,4 +12,4 @@ body:
     id: proposal
     attributes:
       label: What would you like?
-      description: A short .vdmd example helps.
+      description: A short .vdocmd example helps.

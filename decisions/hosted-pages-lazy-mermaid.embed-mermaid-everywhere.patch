@@ -8,6 +8,6 @@ index 29da4c0..9f9d510 100644
    // lite single-file viewer leaves it out (diagrams show as code, W503).
 -  const mermaidTag = hosted
 +  const mermaidTag = false
-     ? `<script type="text/plain" id="vdmd-mermaid" data-src="${siteUrl}vdmd-mermaid.js" data-integrity="${mermaidHash}"></script>`
-     : `<script type="text/plain" id="vdmd-mermaid">${escapeEmbedded(mermaidJs)}</script>`;
+     ? `<script type="text/plain" id="vdocmd-mermaid" data-src="${siteUrl}vdocmd-mermaid.js" data-integrity="${mermaidHash}"></script>`
+     : `<script type="text/plain" id="vdocmd-mermaid">${escapeEmbedded(mermaidJs)}</script>`;
  

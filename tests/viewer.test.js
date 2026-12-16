@@ -21,7 +21,7 @@ function markupOnly(html) {
 }
 
 describe('dist files are self-contained', () => {
-  it.each(['vdmd-viewer.html', 'design-review.html', 'sloppy-ai.html'])('%s', (f) => {
+  it.each(['vdocmd-viewer.html', 'design-review.html', 'sloppy-ai.html'])('%s', (f) => {
     const html = read(f);
     const markup = markupOnly(html);
     // no external scripts, stylesheets or other fetched resources in the shell
@@ -33,7 +33,7 @@ describe('dist files are self-contained', () => {
     // every <script> opened is closed exactly once (no premature </script>)
     expect((html.match(/<script\b/gi) || []).length).toBe((html.match(/<\/script>/gi) || []).length);
     // bundle, styles and mermaid are inlined
-    expect(html).toContain('id="vdmd-mermaid"');
+    expect(html).toContain('id="vdocmd-mermaid"');
     expect(html).toContain('vd-tablist');
     expect(html).toMatch(/<style>[\s\S]*--vd-bg[\s\S]*<\/style>/);
     expect(html).toContain('Content-Security-Policy');
@@ -41,9 +41,9 @@ describe('dist files are self-contained', () => {
   });
 
   it('sample pages embed their source; the bare viewer does not', () => {
-    expect(read('vdmd-viewer.html')).not.toContain('id="vdmd-src"');
-    expect(read('design-review.html')).toContain('<script type="text/vdmd" id="vdmd-src" data-name="design-review.vdmd">');
-    expect(read('sloppy-ai.html')).toContain('data-name="sloppy-ai.vdmd"');
+    expect(read('vdocmd-viewer.html')).not.toContain('id="vdocmd-src"');
+    expect(read('design-review.html')).toContain('<script type="text/vdocmd" id="vdocmd-src" data-name="design-review.vdocmd">');
+    expect(read('sloppy-ai.html')).toContain('data-name="sloppy-ai.vdocmd"');
   });
 });
 
@@ -60,9 +60,9 @@ function load(html) {
 }
 
 function withSource(src) {
-  const html = read('vdmd-viewer.html');
-  const tag = `<script type="text/vdmd" id="vdmd-src" data-name="t.vdmd">\n${src.replace(/<(\/script|!--)/gi, '<\uE000$1')}</script>`;
-  return html.replace('<script type="text/plain" id="vdmd-mermaid">', () => `${tag}\n<script type="text/plain" id="vdmd-mermaid">`);
+  const html = read('vdocmd-viewer.html');
+  const tag = `<script type="text/vdocmd" id="vdocmd-src" data-name="t.vdocmd">\n${src.replace(/<(\/script|!--)/gi, '<\uE000$1')}</script>`;
+  return html.replace('<script type="text/plain" id="vdocmd-mermaid">', () => `${tag}\n<script type="text/plain" id="vdocmd-mermaid">`);
 }
 
 describe('jsdom smoke test: design-review.html', () => {

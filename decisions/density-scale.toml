@@ -6,8 +6,8 @@ decided_by = "agent"
 explain = "Density has three levels, compact, comfortable and spacious, and they mean the same thing in the viewer Settings, in a section and in a theme. Compact makes spacing tighter across the whole page, including margins, tables, callouts, code and headings, but text stays the same size and buttons stay easy to tap."
 impact = "medium"
 examples = [
-  { chosen = "::: section density=compact\n### Scope\n:::\n\nSettings > Density > Compact", lang = "vdmd" },
-  { alt = "::: section density=cozy", lang = "vdmd" },
+  { chosen = "::: section density=compact\n### Scope\n:::\n\nSettings > Density > Compact", lang = "vdocmd" },
+  { alt = "::: section density=cozy", lang = "vdocmd" },
   { before = "Compact: only card and metric padding and the gap between cards changed." },
   { after = "Compact: page margins, table cells, callouts, code blocks, headings and lists also tighten, from one spacing scale." },
 ]

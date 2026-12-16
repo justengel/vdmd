@@ -1,4 +1,4 @@
-// vdmd open: self-contained page in the OS temp folder, browser choice, --watch.
+// vdocmd open: self-contained page in the OS temp folder, browser choice, --watch.
 import { describe, it, expect } from 'vitest';
 import { execFileSync, spawn } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdtempSync, existsSync, copyFileSync, mkdirSync } from 'node:fs';
@@ -8,29 +8,29 @@ import { fileURLToPath } from 'node:url';
 import { browserCommand, outputDirFor } from '../src/open-node.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const cli = join(root, 'bin', 'vdmd.js');
+const cli = join(root, 'bin', 'vdocmd.js');
 const run = (args, opts = {}) => execFileSync(process.execPath, [cli, ...args], { cwd: root, encoding: 'utf8', ...opts });
 
-describe('vdmd open', () => {
+describe('vdocmd open', () => {
   it('writes a self-contained viewer page with the document embedded, in the temp folder', () => {
-    const out = run(['open', 'docs/samples/cheat-sheet.vdmd', '--no-open']).trim();
-    expect(out.startsWith(join(tmpdir(), 'vdmd-open'))).toBe(true);
+    const out = run(['open', 'docs/samples/cheat-sheet.vdocmd', '--no-open']).trim();
+    expect(out.startsWith(join(tmpdir(), 'vdocmd-open'))).toBe(true);
     const html = readFileSync(out, 'utf8');
-    expect(html).toContain('<script type="text/vdmd" id="vdmd-src" data-name="cheat-sheet.vdmd">');
+    expect(html).toContain('<script type="text/vdocmd" id="vdocmd-src" data-name="cheat-sheet.vdocmd">');
     expect(html).toContain('data-vd-theme-ref="brand"');
     expect(html).not.toContain('http-equiv="refresh"');
     expect(existsSync(join(dirname(out), 'images', 'flow.png'))).toBe(true);
   });
 
   it('gives files with the same name in different folders different output folders', () => {
-    const a = mkdtempSync(join(tmpdir(), 'vdmd-open-a-'));
-    const b = mkdtempSync(join(tmpdir(), 'vdmd-open-b-'));
-    expect(outputDirFor(join(a, 'notes.vdmd'))).not.toBe(outputDirFor(join(b, 'notes.vdmd')));
+    const a = mkdtempSync(join(tmpdir(), 'vdocmd-open-a-'));
+    const b = mkdtempSync(join(tmpdir(), 'vdocmd-open-b-'));
+    expect(outputDirFor(join(a, 'notes.vdocmd'))).not.toBe(outputDirFor(join(b, 'notes.vdocmd')));
   });
 
   it('--watch adds a reload of the page every 2 seconds and re-renders when the file is saved', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'vdmd-open-watch-'));
-    const doc = join(dir, 'watch.vdmd');
+    const dir = mkdtempSync(join(tmpdir(), 'vdocmd-open-watch-'));
+    const doc = join(dir, 'watch.vdocmd');
     writeFileSync(doc, '# First\n');
     const child = spawn(process.execPath, [cli, 'open', doc, '--no-open', '--watch'], { cwd: root });
     let stdout = '';
@@ -73,7 +73,7 @@ describe('vdmd open', () => {
   });
 
   it('missing file and unknown option exit 2', () => {
-    for (const args of [['open', 'does-not-exist.vdmd', '--no-open'], ['open', 'docs/samples/cheat-sheet.vdmd', '--no-open', '--bogus'], ['open']]) {
+    for (const args of [['open', 'does-not-exist.vdocmd', '--no-open'], ['open', 'docs/samples/cheat-sheet.vdocmd', '--no-open', '--bogus'], ['open']]) {
       let code = 0;
       try { run(args, { stdio: 'pipe' }); } catch (e) { code = e.status; }
       expect(code).toBe(2);
@@ -83,6 +83,6 @@ describe('vdmd open', () => {
   it('usage lists open', () => {
     let err = '';
     try { run([], { stdio: 'pipe' }); } catch (e) { err = String(e.stderr); }
-    expect(err).toContain('vdmd open <file>');
+    expect(err).toContain('vdocmd open <file>');
   });
 });

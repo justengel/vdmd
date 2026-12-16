@@ -11,7 +11,7 @@ test = "tests/decisions.test.js::exclude= is removed with no migration"
 explain = "The old exclude= table option is gone; write hide= instead. Because the format is not released yet there is no grace period: exclude= is simply ignored with a warning."
 impact = "medium"
 examples = [
-  { chosen = "::: table hide=Notes\n| Task | Notes |\n|---|---|\n| API | waiting |\n:::", alt = "::: table exclude=Notes\n(kept working for one more version, with a deprecation warning)", lang = "vdmd" },
+  { chosen = "::: table hide=Notes\n| Task | Notes |\n|---|---|\n| API | waiting |\n:::", alt = "::: table exclude=Notes\n(kept working for one more version, with a deprecation warning)", lang = "vdocmd" },
   { before = "::: table exclude=Notes\n| Task | Notes |\n|---|---|\n| API | waiting |\n:::", after = "Renders: the table with the Notes column still showing; lint W202 says exclude is an unknown option" },
 ]
 
@@ -29,7 +29,7 @@ test = "tests/decisions.test.js::callout tone is optional and the bare tone is c
 explain = "A callout can have a tone such as warning or tip, which sets its color and icon, but it does not need one. ::: callout warning is the preferred spelling, tone=warning also works, and a bare ::: callout is a plain neutral note."
 impact = "medium"
 examples = [
-  { chosen = "::: callout warning\n### Freeze window\nDon't deploy on Friday.\n:::\n::: callout\nA plain note.\n:::", alt = "::: callout tone=info\nA note.\n:::\n(every callout must name a tone; no plain note)", lang = "vdmd" },
+  { chosen = "::: callout warning\n### Freeze window\nDon't deploy on Friday.\n:::\n::: callout\nA plain note.\n:::", alt = "::: callout tone=info\nA note.\n:::\n(every callout must name a tone; no plain note)", lang = "vdocmd" },
   { before = "::: callout\nA plain note: no tone, neutral colors.\n:::", after = "Renders: a neutral gray box with no icon" },
 ]
 
@@ -47,7 +47,7 @@ test = "tests/decisions.test.js::callouts use the compact style"
 explain = "When fmt (the auto-formatter) tidies a callout, it writes it with no blank lines between the opener, title, text and closer. Both forms look the same on the page; this only affects how the source reads."
 impact = "medium"
 examples = [
-  { chosen = "::: callout warning\n### Freeze window\nDon't deploy on Friday.\n:::", alt = "::: callout warning\n\n### Freeze window\n\nDon't deploy on Friday.\n\n:::", lang = "vdmd" },
+  { chosen = "::: callout warning\n### Freeze window\nDon't deploy on Friday.\n:::", alt = "::: callout warning\n\n### Freeze window\n\nDon't deploy on Friday.\n\n:::", lang = "vdocmd" },
 ]
 
 [[decision.rejected]]
@@ -64,7 +64,7 @@ test = "tests/decisions.test.js::no auto-magic: the renderer never infers meanin
 explain = "The renderer only does what you wrote. A word like Done in a table stays plain text and +8% gets no arrow, unless you ask for a badge, color or arrow yourself."
 impact = "high"
 examples = [
-  { chosen = "| Task | Status |\n|---|---|\n| Docs | Done |\n| API | Blocked |", alt = "Same table, but Done automatically becomes a green pill and Blocked a red one", lang = "vdmd" },
+  { chosen = "| Task | Status |\n|---|---|\n| Docs | Done |\n| API | Blocked |", alt = "Same table, but Done automatically becomes a green pill and Blocked a red one", lang = "vdocmd" },
   { before = "[Done]{.badge .green} [+8%]{.up .green}", after = "Renders: a green Done pill and a green ▲ +8%; badges, colors and arrows appear only when written" },
 ]
 

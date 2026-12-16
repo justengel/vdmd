@@ -77,8 +77,8 @@ describe('renderer: source line ranges (render sourceMap option)', () => {
   it('is off by default: no attributes and otherwise byte-identical HTML', () => {
     expect(render(DOC).html).not.toContain('data-vd-');
     const files = [
-      ...readdirSync(join(root, 'docs', 'samples')).filter((f) => f.endsWith('.vdmd')).map((f) => join(root, 'docs', 'samples', f)),
-      ...readdirSync(join(root, 'tests', 'golden')).filter((f) => f.endsWith('.vdmd')).map((f) => join(root, 'tests', 'golden', f)),
+      ...readdirSync(join(root, 'docs', 'samples')).filter((f) => f.endsWith('.vdocmd')).map((f) => join(root, 'docs', 'samples', f)),
+      ...readdirSync(join(root, 'tests', 'golden')).filter((f) => f.endsWith('.vdocmd')).map((f) => join(root, 'tests', 'golden', f)),
     ];
     expect(files.length).toBeGreaterThan(40);
     for (const f of files) {
@@ -104,9 +104,9 @@ beforeAll(async () => {
 }, 120000);
 
 function view(src, { url = 'http://localhost/viewer.html', stored = null } = {}) {
-  const html = pages['vdmd-viewer.html'];
-  const tag = `<script type="text/vdmd" id="vdmd-src" data-name="t.vdmd">\n${src.replace(/<(\/script|!--)/gi, '<\uE000$1')}</script>`;
-  const page = html.replace('<script type="text/plain" id="vdmd-mermaid">', () => `${tag}\n<script type="text/plain" id="vdmd-mermaid">`);
+  const html = pages['vdocmd-viewer.html'];
+  const tag = `<script type="text/vdocmd" id="vdocmd-src" data-name="t.vdocmd">\n${src.replace(/<(\/script|!--)/gi, '<\uE000$1')}</script>`;
+  const page = html.replace('<script type="text/plain" id="vdocmd-mermaid">', () => `${tag}\n<script type="text/plain" id="vdocmd-mermaid">`);
   const errors = [];
   const vc = new VirtualConsole();
   vc.on('jsdomError', (e) => errors.push(String(e && e.message ? e.message : e)));
@@ -116,7 +116,7 @@ function view(src, { url = 'http://localhost/viewer.html', stored = null } = {})
     url,
     virtualConsole: vc,
     beforeParse(win) {
-      if (stored !== null) win.localStorage.setItem('vdmd:source-toggles', stored);
+      if (stored !== null) win.localStorage.setItem('vdocmd:source-toggles', stored);
     },
   });
   const doc = dom.window.document;
@@ -151,7 +151,7 @@ describe('viewer: source toggles are a hidden setting', () => {
     const ctx = view(DOC);
     turnOn(ctx);
     const { doc, win } = ctx;
-    expect(win.localStorage.getItem('vdmd:source-toggles')).toBe('1');
+    expect(win.localStorage.getItem('vdocmd:source-toggles')).toBe('1');
     expect(doc.querySelector('#vd-source-all-wrap').hidden).toBe(false);
     const names = btns(doc).map((b) => b.getAttribute('aria-label'));
     expect(names).toEqual([
@@ -277,7 +277,7 @@ describe('viewer: source toggles are a hidden setting', () => {
     expect(doc.querySelectorAll('.vd-src-bar, pre.vd-src')).toHaveLength(0);
     expect(doc.querySelector('#vd-doc').innerHTML).toBe(before);
     expect(doc.querySelector('#vd-source-all-wrap').hidden).toBe(true);
-    expect(win.localStorage.getItem('vdmd:source-toggles')).toBeNull();
+    expect(win.localStorage.getItem('vdocmd:source-toggles')).toBeNull();
   });
 
   it('a saved setting turns the toggles on at load', () => {
@@ -292,7 +292,7 @@ describe('viewer: source toggles are a hidden setting', () => {
       const { doc, win } = view(DOC, { url });
       expect(btns(doc).length).toBeGreaterThan(0);
       expect(doc.querySelector('#vd-source-setting').checked).toBe(true);
-      expect(win.localStorage.getItem('vdmd:source-toggles')).toBeNull();
+      expect(win.localStorage.getItem('vdocmd:source-toggles')).toBeNull();
     },
   );
 

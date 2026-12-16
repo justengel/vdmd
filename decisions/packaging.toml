@@ -1,16 +1,16 @@
 [[decision]]
 id = "packaging-one-line-installers"
-rule = "Users install vdmd with one line that downloads the latest GitHub Release asset, per user, with no admin and no Node: Windows `irm https://github.com/justengel/vdmd/releases/latest/download/install.ps1 | iex` puts the bundle in %LOCALAPPDATA%\\vdmd and runs install.cmd --path; macOS/Linux `curl -fsSL https://github.com/justengel/vdmd/releases/latest/download/install.sh | sh` puts vdmd.sh in ~/.local/share/vdmd and a vdmd wrapper in ~/.local/bin. install.ps1 and install.sh are attached to each release by release.yml. VDMD_RELEASE_BASE can point the download at a local folder or another URL for testing."
+rule = "Users install vdocmd with one line that downloads the latest GitHub Release asset, per user, with no admin and no Node: Windows `irm https://github.com/justengel/vdmd/releases/latest/download/install.ps1 | iex` puts the bundle in %LOCALAPPDATA%\\vdocmd and runs install.cmd --path; macOS/Linux `curl -fsSL https://github.com/justengel/vdmd/releases/latest/download/install.sh | sh` puts vdocmd.sh in ~/.local/share/vdocmd and a vdocmd wrapper in ~/.local/bin. install.ps1 and install.sh are attached to each release by release.yml. VDOCMD_RELEASE_BASE can point the download at a local folder or another URL for testing."
 why = "The owner wants installing to be unbelievably simple and does not want Node or a server. One line that fetches the prebuilt release keeps the download small to describe and needs nothing installed first."
 decided_by = "agent"
-explain = "To install, a user pastes one line into a terminal. It downloads the latest release from GitHub and sets up double-click and the vdmd command for that user only, without admin rights and without Node."
+explain = "To install, a user pastes one line into a terminal. It downloads the latest release from GitHub and sets up double-click and the vdocmd command for that user only, without admin rights and without Node."
 impact = "high"
 examples = [
   { chosen = "Windows: irm https://github.com/justengel/vdmd/releases/latest/download/install.ps1 | iex", lang = "text" },
   { chosen = "macOS/Linux: curl -fsSL https://github.com/justengel/vdmd/releases/latest/download/install.sh | sh", lang = "text" },
   { alt = "Download a zip by hand, unzip it, then run install.cmd --path yourself." },
-  { before = "No vdmd command, and double-clicking a .vdmd opens it as text or not at all." },
-  { after = "After the one line and a new terminal: double-click a .vdmd, or run vdmd file.vdmd." },
+  { before = "No vdocmd command, and double-clicking a .vdocmd opens it as text or not at all." },
+  { after = "After the one line and a new terminal: double-click a .vdocmd, or run vdocmd file.vdocmd." },
 ]
 
 [[decision.rejected]]
@@ -19,17 +19,17 @@ why = "Only offer the zip downloads. Works, but the user has to find the release
 
 [[decision.rejected]]
 value = "npm-global-install-as-main-path"
-why = "Make npm install -g vdmd the main install. Requires Node, which the owner does not want users to need."
+why = "Make npm install -g vdocmd the main install. Requires Node, which the owner does not want users to need."
 
 [[decision]]
 id = "packaging-npm-and-store-later"
-rule = "The npm package stays usable for Node users (package.json bin vdmd, a files whitelist of bin, src, scripts/build-viewer.js, viewer and assets, and esbuild and mermaid as runtime dependencies so `vdmd open` works) and private is false, but it is not published. The browser extension is not listed in any store. Store assets (128px icon, 1280x800 screenshot, short description) are prepared in extension/store/ and left out of the extension zip. Publishing to npm and listing in the Chrome Web Store are later steps that need the owner's accounts."
-why = "Node users should keep npx vdmd, but publishing and store listings are account actions the owner has not asked for yet."
+rule = "The npm package stays usable for Node users (package.json bin vdocmd, a files whitelist of bin, src, scripts/build-viewer.js, viewer and assets, and esbuild and mermaid as runtime dependencies so `vdocmd open` works) and private is false, but it is not published. The browser extension is not listed in any store. Store assets (128px icon, 1280x800 screenshot, short description) are prepared in extension/store/ and left out of the extension zip. Publishing to npm and listing in the Chrome Web Store are later steps that need the owner's accounts."
+why = "Node users should keep npx vdocmd, but publishing and store listings are account actions the owner has not asked for yet."
 decided_by = "agent"
-explain = "People who already use Node can use npx vdmd once it is published. It is ready but not published, and the browser extension is not in a store. Both wait for the owner's accounts."
+explain = "People who already use Node can use npx vdocmd once it is published. It is ready but not published, and the browser extension is not in a store. Both wait for the owner's accounts."
 impact = "medium"
 examples = [
-  { chosen = "npx vdmd open file.vdmd   (after vdmd is published to npm)", lang = "text" },
+  { chosen = "npx vdocmd open file.vdocmd   (after vdocmd is published to npm)", lang = "text" },
   { alt = "Publish to npm and the Chrome Web Store now." },
 ]
 

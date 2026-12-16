@@ -6,7 +6,7 @@
   'use strict';
   let loaded = false;
   window.addEventListener('message', (e) => {
-    if (loaded || e.source !== parent || !e.data || e.data.type !== 'vdmd-ext-render' || typeof e.data.code !== 'string') return;
+    if (loaded || e.source !== parent || !e.data || e.data.type !== 'vdocmd-ext-render' || typeof e.data.code !== 'string') return;
     loaded = true;
     try { (0, eval)(e.data.code); } catch { /* the bootstrap reports "did not load" */ }
   });

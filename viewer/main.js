@@ -1,8 +1,8 @@
-// vdmd single-file viewer (browser entry, bundled by scripts/build-viewer.js).
+// vdocmd single-file viewer (browser entry, bundled by scripts/build-viewer.js).
 //
-// Load order: embedded <script type="text/vdmd" id="vdmd-src"> > ?src= (fetch)
+// Load order: embedded <script type="text/vdocmd" id="vdocmd-src"> > ?src= (fetch)
 // > drag-and-drop / Open file. Documents are rendered with markdown-it
-// (html:false) + the vdmd plugin and passed through DOMPurify; everything
+// (html:false) + the vdocmd plugin and passed through DOMPurify; everything
 // interactive below is added by this script AFTER sanitising, so a document can
 // never inject scripts, styles or controls of its own.
 
@@ -18,13 +18,13 @@ import { BUILTIN_THEMES } from '../src/themes.js';
 // proposal): a document or a URL can't change them.
 const SETTINGS = pageSettings();
 
-const LS_THEME = 'vdmd:theme';
-const LS_LIGHT_THEME = 'vdmd:light-theme'; // last light theme, restored when leaving dark
-const LS_MODE = 'vdmd:mode'; // auto | light | dark
-const LS_DENSITY = 'vdmd:density'; // compact | comfortable | spacious
-const LS_FONT = 'vdmd:font-size'; // small | medium | large
-const LS_FILE_THEMES = 'vdmd:themes';
-const LS_SOURCE = 'vdmd:source-toggles';
+const LS_THEME = 'vdocmd:theme';
+const LS_LIGHT_THEME = 'vdocmd:light-theme'; // last light theme, restored when leaving dark
+const LS_MODE = 'vdocmd:mode'; // auto | light | dark
+const LS_DENSITY = 'vdocmd:density'; // compact | comfortable | spacious
+const LS_FONT = 'vdocmd:font-size'; // small | medium | large
+const LS_FILE_THEMES = 'vdocmd:themes';
+const LS_SOURCE = 'vdocmd:source-toggles';
 const BARE_THEME_RE = /^[a-z0-9][\w-]*$/;
 
 const sanitize = makeSanitizer(DOMPurify);
@@ -972,9 +972,9 @@ function enhanceTables(root) {
 // mermaid (inlined, evaluated lazily and only when the document has a diagram)
 
 let mermaidApi = null;
-// Where a separate vdmd-mermaid.js may come from: the page's own origin
+// Where a separate vdocmd-mermaid.js may come from: the page's own origin
 // (hosted builds; exact URL in the CSP plus Subresource Integrity) or a file:
-// URL next to a local split page (vdmd-open.exe). Anything else is refused.
+// URL next to a local split page (vdocmd-open.exe). Anything else is refused.
 export function mermaidFileUrl(src, loc = window.location) {
   let u;
   try {
@@ -984,14 +984,14 @@ export function mermaidFileUrl(src, loc = window.location) {
   }
   if (u.protocol === 'file:') return loc.protocol === 'file:' ? u : null;
   if (!/^https?:$/.test(u.protocol) || u.origin !== loc.origin || u.search || u.hash) return null;
-  return /\/vdmd-mermaid\.js$/.test(u.pathname) ? u : null;
+  return /\/vdocmd-mermaid\.js$/.test(u.pathname) ? u : null;
 }
 // true when this build carries no Mermaid at all (the lite single-file viewer)
-export const mermaidIncluded = () => !!(window.mermaid || document.getElementById('vdmd-mermaid'));
+export const mermaidIncluded = () => !!(window.mermaid || document.getElementById('vdocmd-mermaid'));
 function loadMermaid() {
   if (mermaidApi) return mermaidApi;
   if (window.mermaid) return (mermaidApi = window.mermaid);
-  const holder = document.getElementById('vdmd-mermaid');
+  const holder = document.getElementById('vdocmd-mermaid');
   if (!holder) return null;
   // Hosted and split builds: mermaid is a separate file, fetched the first
   // time a document has a diagram.
@@ -1272,7 +1272,7 @@ export function showDocument(src, name) {
   $('#vd-empty').hidden = true;
   doc.hidden = false;
   const h1 = $('h1', doc);
-  document.title = (h1 ? h1.textContent.trim() : name) || 'vdmd viewer';
+  document.title = (h1 ? h1.textContent.trim() : name) || 'vdocmd viewer';
   const fn = $('#vd-filename');
   if (fn) fn.textContent = name || '';
   applyTheme();
@@ -1511,8 +1511,8 @@ async function readFiles(list) {
 
 async function readFile(file) {
   if (!file) return;
-  if (!/\.(vdmd|md|markdown|txt)$/i.test(file.name)) {
-    showMessage(document.createTextNode(`“${file.name}” is not a .vdmd or .md file.`));
+  if (!/\.(vdocmd|md|markdown|txt)$/i.test(file.name)) {
+    showMessage(document.createTextNode(`“${file.name}” is not a .vdocmd or .md file.`));
     return;
   }
   const text = await file.text();
@@ -1604,7 +1604,7 @@ function initToolbar() {
   });
 }
 
-// Self-description (vdmd describe): what this viewer actually has. Built
+// Self-description (vdocmd describe): what this viewer actually has. Built
 // from the live registry and theme list; plain data, shown as text only.
 function currentDescription() {
   const themes = {};
@@ -1617,15 +1617,15 @@ function currentDescription() {
   return describeFormat({ registry: pageExtensions(), themes, viewer: gen ? gen.getAttribute('content') : '' });
 }
 export function showGuide() {
-  return showDocument(describeMarkdown(currentDescription()), 'vdmd format guide');
+  return showDocument(describeMarkdown(currentDescription()), 'vdocmd format guide');
 }
 export function helpRequested(loc = window.location) {
   return new URLSearchParams(loc.search).has('help') || loc.hash === '#help';
 }
 function initDescribe() {
   try {
-    Object.defineProperty(window, 'vdmd', { value: Object.freeze({ describe: () => JSON.parse(JSON.stringify(currentDescription())), guide: () => describeMarkdown(currentDescription()) }), configurable: false });
-    console.info('vdmd: window.vdmd.describe() returns the format guide of this viewer as JSON (blocks, options, warning codes, themes, extensions); add ?help to the address to read it.');
+    Object.defineProperty(window, 'vdocmd', { value: Object.freeze({ describe: () => JSON.parse(JSON.stringify(currentDescription())), guide: () => describeMarkdown(currentDescription()) }), configurable: false });
+    console.info('vdocmd: window.vdocmd.describe() returns the format guide of this viewer as JSON (blocks, options, warning codes, themes, extensions); add ?help to the address to read it.');
   } catch { /* already defined */ }
   const btn = $('#vd-guide');
   if (btn) btn.addEventListener('click', () => { const m = $('#vd-settings'); if (m) m.open = false; showGuide(); });
@@ -1642,7 +1642,7 @@ async function boot() {
   initDescribe();
   applyTheme();
   if (helpRequested()) return showGuide();
-  const embedded = document.getElementById('vdmd-src');
+  const embedded = document.getElementById('vdocmd-src');
   if (embedded && embedded.textContent.trim()) {
     return showDocument(unescapeEmbedded(embedded.textContent).replace(/^\n/, ''), embedded.getAttribute('data-name') || '');
   }
@@ -1662,7 +1662,7 @@ async function boot() {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       state.srcUrl = srcUrl.href;
       const text = await res.text();
-      const name = decodeURIComponent(srcUrl.pathname.split('/').pop() || 'document.vdmd');
+      const name = decodeURIComponent(srcUrl.pathname.split('/').pop() || 'document.vdocmd');
       await showDocument(text, name);
       if (await fetchMissingThemes(state.lastRender || {})) await showDocument(text, name);
       return;

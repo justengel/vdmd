@@ -31,9 +31,9 @@ function load(html) {
 }
 
 function view(src) {
-  const html = pages['vdmd-viewer.html'];
-  const tag = `<script type="text/vdmd" id="vdmd-src" data-name="t.vdmd">\n${src.replace(/<(\/script|!--)/gi, '<\uE000$1')}</script>`;
-  return load(html.replace('<script type="text/plain" id="vdmd-mermaid">', () => `${tag}\n<script type="text/plain" id="vdmd-mermaid">`));
+  const html = pages['vdocmd-viewer.html'];
+  const tag = `<script type="text/vdocmd" id="vdocmd-src" data-name="t.vdocmd">\n${src.replace(/<(\/script|!--)/gi, '<\uE000$1')}</script>`;
+  return load(html.replace('<script type="text/plain" id="vdocmd-mermaid">', () => `${tag}\n<script type="text/plain" id="vdocmd-mermaid">`));
 }
 
 const realErrors = (errors) => errors.filter((e) => !/mermaid|getBBox|getComputedTextLength|SVG/i.test(e));

@@ -7,7 +7,7 @@ test = "tests/pdt-behavior.test.js::pdt: content before the first child is an in
 explain = "In blocks made of cards, tabs or columns, any text before the first card title is shown as an intro above the cards. It is never dropped or turned into an extra untitled card."
 impact = "high"
 examples = [
-  { chosen = "::: cards\nTwo teams own this launch.\n\n### Build\nShips the parser.\n### QA\nOwns the tests.\n:::", alt = "Same text: the sentence becomes a first card with no title", lang = "vdmd" },
+  { chosen = "::: cards\nTwo teams own this launch.\n\n### Build\nShips the parser.\n### QA\nOwns the tests.\n:::", alt = "Same text: the sentence becomes a first card with no title", lang = "vdocmd" },
   { before = "::: cards\nTwo teams own this launch.\n\n### Build\nShips the parser.\n:::", after = "Renders: the sentence as an intro line above the Build card" },
 ]
 
@@ -25,7 +25,7 @@ test = "tests/pdt-behavior.test.js::pdt: amber is an alias of yellow"
 explain = "The color word amber still works and means exactly the same as yellow. Older drafts used amber, so those documents keep their colors."
 impact = "medium"
 examples = [
-  { chosen = "[At risk]{.badge .amber}", alt = "[At risk]{.badge .amber}  -> amber unknown: plain gray badge with lint W209", lang = "vdmd" },
+  { chosen = "[At risk]{.badge .amber}", alt = "[At risk]{.badge .amber}  -> amber unknown: plain gray badge with lint W209", lang = "vdocmd" },
   { before = "[At risk]{.badge .amber}", after = "Renders: a yellow pill badge reading At risk (same as .yellow)" },
 ]
 
@@ -43,7 +43,7 @@ test = "tests/pdt-behavior.test.js::pdt: style values may use theme-defined clas
 explain = "A named style can use words your theme defines, like brand, as well as the built-in words. So Launch: badge brand gives a badge in your brand colors."
 impact = "high"
 examples = [
-  { chosen = "---\ntheme: brand\nstyles:\n  status:\n    Launch: badge brand\n---", alt = "Same, but brand is refused (lint W214) because only built-in words are allowed", lang = "vdmd" },
+  { chosen = "---\ntheme: brand\nstyles:\n  status:\n    Launch: badge brand\n---", alt = "Same, but brand is refused (lint W214) because only built-in words are allowed", lang = "vdocmd" },
   { before = "::: table style=status\n| Item | Status |\n|---|---|\n| Launch page | Launch |\n:::", after = "Renders: Launch as a pill in the theme's brand colors (white on blue in brand.theme.json)" },
 ]
 
@@ -61,7 +61,7 @@ test = "tests/pdt-behavior.test.js::pdt: mark span is not a highlight"
 explain = "Only .highlight highlights text; the older .mark word no longer does anything. One word per effect keeps the vocabulary small."
 impact = "medium"
 examples = [
-  { chosen = "[sign off by Jan 8]{.highlight}", alt = "[sign off by Jan 8]{.mark}  (also highlights)", lang = "vdmd" },
+  { chosen = "[sign off by Jan 8]{.highlight}", alt = "[sign off by Jan 8]{.mark}  (also highlights)", lang = "vdocmd" },
   { before = "[sign off by Jan 8]{.mark}", after = "Renders: plain text, with lint W209 (unknown span word .mark)" },
 ]
 

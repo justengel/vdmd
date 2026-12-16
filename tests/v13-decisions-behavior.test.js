@@ -10,7 +10,7 @@ import { render, lint, fmt, fileThemeResolver, validateTheme } from '../src/inde
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const fx = join(root, 'tests', 'fixtures', 'theme-doc');
-const themes = fileThemeResolver(join(fx, 'report.vdmd'));
+const themes = fileThemeResolver(join(fx, 'report.vdocmd'));
 const out = (src, opts = {}) => render(src, { sanitize: true, ...opts });
 const html = (src, opts) => out(src, opts).html;
 const codes = (src, opts) => lint(src, opts).map((w) => w.code);
@@ -315,13 +315,13 @@ describe('Decided (rev 3): a metrics block on spans, with no change=, trend= or 
   });
 });
 
-describe('Decided (rev 3): the format is called vdoc markdown; files keep .vdmd', () => {
+describe('Decided (rev 3): the format is called vdocmd; files keep .vdocmd', () => {
   it('SPEC.md and README.md use the new name', () => {
-    expect(readFileSync(join(root, 'SPEC.md'), 'utf8')).toMatch(/^# vdoc markdown V1\.3/);
-    expect(readFileSync(join(root, 'README.md'), 'utf8')).toMatch(/^# vdoc markdown/);
+    expect(readFileSync(join(root, 'SPEC.md'), 'utf8')).toMatch(/^# vdocmd V1\.3/);
+    expect(readFileSync(join(root, 'README.md'), 'utf8')).toMatch(/^# vdocmd/);
   });
-  it('samples keep the .vdmd extension', () => {
-    expect(readdirSync(join(root, 'docs', 'samples')).filter((f) => f.endsWith('.vdmd')).length).toBeGreaterThan(0);
+  it('samples keep the .vdocmd extension', () => {
+    expect(readdirSync(join(root, 'docs', 'samples')).filter((f) => f.endsWith('.vdocmd')).length).toBeGreaterThan(0);
   });
 });
 
@@ -495,8 +495,8 @@ describe('Decided (rev 6) 10: content before the first child is an intro above t
   });
 });
 
-describe('docs/samples/cheat-sheet.vdmd shows every SPEC cheat-sheet example', () => {
-  const path = join(root, 'docs', 'samples', 'cheat-sheet.vdmd');
+describe('docs/samples/cheat-sheet.vdocmd shows every SPEC cheat-sheet example', () => {
+  const path = join(root, 'docs', 'samples', 'cheat-sheet.vdocmd');
   const sheet = readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
   const spec = readFileSync(join(root, 'SPEC.md'), 'utf8').replace(/\r\n/g, '\n');
   const samples = [...spec.matchAll(/<!-- sample: ([\w-]+) -->\n(`{3,4})text\n([\s\S]*?)\n\2\n<!-- end -->/g)].map((m) => [m[1], m[3]]);

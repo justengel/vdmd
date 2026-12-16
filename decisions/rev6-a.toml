@@ -7,7 +7,7 @@ test = "tests/pdt-behavior.test.js::pdt: highlight span renders a mark and doubl
 explain = "To highlight words like a marker pen, write [text]{.highlight}; the theme picks the marker color. The ==text== form is not used because GitHub shows the equals signs literally."
 impact = "high"
 examples = [
-  { chosen = "[finance must sign off by Jan 8]{.highlight}", alt = "==finance must sign off by Jan 8==", lang = "vdmd" },
+  { chosen = "[finance must sign off by Jan 8]{.highlight}", alt = "==finance must sign off by Jan 8==", lang = "vdocmd" },
   { before = "[finance must sign off by Jan 8]{.highlight}", after = "Renders: the words with a marker-style background colored by the theme" },
 ]
 
@@ -25,7 +25,7 @@ test = "tests/pdt-behavior.test.js::pdt: hex colors in a document are not color 
 explain = "Documents name colors with words (red, teal, tomato), never codes like #ff6347. Exact brand colors go in a theme file, which can define its own word such as .brand."
 impact = "high"
 examples = [
-  { chosen = "[Late]{.tomato}  [Launch]{.badge .brand}", alt = "[Late]{.#ff6347}", lang = "vdmd" },
+  { chosen = "[Late]{.tomato}  [Launch]{.badge .brand}", alt = "[Late]{.#ff6347}", lang = "vdocmd" },
   { before = "[Late]{.#ff6347}", after = "Renders: Late as plain text; the hex code is not a color (lint W209: unknown span word)" },
 ]
 
@@ -43,7 +43,7 @@ test = "tests/pdt-behavior.test.js::pdt: the arrow is not derived from the plus 
 explain = "A + or - in a number does not add an up or down arrow by itself. You get an arrow only when you write .up, .down or .flat, because a minus can be good news (churn going down, for example)."
 impact = "high"
 examples = [
-  { chosen = "[-0.4%]{.down .green} vs Q3", alt = "[-0.4%]{.green} vs Q3  (arrow guessed from the minus sign)", lang = "vdmd" },
+  { chosen = "[-0.4%]{.down .green} vs Q3", alt = "[-0.4%]{.green} vs Q3  (arrow guessed from the minus sign)", lang = "vdocmd" },
   { before = "[+8%]{.green}", after = "Renders: green +8% with no arrow" },
 ]
 
@@ -61,7 +61,7 @@ test = "tests/pdt-behavior.test.js::pdt: front matter theme: resolves a theme ne
 explain = "To use a theme, put theme: NAME (or theme: ./folder/NAME) in the front matter, the --- block at the very top of the file. NAME.theme.json next to the document is used, or a built-in theme with that name."
 impact = "high"
 examples = [
-  { chosen = "---\ntheme: brand\n---\n# Launch plan", alt = "::: theme brand\n:::\n# Launch plan", lang = "vdmd" },
+  { chosen = "---\ntheme: brand\n---\n# Launch plan", alt = "::: theme brand\n:::\n# Launch plan", lang = "vdocmd" },
   { before = "---\ntheme: ./themes/brand\n---", after = "Loads themes/brand.theme.json from the document's folder; if it is missing, the default theme is used (lint W217)" },
 ]
 
@@ -79,7 +79,7 @@ test = "tests/pdt-behavior.test.js::pdt: badge and color spans render as a badge
 explain = "Badges and colored words are written as text in square brackets followed by look words in curly braces. [Done]{.badge .green} makes a green pill; [12% over plan]{.red} makes red text."
 impact = "high"
 examples = [
-  { chosen = "[Done]{.badge .green}\nBudget is [12% over plan]{.red}.", alt = "🟢 Done\nBudget is 12% over plan 🔴", lang = "vdmd" },
+  { chosen = "[Done]{.badge .green}\nBudget is [12% over plan]{.red}.", alt = "🟢 Done\nBudget is 12% over plan 🔴", lang = "vdocmd" },
   { before = "[Done]{.badge .green}", after = "Renders: a green pill badge reading Done" },
 ]
 

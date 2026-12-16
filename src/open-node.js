@@ -1,4 +1,4 @@
-// vdmd open: render a .vdmd file into a self-contained viewer page in the
+// vdocmd open: render a .vdocmd file into a self-contained viewer page in the
 // OS temp folder and open it in a browser. No server, no new dependencies.
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync, existsSync, watch, statSync } from 'node:fs';
 import { join, dirname, resolve, basename, extname, sep } from 'node:path';
@@ -61,13 +61,13 @@ function launch(file, browser) {
   });
 }
 
-// Output folder: <temp>/vdmd-open/<name>-<hash of full path>/, so two files
+// Output folder: <temp>/vdocmd-open/<name>-<hash of full path>/, so two files
 // with the same name in different folders never overwrite each other.
 export function outputDirFor(docPath) {
   const abs = resolve(docPath);
   const hash = createHash('sha1').update(process.platform === 'win32' ? abs.toLowerCase() : abs).digest('hex').slice(0, 10);
   const stem = basename(abs, extname(abs)).replace(/[^\w.-]+/g, '_') || 'document';
-  return join(tmpdir(), 'vdmd-open', stem + '-' + hash);
+  return join(tmpdir(), 'vdocmd-open', stem + '-' + hash);
 }
 
 // Copies local images the document references (relative paths) next to the
@@ -116,7 +116,7 @@ export async function openDocument(docPath, { browser = null, watch: watching = 
         out = await renderToTemp(docPath, { watch: true });
       } catch (e) {
         // Editors often save by replacing the file; a half-written read is retried on the next change.
-        process.stderr.write('vdmd: ' + e.message + '\n');
+        process.stderr.write('vdocmd: ' + e.message + '\n');
       }
     }, 150);
   };

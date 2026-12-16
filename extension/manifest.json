@@ -1,15 +1,15 @@
 {
   "manifest_version": 3,
-  "name": "vdmd viewer",
+  "name": "vdocmd viewer",
   "version": "0.2.0",
-  "description": "Renders .vdmd (vdoc markdown) files opened from disk, raw.githubusercontent.com or gist raw, instead of showing plain text.",
+  "description": "Renders .vdocmd files opened from disk, raw.githubusercontent.com or gist raw, instead of showing plain text.",
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
   },
   "action": {
-    "default_title": "Open a .vdmd file",
+    "default_title": "Open a .vdocmd file",
     "default_icon": {
       "16": "icons/icon16.png",
       "48": "icons/icon48.png"
@@ -55,7 +55,7 @@
   ],
   "browser_specific_settings": {
     "gecko": {
-      "id": "vdmd-viewer@justengel",
+      "id": "vdocmd-viewer@justengel",
       "strict_min_version": "128.0"
     }
   },

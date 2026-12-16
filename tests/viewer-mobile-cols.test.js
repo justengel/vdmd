@@ -166,12 +166,12 @@ describe('viewer: mobile=scroll strips are focusable scroll regions', () => {
   let html;
   beforeAll(async () => {
     const out = await buildViewer({ quiet: true, write: false });
-    html = out.find((o) => o.name === 'vdmd-viewer.html').html;
+    html = out.find((o) => o.name === 'vdocmd-viewer.html').html;
   }, 120000);
 
   function view(src) {
-    const tag = `<script type="text/vdmd" id="vdmd-src" data-name="t.vdmd">\n${src}</script>`;
-    const page = html.replace('<script type="text/plain" id="vdmd-mermaid">', () => `${tag}\n<script type="text/plain" id="vdmd-mermaid">`);
+    const tag = `<script type="text/vdocmd" id="vdocmd-src" data-name="t.vdocmd">\n${src}</script>`;
+    const page = html.replace('<script type="text/plain" id="vdocmd-mermaid">', () => `${tag}\n<script type="text/plain" id="vdocmd-mermaid">`);
     const d = new JSDOM(page, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'file:///C:/vdmd/dist/page.html', virtualConsole: new VirtualConsole() });
     return d.window.document;
   }

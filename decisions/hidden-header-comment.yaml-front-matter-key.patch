@@ -2,7 +2,7 @@ diff --git a/src/scan.js b/src/scan.js
 index f1964e6..673ab61 100644
 --- a/src/scan.js
 +++ b/src/scan.js
-@@ -168,7 +168,7 @@ export const HEADER_RE = /^<!-- vdmd: ([^\s<>"'`]{1,300}) -->[ 	]*$/;
+@@ -168,7 +168,7 @@ export const HEADER_RE = /^<!-- vdocmd: ([^\s<>"'`]{1,300}) -->[ 	]*$/;
  export function scan(input) {
    const src = normalizeSrc(input);
    const lines = splitLines(src);

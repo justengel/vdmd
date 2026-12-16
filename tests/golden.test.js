@@ -11,23 +11,23 @@ const REWRITES = new Set(['W101', 'W105', 'W206', 'W208', 'W303']);
 const dir = join(dirname(fileURLToPath(import.meta.url)), 'golden');
 const read = (f) => readFileSync(join(dir, f), 'utf8');
 const cases = readdirSync(dir)
-  .filter((f) => f.endsWith('.vdmd') && !f.endsWith('.fmt.vdmd'))
-  .map((f) => f.slice(0, -'.vdmd'.length))
+  .filter((f) => f.endsWith('.vdocmd') && !f.endsWith('.fmt.vdocmd'))
+  .map((f) => f.slice(0, -'.vdocmd'.length))
   .sort();
 
 describe('golden corpus', () => {
-  it('has at least 25 cases, each with .fmt.vdmd and .lint.json', () => {
+  it('has at least 25 cases, each with .fmt.vdocmd and .lint.json', () => {
     expect(cases.length).toBeGreaterThanOrEqual(25);
     for (const c of cases) {
-      expect(existsSync(join(dir, `${c}.fmt.vdmd`)), `${c}.fmt.vdmd`).toBe(true);
+      expect(existsSync(join(dir, `${c}.fmt.vdocmd`)), `${c}.fmt.vdocmd`).toBe(true);
       expect(existsSync(join(dir, `${c}.lint.json`)), `${c}.lint.json`).toBe(true);
     }
   });
 });
 
 describe.each(cases)('%s', (name) => {
-  const src = read(`${name}.vdmd`);
-  const canonical = read(`${name}.fmt.vdmd`);
+  const src = read(`${name}.vdocmd`);
+  const canonical = read(`${name}.fmt.vdocmd`);
 
   it('fmt matches golden output', () => {
     expect(fmt(src)).toBe(canonical);

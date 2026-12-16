@@ -354,9 +354,9 @@ describe('token themes and class words (§9)', () => {
 });
 
 describe('themes next to the document (CLI and Node)', () => {
-  const doc = join(fx, 'report.vdmd');
+  const doc = join(fx, 'report.vdocmd');
   const src = readFileSync(doc, 'utf8');
-  const bin = join(root, 'bin', 'vdmd.js');
+  const bin = join(root, 'bin', 'vdocmd.js');
   const run = (...a) => spawnSync(process.execPath, [bin, ...a], { encoding: 'utf8' });
 
   it('fileThemeResolver finds NAME.theme.json and ./path themes in the document folder', () => {
@@ -377,23 +377,23 @@ describe('themes next to the document (CLI and Node)', () => {
     expect(ws[0].message).toMatch(/could not be loaded/);
   });
 
-  it('vdmd lint resolves the theme next to the document', () => {
+  it('vdocmd lint resolves the theme next to the document', () => {
     const r = run('lint', doc);
     expect(r.stdout).toBe('');
     expect(r.status).toBe(0);
   });
 
-  it('vdmd lint NAME.theme.json checks a theme file', () => {
+  it('vdocmd lint NAME.theme.json checks a theme file', () => {
     expect(run('lint', join(fx, 'brand.theme.json')).stdout).toBe('');
     const bad = run('lint', join(fx, 'broken.theme.json'));
     expect(bad.status).toBe(1);
     expect(bad.stdout).toMatch(/W217/);
   });
 
-  it('vdmd render --theme FILE names a theme file directly', () => {
-    const r = run('render', join(root, 'tests', 'golden', '27-section.vdmd'), '--theme', join(fx, 'brand.theme.json'));
+  it('vdocmd render --theme FILE names a theme file directly', () => {
+    const r = run('render', join(root, 'tests', 'golden', '27-section.vdocmd'), '--theme', join(fx, 'brand.theme.json'));
     expect(r.status).toBe(0);
-    const plain = run('lint', join(root, 'tests', 'golden', '27-section.vdmd'), '--theme', join(fx, 'brand.theme.json'));
+    const plain = run('lint', join(root, 'tests', 'golden', '27-section.vdocmd'), '--theme', join(fx, 'brand.theme.json'));
     expect(plain.stdout).toMatch(/W217 section theme "ocean"/);
     expect(plain.stdout).not.toMatch(/document theme/);
   });
@@ -409,14 +409,14 @@ describe('viewer applies a theme shipped next to the document', () => {
     const errors = [];
     const vc = new VirtualConsole();
     vc.on('jsdomError', (e) => errors.push(String(e && e.message ? e.message : e)));
-    const tag = `<script type="text/vdmd" id="vdmd-src" data-name="t.vdmd">\n${src}</script>`;
-    const h = page.replace('<script type="text/plain" id="vdmd-mermaid">', () => `${tag}\n<script type="text/plain" id="vdmd-mermaid">`);
+    const tag = `<script type="text/vdocmd" id="vdocmd-src" data-name="t.vdocmd">\n${src}</script>`;
+    const h = page.replace('<script type="text/plain" id="vdocmd-mermaid">', () => `${tag}\n<script type="text/plain" id="vdocmd-mermaid">`);
     const dom = new JSDOM(h, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'file:///C:/vdmd/dist/page.html', virtualConsole: vc });
     return { doc: dom.window.document, errors };
   }
 
   it('build --theme embeds the theme file; the document theme and class words apply', () => {
-    const page = pages.find((p) => p.name === 'vdmd-viewer.html').html;
+    const page = pages.find((p) => p.name === 'vdocmd-viewer.html').html;
     expect(page).toContain('<script type="application/json" data-vd-theme-ref="brand">');
     const { doc, errors } = load(page, '---\ntheme: brand\n---\n\n# T\n\n[Launch]{.brand}\n\n::: section theme=brand\nx\n:::\n');
     expect(doc.documentElement.getAttribute('data-vd-ready')).toBe('true');
@@ -431,7 +431,7 @@ describe('viewer applies a theme shipped next to the document', () => {
   });
 
   it('a missing theme falls back to the default with W217 in the warnings panel', () => {
-    const page = pages.find((p) => p.name === 'vdmd-viewer.html').html;
+    const page = pages.find((p) => p.name === 'vdocmd-viewer.html').html;
     const { doc } = load(page, '---\ntheme: nothere\n---\n\n# T\n');
     expect(doc.documentElement.getAttribute('data-vd-theme')).toBe('clean');
     expect(doc.getElementById('vd-lint-list').textContent).toMatch(/W217/);

@@ -4,19 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src * data: blob:; connect-src 'self' *; font-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
-<meta name="generator" content="vdmd <!--VDMD_VERSION-->">
-<title>vdmd viewer</title>
+<meta name="generator" content="vdocmd <!--VDOCMD_VERSION-->">
+<title>vdocmd viewer</title>
 <style>
-/*VDMD_CSS*/
+/*VDOCMD_CSS*/
 </style>
 </head>
 <body>
 <header class="vd-toolbar">
-  <span class="vd-brand">vdmd</span>
+  <span class="vd-brand">vdocmd</span>
   <span class="vd-filename" id="vd-filename"></span>
   <span class="vd-spacer"></span>
   <button type="button" class="vd-btn" id="vd-open">Open</button>
-  <input type="file" id="vd-file" accept=".vdmd,.md,.markdown,.json,text/markdown,text/plain" multiple hidden>
+  <input type="file" id="vd-file" accept=".vdocmd,.md,.markdown,.json,text/markdown,text/plain" multiple hidden>
   <input type="file" id="vd-theme-file" accept=".json,application/json" multiple hidden>
   <label class="vd-switch" id="vd-source-all-wrap" hidden><input type="checkbox" id="vd-source-all"><span>Show all source</span></label>
   <button type="button" class="vd-btn vd-warn" id="vd-warn" aria-expanded="false" aria-controls="vd-lint">0 warnings</button>
@@ -64,7 +64,7 @@
       <div class="vd-set-row">
         <button type="button" class="vd-btn" id="vd-guide" title="Every block, option, extension and warning code in this viewer (also ?help)">Format guide</button>
       </div>
-      <p class="vd-about" id="vd-about">About: vdmd v<!--VDMD_VERSION--></p>
+      <p class="vd-about" id="vd-about">About: vdocmd v<!--VDOCMD_VERSION--></p>
     </div>
   </details>
 </header>
@@ -76,16 +76,16 @@
   <div class="vd-message" id="vd-message" role="status" hidden></div>
   <article class="vd-doc" id="vd-doc" hidden></article>
   <section class="vd-empty" id="vd-empty" hidden>
-    <h1>vdmd viewer</h1>
-    <p>Drop a <code>.vdmd</code> or <code>.md</code> file anywhere on this page, or use <strong>Open</strong>.</p>
+    <h1>vdocmd viewer</h1>
+    <p>Drop a <code>.vdocmd</code> or <code>.md</code> file anywhere on this page, or use <strong>Open</strong>.</p>
     <p class="vd-muted">Everything runs locally in this file. Nothing is uploaded.</p>
   </section>
 </main>
 <div class="vd-drop" aria-hidden="true"><div>Drop to open</div></div>
-<!--VDMD_SOURCE-->
-<!--VDMD_MERMAID-->
+<!--VDOCMD_SOURCE-->
+<!--VDOCMD_MERMAID-->
 <script>
-/*VDMD_JS*/
+/*VDOCMD_JS*/
 </script>
 </body>
 </html>

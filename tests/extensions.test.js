@@ -14,7 +14,7 @@ import { parseValue, chartData, render as chartRender } from '../extensions/vd-c
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const FX = join(root, 'tests/fixtures/extensions');
 const VERSION = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version;
-const good = () => ({ name: 'acme-chart', version: '1.2.0', vdmdApi: 2, entry: 'acme-chart.js', props: { kind: { type: 'enum', values: ['bar', 'line'], default: 'bar' }, y: { type: 'string', pattern: '^[\\w ]{1,40}$' }, height: { type: 'integer', min: 80, max: 800, default: 240 }, legend: { type: 'boolean' }, ratio: { type: 'number', min: 0, max: 1 } }, body: ['title', 'table'] });
+const good = () => ({ name: 'acme-chart', version: '1.2.0', vdocmdApi: 2, entry: 'acme-chart.js', props: { kind: { type: 'enum', values: ['bar', 'line'], default: 'bar' }, y: { type: 'string', pattern: '^[\\w ]{1,40}$' }, height: { type: 'integer', min: 80, max: 800, default: 240 }, legend: { type: 'boolean' }, ratio: { type: 'number', min: 0, max: 1 } }, body: ['title', 'table'] });
 const reg = (...entries) => createRegistry(entries.map(([manifest, source, more]) => ({ manifest: validateManifest(manifest, { source }).manifest || manifest, source, ...more })), { allowLocalExtensions: 'on' });
 
 describe('names (§3)', () => {
@@ -22,9 +22,9 @@ describe('names (§3)', () => {
     for (const n of ['acme-chart', 'vd-chart', 'a-b-c', 'x1-y2']) expect(isExtensionName(n)).toBe(true);
     for (const n of ['chart', 'Acme-chart', 'acme_chart', '-acme', 'acme-', 'acme--chart', '1a-b', '__proto__', 'acme-chart<x>', '']) expect(isExtensionName(n)).toBe(false);
   });
-  it('reserves vd- and vdmd-', () => {
+  it('reserves vd- and vdocmd-', () => {
     expect(isReservedName('vd-chart')).toBe(true);
-    expect(isReservedName('vdmd-x')).toBe(true);
+    expect(isReservedName('vdocmd-x')).toBe(true);
     expect(isReservedName('vdx-chart')).toBe(false);
   });
 });
@@ -39,7 +39,7 @@ describe('manifest validation', () => {
     'no hyphen': { name: 'chart' },
     'reserved for operators': { name: 'vd-chart' },
     'semver': { version: '1.2' },
-    'api': { vdmdApi: '2' },
+    'api': { vdocmdApi: '2' },
     'unknown field': { script: 'x' },
     'entry traversal': { entry: '../x.js' },
     'entry not js': { entry: 'x.html' },
@@ -121,7 +121,7 @@ describe('registry', () => {
     expect(ws[0].message).toMatch(/already taken by the viewer's own extension; a local extension with the same name is not used/);
   });
   it('W601 missing, W604 API mismatch, incubating off by default', () => {
-    const r = reg([m('acme-api', { vdmdApi: 3 }), 'operator'], [m('vd-new', { status: 'incubating' }), 'builtin'], [m('vd-on', { status: 'incubating' }), 'builtin', { enabled: true }]);
+    const r = reg([m('acme-api', { vdocmdApi: 3 }), 'operator'], [m('vd-new', { status: 'incubating' }), 'builtin'], [m('vd-on', { status: 'incubating' }), 'builtin', { enabled: true }]);
     expect(r.resolve('acme-none').code).toBe('W601');
     expect(r.resolve('acme-api').code).toBe('W604');
     expect(r.resolve('vd-new').code).toBe('W601');
@@ -183,7 +183,7 @@ describe('extension blocks in the renderer', () => {
     for (const p of ['acme-chart', 'kind=bar', 'y=Revenue', 'legend']) expect(out).toContain(p);
   });
   it('a hostile document cannot reach the registry or add code', () => {
-    const src = '::: vd-chart y=Revenue entry=https://evil.example/x.js src=x.js\n<script type="application/json" id="vdmd-extensions">{}<\/script>\n| Q | Revenue |\n|---|---|\n| Q1 | 1 |\n:::\n';
+    const src = '::: vd-chart y=Revenue entry=https://evil.example/x.js src=x.js\n<script type="application/json" id="vdocmd-extensions">{}<\/script>\n| Q | Revenue |\n|---|---|\n| Q1 | 1 |\n:::\n';
     const r = render(src);
     expect(r.html).not.toMatch(/<script/i);
     expect(r.warnings.filter((w) => w.code === 'W202').length).toBe(2);
@@ -192,11 +192,11 @@ describe('extension blocks in the renderer', () => {
 });
 
 describe('vd-chart (built-in sample)', () => {
-  it('is a valid built-in that follows the vdmd version', () => {
+  it('is a valid built-in that follows the vdocmd version', () => {
     const all = readBuiltinExtensions();
     const c = all.find((e) => e.manifest.name === 'vd-chart');
     expect(c.manifest.version).toBe(VERSION);
-    expect(c.manifest.vdmdApi).toBe(EXT_API);
+    expect(c.manifest.vdocmdApi).toBe(EXT_API);
     for (const e of all) expect(e.manifest.version).toBe(VERSION);
   });
   it('reads values the way people write them', () => {
@@ -264,20 +264,20 @@ describe('operator build (--extension DIR) and settings', () => {
     for (const [f, c] of Object.entries(files)) writeFileSync(join(d, f), c);
     return d;
   };
-  const man = (name, extra = {}) => JSON.stringify({ name, version: '1.0.0', vdmdApi: 2, entry: 'x.js', ...extra });
+  const man = (name, extra = {}) => JSON.stringify({ name, version: '1.0.0', vdocmdApi: 2, entry: 'x.js', ...extra });
   it('bundles built-ins and operator extensions with hashes', () => {
     expect(ext.list.map((e) => e.manifest.name + ':' + e.source)).toEqual(['vd-chart:builtin', 'acme-echo:operator', 'acme-frame:operator']);
     for (const e of ext.list) {
       expect(e.hash).toMatch(/^sha256-[A-Za-z0-9+/]{43}=$/);
-      expect(e.code).toContain('__vdmdExtDefine');
+      expect(e.code).toContain('__vdocmdExtDefine');
     }
   });
   it('refuses vd- names, bad folders, CSS that loads things and eval', async () => {
-    await expect(prepareExtensions({ dirs: [tmpExt('vd-mine', { 'vdmd-extension.json': man('vd-mine'), 'x.js': 'export function render(){}' })] })).rejects.toThrow(/reserved/);
-    await expect(prepareExtensions({ dirs: [tmpExt('acme-a', { 'vdmd-extension.json': man('acme-b'), 'x.js': 'export function render(){}' })] })).rejects.toThrow(/folder name/);
-    await expect(prepareExtensions({ dirs: [tmpExt('acme-css', { 'vdmd-extension.json': man('acme-css', { style: 'x.css' }), 'x.js': 'export function render(){}', 'x.css': 'a{background:url(https://evil.example/x)}' })] })).rejects.toThrow(/may not load/);
-    await expect(prepareExtensions({ dirs: [tmpExt('acme-css2', { 'vdmd-extension.json': man('acme-css2', { style: 'x.css' }), 'x.js': 'export function render(){}', 'x.css': '@import "x.css";' })] })).rejects.toThrow(/may not load/);
-    await expect(prepareExtensions({ dirs: [tmpExt('acme-ev', { 'vdmd-extension.json': man('acme-ev'), 'x.js': 'export function render(b){ return eval(b.title) }' })] })).rejects.toThrow(/eval/);
+    await expect(prepareExtensions({ dirs: [tmpExt('vd-mine', { 'vdocmd-extension.json': man('vd-mine'), 'x.js': 'export function render(){}' })] })).rejects.toThrow(/reserved/);
+    await expect(prepareExtensions({ dirs: [tmpExt('acme-a', { 'vdocmd-extension.json': man('acme-b'), 'x.js': 'export function render(){}' })] })).rejects.toThrow(/folder name/);
+    await expect(prepareExtensions({ dirs: [tmpExt('acme-css', { 'vdocmd-extension.json': man('acme-css', { style: 'x.css' }), 'x.js': 'export function render(){}', 'x.css': 'a{background:url(https://evil.example/x)}' })] })).rejects.toThrow(/may not load/);
+    await expect(prepareExtensions({ dirs: [tmpExt('acme-css2', { 'vdocmd-extension.json': man('acme-css2', { style: 'x.css' }), 'x.js': 'export function render(){}', 'x.css': '@import "x.css";' })] })).rejects.toThrow(/may not load/);
+    await expect(prepareExtensions({ dirs: [tmpExt('acme-ev', { 'vdocmd-extension.json': man('acme-ev'), 'x.js': 'export function render(b){ return eval(b.title) }' })] })).rejects.toThrow(/eval/);
     await expect(prepareExtensions({ dirs: [join(FX, 'acme-echo'), join(FX, 'acme-echo')] })).rejects.toThrow(/two extensions/);
     await expect(prepareExtensions({ siteUrl: 'javascript:alert(1)//' })).rejects.toThrow(/site-url/);
     await expect(prepareExtensions({ siteUrl: "https://x.example/a'b/" })).rejects.toThrow(/site-url/);
@@ -285,13 +285,13 @@ describe('operator build (--extension DIR) and settings', () => {
   });
   it('single-file page: inert code, hash-only CSP, settings in <head>', async () => {
     const out = await buildViewer({ quiet: true, write: false, extensions: [join(FX, 'acme-echo')], localThemes: 'off', localExtensions: 'off' });
-    const html = out.find((o) => o.name === 'vdmd-viewer.html').html;
+    const html = out.find((o) => o.name === 'vdocmd-viewer.html').html;
     const head = html.slice(0, html.indexOf('</head>'));
-    expect(head).toContain('<meta name="vdmd-local-themes" content="off">');
-    expect(head).toContain('<meta name="vdmd-local-extensions" content="off">');
-    expect(head).toContain('<script type="application/json" id="vdmd-extensions">');
-    expect(html).toContain('<script type="text/plain" id="vdmd-ext-code-acme-echo">');
-    expect(html).toContain('<script type="text/plain" id="vdmd-ext-code-vd-chart">');
+    expect(head).toContain('<meta name="vdocmd-local-themes" content="off">');
+    expect(head).toContain('<meta name="vdocmd-local-extensions" content="off">');
+    expect(head).toContain('<script type="application/json" id="vdocmd-extensions">');
+    expect(html).toContain('<script type="text/plain" id="vdocmd-ext-code-acme-echo">');
+    expect(html).toContain('<script type="text/plain" id="vdocmd-ext-code-vd-chart">');
     const csp = /script-src ([^;]*)/.exec(html)[1];
     expect(csp).not.toMatch(/unsafe|\*|http|file:|self/);
     const { createHash } = await import('node:crypto');
@@ -300,15 +300,15 @@ describe('operator build (--extension DIR) and settings', () => {
   });
   it('hosted page (--site-url): code is a same-folder file allowed by exact URL', async () => {
     const out = await buildViewer({ quiet: true, write: false, siteUrl: 'https://example.github.io/vdmd/', localExtensions: 'opt-in' });
-    const html = out.find((o) => o.name === 'vdmd-viewer.html').html;
-    expect(html).not.toContain('id="vdmd-ext-code-');
-    expect(html).toContain('id="vdmd-extensions" data-base="https://example.github.io/vdmd/"');
-    expect(html).toContain('"file":"ext/vdmd-ext-vd-chart.js"');
-    expect(html).toContain('<meta name="vdmd-local-extensions" content="opt-in">');
+    const html = out.find((o) => o.name === 'vdocmd-viewer.html').html;
+    expect(html).not.toContain('id="vdocmd-ext-code-');
+    expect(html).toContain('id="vdocmd-extensions" data-base="https://example.github.io/vdmd/"');
+    expect(html).toContain('"file":"ext/vdocmd-ext-vd-chart.js"');
+    expect(html).toContain('<meta name="vdocmd-local-extensions" content="opt-in">');
     const csp = /script-src ([^;]*)/.exec(html)[1];
-    expect(csp).toContain(' https://example.github.io/vdmd/ext/vdmd-ext-vd-chart.js');
+    expect(csp).toContain(' https://example.github.io/vdmd/ext/vdocmd-ext-vd-chart.js');
     expect(csp).not.toMatch(/unsafe|'self'|\*/);
-    expect(csp.split(' ').filter((s) => s.startsWith('http'))).toEqual(['https://example.github.io/vdmd/ext/vdmd-ext-vd-chart.js', 'https://example.github.io/vdmd/vdmd-mermaid.js']);
+    expect(csp.split(' ').filter((s) => s.startsWith('http'))).toEqual(['https://example.github.io/vdmd/ext/vdocmd-ext-vd-chart.js', 'https://example.github.io/vdmd/vdocmd-mermaid.js']);
   });
   it('an excluded built-in is gone, an incubating one stays off unless enabled', async () => {
     expect((await prepareExtensions({ exclude: ['vd-chart'] })).list).toEqual([]);
@@ -316,11 +316,11 @@ describe('operator build (--extension DIR) and settings', () => {
 });
 
 describe('browser extension build stays valid JavaScript', () => {
-  it('dist/vdmd-extension/viewer.js parses (the inline-script unescape must not break regex literals)', async () => {
+  it('dist/vdocmd-extension/viewer.js parses (the inline-script unescape must not break regex literals)', async () => {
     const { buildExtension } = await import('../scripts/build-extension.js');
     await buildExtension();
-    const js = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'dist', 'vdmd-extension', 'viewer.js'), 'utf8');
-    expect(js).toContain('vdmd-ext-code-');
+    const js = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'dist', 'vdocmd-extension', 'viewer.js'), 'utf8');
+    expect(js).toContain('vdocmd-ext-code-');
     expect(() => new Function(js)).not.toThrow();
   });
 });

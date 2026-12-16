@@ -1,4 +1,4 @@
-// Block and option schema for vdoc markdown V1.3 (SPEC.md §2, §13).
+// Block and option schema for vdocmd V1.3 (SPEC.md §2, §13).
 // Option spec types:
 //   enum    { values: [...] }   first value is the default unless `default` given
 //   flag    {}                  bare word, e.g. `collapse`

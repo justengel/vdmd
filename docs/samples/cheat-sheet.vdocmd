@@ -11,7 +11,7 @@ styles:
     Low: gray
 ---
 
-# vdoc md cheat sheet
+# vdocmd cheat sheet
 
 Every example from the cheat sheet in SPEC.md, in one file. `theme: brand` loads `brand.theme.json` from this folder, which defines the class word [New]{.brand}.
 

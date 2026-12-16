@@ -6,7 +6,7 @@ decided_by = "agent"
 explain = "When closing ::: lines are missing, each ::: that is there is matched to the outer block, and a forgotten inner block simply ends where its parent ends. Text after the parent's closer stays outside, so one missing line doesn't swallow the rest of the document."
 impact = "high"
 examples = [
-  { chosen = "::: section\n::: callout\nInner note\n:::\nAfter the section.", alt = "Same text: the ::: closes the callout, so the section swallows 'After the section.' and everything below", lang = "vdmd" },
+  { chosen = "::: section\n::: callout\nInner note\n:::\nAfter the section.", alt = "Same text: the ::: closes the callout, so the section swallows 'After the section.' and everything below", lang = "vdocmd" },
   { before = "::: section\n::: callout\nInner note\n:::\nAfter the section.", after = "Renders: the callout ends with the section; 'After the section.' is normal page text; lint W101 says the callout runs to its parent's closer on line 4" },
 ]
 
@@ -22,7 +22,7 @@ decided_by = "agent"
 explain = "When fmt (the auto-formatter) adds missing closing ::: lines, it puts each one just before the next # or ## heading inside the block, or at the parent's end or the file's end if there is none. All missing closers are added in one go so each lands in the right place."
 impact = "medium"
 examples = [
-  { chosen = "::: callout warning\n### Heads up\nFreeze starts Dec 18.\n:::\n\n## Risks\nVendor delay.", alt = "Closers added one at a time, which pushed every closer to the end of the file", lang = "vdmd" },
+  { chosen = "::: callout warning\n### Heads up\nFreeze starts Dec 18.\n:::\n\n## Risks\nVendor delay.", alt = "Closers added one at a time, which pushed every closer to the end of the file", lang = "vdocmd" },
   { before = "::: callout warning\n### Heads up\nFreeze starts Dec 18.\n## Risks\nVendor delay.", after = "fmt inserts ::: just before ## Risks, so the callout ends there" },
 ]
 
@@ -38,7 +38,7 @@ decided_by = "agent"
 explain = "Extra words on an opener line get one of two warnings. A word that is a known option value (like carousel) gets W208, 'write it as key=value'; any other word (like an old-style title) gets W206, 'not shown'."
 impact = "medium"
 examples = [
-  { chosen = "::: cards carousel         -> W208: write mobile=carousel\n::: cards Release status   -> W206: words not rendered", alt = "::: cards Release status   -> W208: write key=value (unhelpful for a title)", lang = "vdmd" },
+  { chosen = "::: cards carousel         -> W208: write mobile=carousel\n::: cards Release status   -> W206: words not rendered", alt = "::: cards Release status   -> W208: write key=value (unhelpful for a title)", lang = "vdocmd" },
 ]
 
 [[decision.rejected]]
@@ -53,7 +53,7 @@ decided_by = "agent"
 explain = "fmt turns a loose option word into key=value only when exactly one option accepts it and that option isn't already set. That way tidying the source never changes how the page looks."
 impact = "medium"
 examples = [
-  { chosen = "::: cards mobile=stack carousel\n(left alone: mobile is already set)", alt = "::: cards mobile=carousel\n(rewritten, silently overriding the author's mobile=stack)", lang = "vdmd" },
+  { chosen = "::: cards mobile=stack carousel\n(left alone: mobile is already set)", alt = "::: cards mobile=carousel\n(rewritten, silently overriding the author's mobile=stack)", lang = "vdocmd" },
   { before = "::: cards carousel", after = "fmt writes: ::: cards mobile=carousel" },
 ]
 
@@ -69,7 +69,7 @@ decided_by = "agent"
 explain = "When fmt moves an old-style title off the opener line, it becomes a heading: ### Title inside a single box like a callout, or a heading just above a block of cards or tabs, one level bigger than the card titles."
 impact = "medium"
 examples = [
-  { chosen = "## Release status\n\n::: cards\n+++ Build\nDone.\n:::", alt = "### Release status\n\n::: cards\n+++ Build\nDone.\n:::\n(same level as card titles, confusing the outline)", lang = "vdmd" },
+  { chosen = "## Release status\n\n::: cards\n+++ Build\nDone.\n:::", alt = "### Release status\n\n::: cards\n+++ Build\nDone.\n:::\n(same level as card titles, confusing the outline)", lang = "vdocmd" },
   { before = "::: callout warning Heads up\nFreeze starts Dec 18.\n:::", after = "fmt writes: ::: callout warning, then ### Heads up as the first body line" },
 ]
 
@@ -82,10 +82,10 @@ id = "agent-p1-06"
 rule = "Unknown blocks get no title extraction and no W206. Their opener words stay on the opener under `fmt`."
 why = "judgment call P1-06. We don't know what the words mean (A34: \"nothing is guessed\"). W201 already reports the block."
 decided_by = "agent"
-explain = "If a block type isn't recognized (say ::: gallery), vdoc doesn't guess what the words on its opener mean. It reports the unknown block (W201), shows the content in a plain box, and fmt leaves those words where they are."
+explain = "If a block type isn't recognized (say ::: gallery), vdocmd doesn't guess what the words on its opener mean. It reports the unknown block (W201), shows the content in a plain box, and fmt leaves those words where they are."
 impact = "medium"
 examples = [
-  { chosen = "::: gallery Summer trip\nPhotos below.\n:::\n(fmt leaves the opener as is)", alt = "fmt moves 'Summer trip' into the body as ### Summer trip", lang = "vdmd" },
+  { chosen = "::: gallery Summer trip\nPhotos below.\n:::\n(fmt leaves the opener as is)", alt = "fmt moves 'Summer trip' into the body as ### Summer trip", lang = "vdocmd" },
   { before = "::: gallery Summer trip\nPhotos below.\n:::", after = "Renders: a plain container tagged 'unknown block: gallery'; lint W201 only, no W206" },
 ]
 
@@ -101,7 +101,7 @@ decided_by = "agent"
 explain = "A +++ line only means 'new card or tab' inside a ::: block; elsewhere it is ordinary text with no warning, since other tools (Hugo, MyST) use +++ too. Inside a single box like a callout, a stray +++ line shows as text with a hint (W302)."
 impact = "medium"
 examples = [
-  { chosen = "+++\ntitle = \"x\"\n+++\n(outside any block: plain text, no lint)", alt = "Same lines: a warning on every +++ line", lang = "vdmd" },
+  { chosen = "+++\ntitle = \"x\"\n+++\n(outside any block: plain text, no lint)", alt = "Same lines: a warning on every +++ line", lang = "vdocmd" },
   { before = "::: callout\n### Note\nFirst line.\n+++ More\n:::", after = "Renders: '+++ More' as literal text inside the callout, with hint W302" },
 ]
 
@@ -117,7 +117,7 @@ decided_by = "agent"
 explain = "The old --- Label child marker is only flagged (W303) and rewritten to +++ Label inside blocks that hold several children: cards, tabs, compare, board and metrics. In a single box like a callout it is left alone, because +++ wouldn't make a child there either."
 impact = "medium"
 examples = [
-  { chosen = "::: cards\n--- QA\nWaiting on staging.\n:::\n(W303; fmt writes +++ QA)", alt = "::: callout\n--- QA\nText\n:::\n(also rewritten to +++ QA, which means nothing in a callout)", lang = "vdmd" },
+  { chosen = "::: cards\n--- QA\nWaiting on staging.\n:::\n(W303; fmt writes +++ QA)", alt = "::: callout\n--- QA\nText\n:::\n(also rewritten to +++ QA, which means nothing in a callout)", lang = "vdocmd" },
 ]
 
 [[decision.rejected]]
@@ -132,7 +132,7 @@ decided_by = "agent"
 explain = "A single box such as a callout or details gets its title from the first non-blank line inside it, if that line is a heading or +++ Label. A blank line after the opener changes nothing, and a leading ```style fence is skipped over."
 impact = "high"
 examples = [
-  { chosen = "::: callout warning\n\n### Freeze window\nDon't deploy Friday.\n:::", alt = "Same text: no title, because the literal first line is blank", lang = "vdmd" },
+  { chosen = "::: callout warning\n\n### Freeze window\nDon't deploy Friday.\n:::", alt = "Same text: no title, because the literal first line is blank", lang = "vdocmd" },
   { before = "::: callout warning\n\n### Freeze window\nDon't deploy Friday.\n:::", after = "Renders: a warning callout titled Freeze window" },
 ]
 
@@ -148,7 +148,7 @@ decided_by = "agent"
 explain = "A heading that is indented as part of a list item belongs to that list item. It does not start a new card, tab or column."
 impact = "medium"
 examples = [
-  { chosen = "::: cards\n### Build\n- Parser\n  ### Notes\n  Ships Friday.\n### QA\nOwns tests.\n:::", alt = "Same text: ### Notes starts a third card", lang = "vdmd" },
+  { chosen = "::: cards\n### Build\n- Parser\n  ### Notes\n  Ships Friday.\n### QA\nOwns tests.\n:::", alt = "Same text: ### Notes starts a third card", lang = "vdocmd" },
   { before = "- Parser\n  ### Notes\n  Ships Friday.", after = "Renders: two cards, Build and QA; Notes is a heading inside Build's list item" },
 ]
 
@@ -164,7 +164,7 @@ decided_by = "agent"
 explain = "W401 ('bold first line looks like a title; use ### Title') only fires when the box or card has no real title. A bold number under a ### heading, like a revenue tile, is fine."
 impact = "medium"
 examples = [
-  { chosen = "::: cards\n### Revenue\n**$1.25M**\n:::\n(no warning)", alt = "Same text: W401 on **$1.25M**", lang = "vdmd" },
+  { chosen = "::: cards\n### Revenue\n**$1.25M**\n:::\n(no warning)", alt = "Same text: W401 on **$1.25M**", lang = "vdocmd" },
   { before = "::: callout\n**Heads up**\nFreeze starts Dec 18.\n:::", after = "Lint W401: bold first line 'Heads up' is not a title; use ### Heads up or +++ Heads up" },
 ]
 
@@ -180,7 +180,7 @@ decided_by = "agent"
 explain = "When fmt tidies spacing, an intro that ends in a heading sits directly on top of the first child with no blank line. Any other intro gets one blank line before the first child."
 impact = "medium"
 examples = [
-  { chosen = "::: metrics cols=3\n### Quarter\n+++ Revenue\n$1.25M\n:::", alt = "::: metrics cols=3\n### Quarter\n\n+++ Revenue\n$1.25M\n:::", lang = "vdmd" },
+  { chosen = "::: metrics cols=3\n### Quarter\n+++ Revenue\n$1.25M\n:::", alt = "::: metrics cols=3\n### Quarter\n\n+++ Revenue\n$1.25M\n:::", lang = "vdocmd" },
   { before = "::: cards\nTwo teams own this.\n+++ Build\nDone.\n:::", after = "fmt adds one blank line between 'Two teams own this.' and +++ Build" },
 ]
 
@@ -196,7 +196,7 @@ decided_by = "agent"
 explain = "Built-in look words and color names ignore capital letters, so .Badge and .Green work like .badge and .green. Your own style names stay case-sensitive."
 impact = "high"
 examples = [
-  { chosen = "[Done]{.Badge .Green}", alt = "[Done]{.Badge .Green}  -> words not recognized; plain text", lang = "vdmd" },
+  { chosen = "[Done]{.Badge .Green}", alt = "[Done]{.Badge .Green}  -> words not recognized; plain text", lang = "vdocmd" },
   { before = "[Done]{.Badge .Green}", after = "Renders: a green pill badge reading Done, same as {.badge .green}" },
 ]
 
@@ -212,7 +212,7 @@ decided_by = "agent"
 explain = "The British spelling .grey works and means the theme's gray, just like .gray. So it adapts to dark mode instead of being one fixed gray."
 impact = "medium"
 examples = [
-  { chosen = "[Archived]{.badge .grey}", alt = "[Archived]{.badge .grey}  -> fixed CSS grey that ignores the theme and dark mode", lang = "vdmd" },
+  { chosen = "[Archived]{.badge .grey}", alt = "[Archived]{.badge .grey}  -> fixed CSS grey that ignores the theme and dark mode", lang = "vdocmd" },
   { before = "[Archived]{.badge .grey}", after = "Renders: a pill in the theme's gray, same as .gray" },
 ]
 
@@ -228,7 +228,7 @@ decided_by = "agent"
 explain = "If one span lists two colors or two arrow directions, the last one wins. It is the same 'later wins' rule as style=a,b."
 impact = "medium"
 examples = [
-  { chosen = "[8%]{.red .green}  -> green", alt = "[8%]{.red .green}  -> a warning, and no color (or the first one)", lang = "vdmd" },
+  { chosen = "[8%]{.red .green}  -> green", alt = "[8%]{.red .green}  -> a warning, and no color (or the first one)", lang = "vdocmd" },
   { before = "[8%]{.up .down}", after = "Renders: ▼ 8% (the later .down wins)" },
 ]
 
@@ -259,7 +259,7 @@ decided_by = "agent"
 explain = "An arrow word shows a small ▲, ▼ or – before the text. The arrow itself is hidden from screen readers, which hear 'up', 'down' or 'no change' instead."
 impact = "medium"
 examples = [
-  { chosen = "[12%]{.up}   -> ▲ 12%  (screen reader: 'up 12%')\n[0%]{.flat}  -> – 0%  (screen reader: 'no change 0%')", alt = "Arrow drawn by CSS only; screen readers get no word", lang = "vdmd" },
+  { chosen = "[12%]{.up}   -> ▲ 12%  (screen reader: 'up 12%')\n[0%]{.flat}  -> – 0%  (screen reader: 'no change 0%')", alt = "Arrow drawn by CSS only; screen readers get no word", lang = "vdocmd" },
   { before = "[-0.4%]{.down .green}", after = "Renders: green ▼ -0.4%; screen readers hear 'down -0.4%'" },
 ]
 
@@ -290,7 +290,7 @@ decided_by = "agent"
 explain = "Words in a span's braces that do nothing (such as #id, key=value, or an unknown .word) are ignored, with one W209 warning per span that lists them all. Unknown .words are still checked against your styles and theme first."
 impact = "medium"
 examples = [
-  { chosen = "[Done]{.badge #x size=big .shiny}\n-> one W209 listing #x, size=big, .shiny", alt = "Three separate W209 warnings for the same span", lang = "vdmd" },
+  { chosen = "[Done]{.badge #x size=big .shiny}\n-> one W209 listing #x, size=big, .shiny", alt = "Three separate W209 warnings for the same span", lang = "vdocmd" },
   { before = "[Done]{.badge #x size=big .shiny}", after = "Renders: a Done pill badge; one warning lists the three ignored words" },
 ]
 
@@ -306,7 +306,7 @@ decided_by = "agent"
 explain = "A hover tooltip uses the normal Markdown link-title form: [term](# \"definition\"). Spans in curly braces don't take a tooltip option."
 impact = "high"
 examples = [
-  { chosen = "[OLTP](# \"Online transaction processing\")", alt = "[OLTP]{title=\"Online transaction processing\"}", lang = "vdmd" },
+  { chosen = "[OLTP](# \"Online transaction processing\")", alt = "[OLTP]{title=\"Online transaction processing\"}", lang = "vdocmd" },
   { before = "[OLTP](# \"Online transaction processing\")", after = "Renders: OLTP with the definition shown as a tooltip on hover or focus" },
 ]
 
@@ -322,7 +322,7 @@ decided_by = "agent"
 explain = "Empty braces after bracketed text, [x]{}, are allowed and just show the text normally. The brackets and braces are not printed."
 impact = "medium"
 examples = [
-  { chosen = "[plain words]{}", alt = "[plain words]{}  -> shown literally, brackets and braces included", lang = "vdmd" },
+  { chosen = "[plain words]{}", alt = "[plain words]{}  -> shown literally, brackets and braces included", lang = "vdocmd" },
   { before = "[plain words]{}", after = "Renders: plain words (no styling, no braces)" },
 ]
 
@@ -338,7 +338,7 @@ decided_by = "agent"
 explain = "Inside a metric tile, blank lines are ignored and every other line is one row of plain inline text. Lists and other block Markdown aren't read there, so '- x' shows as typed; use cards for richer content."
 impact = "medium"
 examples = [
-  { chosen = "::: metrics\n+++ Revenue\n$1.25M\n\n- up from Q3\n:::", alt = "Same text: '- up from Q3' becomes a bulleted list inside the tile", lang = "vdmd" },
+  { chosen = "::: metrics\n+++ Revenue\n$1.25M\n\n- up from Q3\n:::", alt = "Same text: '- up from Q3' becomes a bulleted list inside the tile", lang = "vdocmd" },
   { before = "+++ Revenue\n$1.25M\n\n- up from Q3", after = "Renders: a Revenue tile with two rows: $1.25M and the literal text '- up from Q3'" },
 ]
 
@@ -354,7 +354,7 @@ decided_by = "agent"
 explain = "List-style blocks (metrics list, progress, timeline, props) accept any bullet style or plain 'Label: value' lines. If any line isn't an item, the whole body is shown as normal Markdown, so nothing is lost."
 impact = "medium"
 examples = [
-  { chosen = "::: props\n* Owner: Sam\nDue: Friday\n:::", alt = "::: progress\n- Docs: 60%\nSee notes below\n:::\n(the 'See notes below' line silently dropped)", lang = "vdmd" },
+  { chosen = "::: props\n* Owner: Sam\nDue: Friday\n:::", alt = "::: progress\n- Docs: 60%\nSee notes below\n:::\n(the 'See notes below' line silently dropped)", lang = "vdocmd" },
   { before = "::: progress\n- Docs: 60%\nSee notes below\n:::", after = "Renders: the body as ordinary Markdown text with no bars; nothing is dropped" },
 ]
 
@@ -370,7 +370,7 @@ decided_by = "agent"
 explain = "In a progress block, an item that isn't a percent or a fraction shows its text with no bar and a W211 warning. The other items still get their bars."
 impact = "medium"
 examples = [
-  { chosen = "::: progress\n- Docs: 60%\n- Tests: 9/10\n- Security: soon\n:::", alt = "Same text: the whole block falls back to plain Markdown because of 'soon'", lang = "vdmd" },
+  { chosen = "::: progress\n- Docs: 60%\n- Tests: 9/10\n- Security: soon\n:::", alt = "Same text: the whole block falls back to plain Markdown because of 'soon'", lang = "vdocmd" },
   { before = "- Docs: 60%\n- Tests: 9/10\n- Security: soon", after = "Renders: bars for Docs (60%) and Tests (9/10); Security shows 'soon' with no bar (W211)" },
 ]
 
@@ -386,7 +386,7 @@ decided_by = "agent"
 explain = "Timeline labels are shown exactly as written. Real dates like 2026-03 also carry an invisible machine-readable date; labels like 'Q4 2026' don't."
 impact = "low"
 examples = [
-  { chosen = "::: timeline\n- 2026-03: Kickoff\n- Q4 2026: General availability\n:::", alt = "No hidden date on any label", lang = "vdmd" },
+  { chosen = "::: timeline\n- 2026-03: Kickoff\n- Q4 2026: General availability\n:::", alt = "No hidden date on any label", lang = "vdocmd" },
   { before = "- 2026-03: Kickoff\n- Q4 2026: General availability", after = "Renders: both labels as written; only 2026-03 gets <time datetime=\"2026-03\">" },
 ]
 
@@ -402,7 +402,7 @@ decided_by = "agent"
 explain = "The --- block at the top of a file counts as settings (front matter) only if it starts on line 1, has a closing --- or ..., and every line inside looks like YAML (key: value). That way a divider line followed by ordinary text is never hidden by mistake."
 impact = "high"
 examples = [
-  { chosen = "---\ntheme: brand\n---\n# Launch plan", alt = "---\nQuick summary of the week\nmore notes\n---\n(hidden as front matter)", lang = "vdmd" },
+  { chosen = "---\ntheme: brand\n---\n# Launch plan", alt = "---\nQuick summary of the week\nmore notes\n---\n(hidden as front matter)", lang = "vdocmd" },
   { before = "---\nQuick summary of the week\nmore notes\n---", after = "Not front matter: renders as a divider line plus the text as a heading; nothing is hidden" },
 ]
 
@@ -418,7 +418,7 @@ decided_by = "agent"
 explain = "fmt converts the old 'uses: theme=X' first line into standard front matter. You get the same theme with the standard syntax."
 impact = "medium"
 examples = [
-  { chosen = "---\ntheme: ocean\n---\n\n# Status", alt = "uses: theme=Ocean\n# Status\n(left for the author to fix; lint W105)", lang = "vdmd" },
+  { chosen = "---\ntheme: ocean\n---\n\n# Status", alt = "uses: theme=Ocean\n# Status\n(left for the author to fix; lint W105)", lang = "vdocmd" },
   { before = "uses: theme=Ocean\n# Status", after = "fmt writes: ---, theme: ocean, --- above # Status" },
 ]
 
@@ -434,7 +434,7 @@ decided_by = "agent"
 explain = "A section can switch theme with theme=NAME or theme=./folder/NAME, but a path may not climb out of the document's folder with '..'. Theme names are lowercased; paths are kept as written."
 impact = "medium"
 examples = [
-  { chosen = "::: section theme=./themes/warm\n### Finance sign-off\nThe cost model is due Friday.\n:::", alt = "::: section theme=../shared/warm", lang = "vdmd" },
+  { chosen = "::: section theme=./themes/warm\n### Finance sign-off\nThe cost model is due Friday.\n:::", alt = "::: section theme=../shared/warm", lang = "vdocmd" },
   { before = "::: section theme=../shared/warm", after = "Not loaded: lint W217, and the default theme is used" },
 ]
 
@@ -481,7 +481,7 @@ decided_by = "agent"
 explain = "fmt removes stray spaces at line ends, except two or more spaces before a following text line, because in Markdown that means a forced line break."
 impact = "medium"
 examples = [
-  { chosen = "Line one  \nLine two\n(the 2 trailing spaces after 'one' are kept: line break)", alt = "Line one\nLine two\n(trimmed: renders as 'Line one Line two' on one line)", lang = "vdmd" },
+  { chosen = "Line one  \nLine two\n(the 2 trailing spaces after 'one' are kept: line break)", alt = "Line one\nLine two\n(trimmed: renders as 'Line one Line two' on one line)", lang = "vdocmd" },
 ]
 
 [[decision.rejected]]
@@ -496,7 +496,7 @@ decided_by = "agent"
 explain = "fmt writes items in list blocks as '- Label: value'. It turns a steps list into a numbered 1. list only when every line is a simple one-line item with the same bullet, so the result looks the same."
 impact = "medium"
 examples = [
-  { chosen = "::: steps\n- Write a file\n- Run fmt\n:::\n-> fmt writes 1. Write a file / 2. Run fmt", alt = "Renumber any steps list, even one with nested items, which can break it", lang = "vdmd" },
+  { chosen = "::: steps\n- Write a file\n- Run fmt\n:::\n-> fmt writes 1. Write a file / 2. Run fmt", alt = "Renumber any steps list, even one with nested items, which can break it", lang = "vdocmd" },
   { before = "::: props\n* Owner: Sam\nDue: Friday\n:::", after = "fmt writes: - Owner: Sam and - Due: Friday" },
 ]
 
@@ -512,7 +512,7 @@ decided_by = "agent"
 explain = "Around a block nested inside another block (other than a section), fmt keeps your spacing, only trimming it to zero or one blank line. It doesn't force blank lines in."
 impact = "medium"
 examples = [
-  { chosen = "::: cards\n### Build\n::: callout\nShips Friday.\n:::\n:::\n(kept compact)", alt = "Blank lines forced before and after every nested block", lang = "vdmd" },
+  { chosen = "::: cards\n### Build\n::: callout\nShips Friday.\n:::\n:::\n(kept compact)", alt = "Blank lines forced before and after every nested block", lang = "vdocmd" },
 ]
 
 [[decision.rejected]]
@@ -527,7 +527,7 @@ decided_by = "agent"
 explain = "Table options filter=, sort= and hide= find columns regardless of capital letters, so filter=status finds the Status column. Labels use the header's own spelling."
 impact = "medium"
 examples = [
-  { chosen = "::: table filter=status sort=due\n| Task | Status | Due |\n|---|---|---|\n| Docs | Done | 2026-12-01 |\n:::", alt = "Same text: filter=status dropped with W204 because the header is Status", lang = "vdmd" },
+  { chosen = "::: table filter=status sort=due\n| Task | Status | Due |\n|---|---|---|\n| Docs | Done | 2026-12-01 |\n:::", alt = "Same text: filter=status dropped with W204 because the header is Status", lang = "vdocmd" },
   { before = "::: table filter=status sort=due", after = "Renders: a Status filter dropdown, and rows sorted by Due" },
 ]
 
@@ -543,7 +543,7 @@ decided_by = "agent"
 explain = "note is a callout tone of its own: ::: note means ::: callout note and shows a note icon. A callout with no tone at all is a plain box, and themes can style the two differently."
 impact = "medium"
 examples = [
-  { chosen = "::: note\n### Reminder\nRotate keys.\n:::", alt = "::: note  -> treated as info (V1), or as a plain untoned callout", lang = "vdmd" },
+  { chosen = "::: note\n### Reminder\nRotate keys.\n:::", alt = "::: note  -> treated as info (V1), or as a plain untoned callout", lang = "vdocmd" },
   { before = "::: note\n### Reminder\nRotate keys.\n:::", after = "Renders: a neutral-colored callout titled ✎ Reminder; fmt writes the opener as ::: callout note" },
 ]
 
@@ -559,7 +559,7 @@ decided_by = "agent"
 explain = "style= can go on any block's opener, not just tables. It switches on named styles for the tables inside that block."
 impact = "high"
 examples = [
-  { chosen = "::: cards style=status\n### Build\n| Task | Status |\n|---|---|\n| Docs | Done |\n:::", alt = "::: cards style=status  -> W202 unknown option (style= only on tables)", lang = "vdmd" },
+  { chosen = "::: cards style=status\n### Build\n| Task | Status |\n|---|---|\n| Docs | Done |\n:::", alt = "::: cards style=status  -> W202 unknown option (style= only on tables)", lang = "vdocmd" },
   { before = "::: cards style=status\n### Build\n| Task | Status |\n|---|---|\n| Docs | Done |\n:::", after = "Renders: a Build card whose table shows Done as a status badge" },
 ]
 
@@ -575,7 +575,7 @@ decided_by = "agent"
 explain = "A block opener is exactly three colons followed by a letter or {, like ::: cards. Text such as '::: -)' or a line of four colons stays ordinary text."
 impact = "high"
 examples = [
-  { chosen = "::: cards\n:::{cards}", alt = "::: -) see you then\n(would open a block)", lang = "vdmd" },
+  { chosen = "::: cards\n:::{cards}", alt = "::: -) see you then\n(would open a block)", lang = "vdocmd" },
   { before = "::: -) see you then\n:::: not an opener", after = "Renders: both lines as plain paragraph text; no block opens" },
 ]
 
@@ -591,7 +591,7 @@ decided_by = "agent"
 explain = "On a phone, cards either stack vertically (the default) or swipe sideways with mobile=carousel. Tabs turn into an accordion on phones by default."
 impact = "medium"
 examples = [
-  { chosen = "::: cards cols=3 mobile=carousel", alt = "::: cards mobile=scroll  (the V1 value)", lang = "vdmd" },
+  { chosen = "::: cards cols=3 mobile=carousel", alt = "::: cards mobile=scroll  (the V1 value)", lang = "vdocmd" },
   { before = "::: tabs\n### npm\nRun the installer.\n### Manual\nCopy the bundle.\n:::", after = "On a phone: an accordion; tap a title to open it" },
 ]
 
@@ -622,7 +622,7 @@ decided_by = "agent"
 explain = "In a figure, an image line followed directly by text is read as picture plus caption. You don't need a blank line between them."
 impact = "medium"
 examples = [
-  { chosen = "::: figure width=wide\n![Request flow](images/flow.png)\nFigure 1. Writes go to the primary.\n:::", alt = "Same text: a blank line is required after the image, otherwise the caption is swallowed into the image part", lang = "vdmd" },
+  { chosen = "::: figure width=wide\n![Request flow](images/flow.png)\nFigure 1. Writes go to the primary.\n:::", alt = "Same text: a blank line is required after the image, otherwise the caption is swallowed into the image part", lang = "vdocmd" },
   { before = "![Request flow](images/flow.png)\nFigure 1. Writes go to the primary.", after = "Renders: the image with 'Figure 1. Writes go to the primary.' as its caption" },
 ]
 
@@ -647,13 +647,13 @@ why = "Keeping the old check, which contradicts the canonical compact form."
 
 [[decision]]
 id = "agent-p1-42"
-rule = "The samples in `docs/samples` were converted to V1.3 by hand. `sloppy-ai.vdmd` was rewritten as sloppy V1.3 input: case, braces, `key: value`, spacing, unclosed blocks, an unknown option."
+rule = "The samples in `docs/samples` were converted to V1.3 by hand. `sloppy-ai.vdocmd` was rewritten as sloppy V1.3 input: case, braces, `key: value`, spacing, unclosed blocks, an unknown option."
 why = "judgment call P1-42. V1 syntax is not carried forward. The sample exists to show what `fmt` repairs."
 decided_by = "agent"
 explain = "The example documents in docs/samples were converted to the new syntax by hand. The 'sloppy' sample now shows typical V1.3 mistakes (odd capitals, braces, key: value, bad spacing, unclosed blocks, an unknown option) for fmt to repair."
 impact = "low"
 examples = [
-  { chosen = "::: Cards  cols: 3\n:::Callout  WARNING  sparkle=yes", alt = "Keep the old V1 sloppy input, which would mostly render as plain text", lang = "vdmd" },
+  { chosen = "::: Cards  cols: 3\n:::Callout  WARNING  sparkle=yes", alt = "Keep the old V1 sloppy input, which would mostly render as plain text", lang = "vdocmd" },
 ]
 
 [[decision.rejected]]
@@ -668,7 +668,7 @@ decided_by = "agent"
 explain = "hide= replaces exclude=: hidden columns are not shown and not searched. (A button to reveal them came later, in pass 3.)"
 impact = "medium"
 examples = [
-  { chosen = "::: table search hide=Notes\n| Task | Notes |\n|---|---|\n| API | waiting |\n:::", alt = "hide= ignored until pass 3; Notes stays visible", lang = "vdmd" },
+  { chosen = "::: table search hide=Notes\n| Task | Notes |\n|---|---|\n| API | waiting |\n:::", alt = "hide= ignored until pass 3; Notes stays visible", lang = "vdocmd" },
   { before = "::: table search hide=Notes", after = "Renders: only the Task column; searching 'waiting' finds nothing" },
 ]
 
@@ -699,24 +699,24 @@ decided_by = "agent"
 explain = "The settings block at the top (front matter) is read by a small built-in YAML reader that handles maps, quotes, comments, lists and multi-line text. Rare YAML features such as tabs, anchors or tags count as errors."
 impact = "low"
 examples = [
-  { chosen = "---\ntheme: brand\nstyles:\n  status:\n    \"On hold\": badge yellow  # comments are fine\n---", alt = "Bundle the full js-yaml library (about 40 KB more in the viewer)", lang = "vdmd" },
+  { chosen = "---\ntheme: brand\nstyles:\n  status:\n    \"On hold\": badge yellow  # comments are fine\n---", alt = "Bundle the full js-yaml library (about 40 KB more in the viewer)", lang = "vdocmd" },
   { before = "styles:\n  base: &b\n    Done: badge green", after = "Error: anchors (&b) are not supported; reported as W214 because it is under styles:" },
 ]
 
 [[decision.rejected]]
 value = "adding-js-yaml-about-40-kb"
-why = "Adding `js-yaml` (about 40 KB more in the single-file viewer for features vdoc md never reads)."
+why = "Adding `js-yaml` (about 40 KB more in the single-file viewer for features vdocmd never reads)."
 
 [[decision]]
 id = "agent-p2-02"
 rule = "YAML errors are reported (W214) only inside the `styles:` entry. Errors in other keys are ignored."
-why = "judgment call P2-02. vdoc md reads only `theme:` and `styles:`. Other keys belong to other tools (Jekyll, Quarto)."
+why = "judgment call P2-02. vdocmd reads only `theme:` and `styles:`. Other keys belong to other tools (Jekyll, Quarto)."
 decided_by = "agent"
 explain = "Only YAML mistakes inside styles: are reported (W214). Odd or broken lines in other front-matter keys are ignored, because those keys belong to other tools such as Jekyll or Quarto."
 impact = "medium"
 examples = [
-  { chosen = "---\ntitle: Weekly\nlayout: {wide: true}\nstyles:\n  status:\n    Done: badge green\n---", alt = "Any YAML error rejects the whole front matter, so the styles are lost too", lang = "vdmd" },
-  { before = "layout: {wide: true}   (a flow map vdoc doesn't support)", after = "No warning, and the status style still applies" },
+  { chosen = "---\ntitle: Weekly\nlayout: {wide: true}\nstyles:\n  status:\n    Done: badge green\n---", alt = "Any YAML error rejects the whole front matter, so the styles are lost too", lang = "vdocmd" },
+  { before = "layout: {wide: true}   (a flow map vdocmd doesn't support)", after = "No warning, and the status style still applies" },
 ]
 
 [[decision.rejected]]
@@ -731,7 +731,7 @@ decided_by = "agent"
 explain = "In a style value, words are separated by spaces (commas are fine), a leading dot is allowed, and built-in words ignore capitals. So '.badge .green', 'badge, green' and 'Badge Green' all mean the same."
 impact = "medium"
 examples = [
-  { chosen = "Done: .badge .green\nBlocked: badge, red", alt = "Done: .badge .green  -> refused with W214", lang = "vdmd" },
+  { chosen = "Done: .badge .green\nBlocked: badge, red", alt = "Done: .badge .green  -> refused with W214", lang = "vdocmd" },
   { before = "Done: Badge Green", after = "Done cells render as a green pill, same as 'badge green'" },
 ]
 
@@ -747,7 +747,7 @@ decided_by = "agent"
 explain = "A style name must start with a letter. A style named after a built-in word, like green or badge, is ignored with a W214 warning that explains why."
 impact = "medium"
 examples = [
-  { chosen = "styles:\n  status:\n    Done: badge green", alt = "styles:\n  green:\n    Done: badge\n(silently ignored)", lang = "vdmd" },
+  { chosen = "styles:\n  status:\n    Done: badge green", alt = "styles:\n  green:\n    Done: badge\n(silently ignored)", lang = "vdocmd" },
   { before = "styles:\n  green:\n    Done: badge", after = "Style ignored; lint W214: 'green' is a built-in class word and is never read as a style; rename it" },
 ]
 
@@ -763,7 +763,7 @@ decided_by = "agent"
 explain = "If the same style name or the same value appears twice, the later one is used and W214 warns you. It matches the 'later wins' rule used elsewhere."
 impact = "medium"
 examples = [
-  { chosen = "status:\n  Done: badge green\n  Done: badge blue\n-> blue, with W214", alt = "First one wins (green), or no warning", lang = "vdmd" },
+  { chosen = "status:\n  Done: badge green\n  Done: badge blue\n-> blue, with W214", alt = "First one wins (green), or no warning", lang = "vdocmd" },
   { before = "Done: badge green\nDone: badge blue", after = "Done renders as a blue pill; lint W214: value 'Done' is listed twice" },
 ]
 
@@ -779,7 +779,7 @@ decided_by = "agent"
 explain = "A table cell matches a style value by the text you typed, trimmed of spaces. So a cell written **Done** (bold) does not match the value Done."
 impact = "medium"
 examples = [
-  { chosen = "| **Done** |  -> not styled (its typed text is **Done**)\n| Done |      -> styled", alt = "| **Done** |  -> styled, because its visible text is Done", lang = "vdmd" },
+  { chosen = "| **Done** |  -> not styled (its typed text is **Done**)\n| Done |      -> styled", alt = "| **Done** |  -> styled, because its visible text is Done", lang = "vdocmd" },
   { before = "::: table style=status\n| Task | Status |\n|---|---|\n| Web | **Done** |\n:::", after = "Renders: bold Done, no badge" },
 ]
 
@@ -795,7 +795,7 @@ decided_by = "agent"
 explain = "Only body cells get styled, never the header row. A column header that happens to be the word Done stays a normal header."
 impact = "medium"
 examples = [
-  { chosen = "::: table style=status\n| Task | Done |\n|---|---|\n| Docs | Done |\n:::\n(only the body cell becomes a badge)", alt = "The header 'Done' turns into a badge too", lang = "vdmd" },
+  { chosen = "::: table style=status\n| Task | Done |\n|---|---|\n| Docs | Done |\n:::\n(only the body cell becomes a badge)", alt = "The header 'Done' turns into a badge too", lang = "vdocmd" },
 ]
 
 [[decision.rejected]]
@@ -825,7 +825,7 @@ decided_by = "agent"
 explain = "With style=a,b, if both styles define the same value, the later style's words replace the earlier ones completely. They are not mixed together."
 impact = "medium"
 examples = [
-  { chosen = "styles:\n  a:\n    Done: red\n  b:\n    Done: badge\n::: table style=a,b  -> Done is a plain badge", alt = "Words merged: Done becomes a red badge that nobody wrote", lang = "vdmd" },
+  { chosen = "styles:\n  a:\n    Done: red\n  b:\n    Done: badge\n::: table style=a,b  -> Done is a plain badge", alt = "Words merged: Done becomes a red badge that nobody wrote", lang = "vdocmd" },
 ]
 
 [[decision.rejected]]
@@ -840,7 +840,7 @@ decided_by = "agent"
 explain = "style= on any block applies to every table inside it, including tables in nested blocks, and the innermost block's rules win. Tables that are not inside any ::: block are never styled."
 impact = "high"
 examples = [
-  { chosen = "::: section style=status\n::: table\n| Task | Status |\n|---|---|\n| Docs | Done |\n:::\n:::", alt = "Same text: the nested table is not styled, because style= only covers the section's own top-level tables", lang = "vdmd" },
+  { chosen = "::: section style=status\n::: table\n| Task | Status |\n|---|---|\n| Docs | Done |\n:::\n:::", alt = "Same text: the nested table is not styled, because style= only covers the section's own top-level tables", lang = "vdocmd" },
   { before = "| Task | Status |\n|---|---|\n| Docs | Done |\n(outside any ::: block)", after = "Renders: plain Done; no style ever applies here" },
 ]
 
@@ -856,7 +856,7 @@ decided_by = "agent"
 explain = "If style=status:Status names a column that no table in that block has, exactly as spelled, you get a W214 warning. It catches typos such as status vs Status."
 impact = "medium"
 examples = [
-  { chosen = "::: table style=status:status\n| Task | Status |\n|---|---|\n| Docs | Done |\n:::", alt = "No warning; the style silently does nothing", lang = "vdmd" },
+  { chosen = "::: table style=status:status\n| Task | Status |\n|---|---|\n| Docs | Done |\n:::", alt = "No warning; the style silently does nothing", lang = "vdocmd" },
   { before = "::: table style=status:status", after = "Lint W214: no table here has a column headed exactly 'status'" },
 ]
 
@@ -872,7 +872,7 @@ decided_by = "agent"
 explain = "In [Done]{.status}, the text inside the brackets is the lookup key. Look words written on the span itself beat the style's color or arrow, and extras like bold add up."
 impact = "medium"
 examples = [
-  { chosen = "[Done]{.status .red}  -> a red badge, even though status says Done: badge green", alt = "The style overrides the span: a green badge", lang = "vdmd" },
+  { chosen = "[Done]{.status .red}  -> a red badge, even though status says Done: badge green", alt = "The style overrides the span: a green badge", lang = "vdocmd" },
   { before = "---\nstyles:\n  status:\n    Done: badge green\n---\n[Done]{.status .red}", after = "Renders: a red Done pill badge" },
 ]
 
@@ -888,7 +888,7 @@ decided_by = "agent"
 explain = "An unknown .name in a span (not built in, not a style, not a theme word) gets W209. W216 is only for a real style that has no entry for that text."
 impact = "medium"
 examples = [
-  { chosen = "[Maybe]{.foo}     -> W209 unknown span word\n[Maybe]{.status}  -> W216 style 'status' has no entry for 'Maybe'", alt = "Both get W216", lang = "vdmd" },
+  { chosen = "[Maybe]{.foo}     -> W209 unknown span word\n[Maybe]{.status}  -> W216 style 'status' has no entry for 'Maybe'", alt = "Both get W216", lang = "vdocmd" },
 ]
 
 [[decision.rejected]]
@@ -903,7 +903,7 @@ decided_by = "agent"
 explain = "When a span word could mean several things, built-in words are checked first, then the document's styles, then the theme's class words. If a style and a theme word share a name, the document's style wins."
 impact = "medium"
 examples = [
-  { chosen = "theme: brand (defines .brand) + styles: brand: Launch: badge red\n[Launch]{.brand}  -> red badge from the document's style", alt = "The theme's .brand class word wins over the document's style", lang = "vdmd" },
+  { chosen = "theme: brand (defines .brand) + styles: brand: Launch: badge red\n[Launch]{.brand}  -> red badge from the document's style", alt = "The theme's .brand class word wins over the document's style", lang = "vdocmd" },
 ]
 
 [[decision.rejected]]
@@ -918,7 +918,7 @@ decided_by = "agent"
 explain = "W215 warns when a style value never matches anything, for example a typo like Blokced. For a shared style it checks every place the style is used, so values one particular table doesn't need are not flagged."
 impact = "medium"
 examples = [
-  { chosen = "styles:\n  status:\n    Blokced: badge red\n-> W215: value 'Blokced' matches no table cell where the style is applied", alt = "Warn per table: every status value missing from that one table is flagged", lang = "vdmd" },
+  { chosen = "styles:\n  status:\n    Blokced: badge red\n-> W215: value 'Blokced' matches no table cell where the style is applied", alt = "Warn per table: every status value missing from that one table is flagged", lang = "vdocmd" },
 ]
 
 [[decision.rejected]]
@@ -933,7 +933,7 @@ decided_by = "agent"
 explain = "A ```style fence only works as the very first thing inside a block. Anywhere else, including the top level of the file, it is shown as a code block with a W214 warning saying why."
 impact = "medium"
 examples = [
-  { chosen = "::: table\n```style\nLate: badge red\n```\n\n| Task | State |\n|---|---|\n| Docs | Late |\n:::", alt = "A style fence after the table, or at file level, still applied", lang = "vdmd" },
+  { chosen = "::: table\n```style\nLate: badge red\n```\n\n| Task | State |\n|---|---|\n| Docs | Late |\n:::", alt = "A style fence after the table, or at file level, still applied", lang = "vdocmd" },
   { before = "# Plan\n```style\nLate: badge red\n```", after = "Renders: a code block showing 'Late: badge red'; W214 suggests styles: in front matter" },
 ]
 
@@ -949,7 +949,7 @@ decided_by = "agent"
 explain = "Blocks with children, such as cards, can also start with a ```style fence before the first card. The fence is a setting for the block, not intro text."
 impact = "medium"
 examples = [
-  { chosen = "::: cards\n```style\nLate: badge red\n```\n### Build\n| Task | State |\n|---|---|\n| Docs | Late |\n:::", alt = "Style fences allowed only in ::: table", lang = "vdmd" },
+  { chosen = "::: cards\n```style\nLate: badge red\n```\n### Build\n| Task | State |\n|---|---|\n| Docs | Late |\n:::", alt = "Style fences allowed only in ::: table", lang = "vdocmd" },
   { before = "(same cards block)", after = "Renders: one Build card whose Late cell is a red badge; no intro above the cards" },
 ]
 
@@ -959,13 +959,13 @@ why = "Allowing fences only in `::: table`."
 
 [[decision]]
 id = "agent-p2-18"
-rule = "New lint code W217: a theme problem (not found, not a valid reference, unreadable JSON, invalid token, contrast adjusted). It is a W2xx code, so `vdmd lint` still exits 0."
+rule = "New lint code W217: a theme problem (not found, not a valid reference, unreadable JSON, invalid token, contrast adjusted). It is a W2xx code, so `vdocmd lint` still exits 0."
 why = "judgment call P2-18. The spec requires \"a missing theme falls back to default\" and a lint for unknown class words, but defines no code for theme problems (A35: \"visible in the warnings panel\")."
 decided_by = "agent"
 explain = "Theme problems (theme not found, bad path, broken JSON, an invalid value, or a color adjusted for readability) are reported as warning W217. It is only a warning, so lint still passes."
 impact = "medium"
 examples = [
-  { chosen = "---\ntheme: missing\n---\n-> W217: theme not found; default theme used; lint exits 0", alt = "Reuse an unrelated code (W204), or make it an error that fails lint", lang = "vdmd" },
+  { chosen = "---\ntheme: missing\n---\n-> W217: theme not found; default theme used; lint exits 0", alt = "Reuse an unrelated code (W204), or make it an error that fails lint", lang = "vdocmd" },
 ]
 
 [[decision.rejected]]
@@ -980,7 +980,7 @@ decided_by = "agent"
 explain = "A theme reference is either a plain name like brand or a path starting with ./ that stays inside the document's folder. Anything else (../x, /x, web addresses) gets W217 and the default theme, and nothing is loaded."
 impact = "medium"
 examples = [
-  { chosen = "theme: brand\ntheme: ./themes/brand", alt = "theme: https://example.com/brand.theme.json  (fetched from anywhere)", lang = "vdmd" },
+  { chosen = "theme: brand\ntheme: ./themes/brand", alt = "theme: https://example.com/brand.theme.json  (fetched from anywhere)", lang = "vdocmd" },
   { before = "---\ntheme: ../shared/brand\n---", after = "Default theme; lint W217: not a name or a ./relative path inside the document's folder" },
 ]
 
@@ -996,7 +996,7 @@ decided_by = "agent"
 explain = "theme: warm first looks for warm.theme.json next to the document, then the built-in warm theme. A ./path only ever means a file, so a local file can replace a built-in theme of the same name."
 impact = "medium"
 examples = [
-  { chosen = "theme: warm  -> ./warm.theme.json if present, else built-in warm", alt = "Built-in warm always wins; a local warm.theme.json is ignored", lang = "vdmd" },
+  { chosen = "theme: warm  -> ./warm.theme.json if present, else built-in warm", alt = "Built-in warm always wins; a local warm.theme.json is ignored", lang = "vdocmd" },
   { before = "theme: ./warm   (no warm.theme.json in the folder)", after = "Default theme with W217; it does not fall back to built-in warm" },
 ]
 
@@ -1176,18 +1176,18 @@ why = "Ignoring the token."
 
 [[decision]]
 id = "agent-p2-32"
-rule = "CLI: `lint` and `render` resolve themes next to the document. `--theme FILE` overrides the document's theme. `vdmd lint NAME.theme.json` checks a theme file, and exits 1 only if the JSON can't be read."
-why = "judgment call P2-32. §9.2 proposes `--theme` and `vdmd lint --theme FILE`. A theme file passed to lint is unambiguous."
+rule = "CLI: `lint` and `render` resolve themes next to the document. `--theme FILE` overrides the document's theme. `vdocmd lint NAME.theme.json` checks a theme file, and exits 1 only if the JSON can't be read."
+why = "judgment call P2-32. §9.2 proposes `--theme` and `vdocmd lint --theme FILE`. A theme file passed to lint is unambiguous."
 decided_by = "agent"
-explain = "The command-line tool finds themes next to the document. --theme FILE overrides the document's theme, and 'vdmd lint NAME.theme.json' checks a theme file on its own."
+explain = "The command-line tool finds themes next to the document. --theme FILE overrides the document's theme, and 'vdocmd lint NAME.theme.json' checks a theme file on its own."
 impact = "low"
 examples = [
-  { chosen = "vdmd render plan.vdmd --theme brand.theme.json\nvdmd lint brand.theme.json", alt = "vdmd theme brand.theme.json   (a separate command)", lang = "sh" },
+  { chosen = "vdocmd render plan.vdocmd --theme brand.theme.json\nvdocmd lint brand.theme.json", alt = "vdocmd theme brand.theme.json   (a separate command)", lang = "sh" },
 ]
 
 [[decision.rejected]]
-value = "a-separate-vdmd-theme-command"
-why = "A separate `vdmd theme` command."
+value = "a-separate-vdocmd-theme-command"
+why = "A separate `vdocmd theme` command."
 
 [[decision]]
 id = "agent-p2-33"
@@ -1212,7 +1212,7 @@ decided_by = "agent"
 explain = "The browser viewer can get theme files three ways: built into the page, added by you (Add theme or drag-and-drop, then remembered by name), or fetched from next to the document when it is opened from a web address. It never fetches from other sites."
 impact = "medium"
 examples = [
-  { chosen = "Drop plan.vdmd together with brand.theme.json -> theme: brand works and is remembered as brand", alt = "Fetch themes from file:// paths (browsers block it), or ignore theme paths in the viewer", lang = "text" },
+  { chosen = "Drop plan.vdocmd together with brand.theme.json -> theme: brand works and is remembered as brand", alt = "Fetch themes from file:// paths (browsers block it), or ignore theme paths in the viewer", lang = "text" },
 ]
 
 [[decision.rejected]]
@@ -1272,7 +1272,7 @@ decided_by = "agent"
 explain = "One example in the spec uses style=status without defining status, so it now gets a W214 warning, and its test expects that. The spec text itself was not edited."
 impact = "low"
 examples = [
-  { chosen = "::: table style=status   (status not defined) -> W214, expected by the test", alt = "Hide W214 just for that sample", lang = "vdmd" },
+  { chosen = "::: table style=status   (status not defined) -> W214, expected by the test", alt = "Hide W214 just for that sample", lang = "vdocmd" },
 ]
 
 [[decision.rejected]]
@@ -1287,7 +1287,7 @@ decided_by = "agent"
 explain = "Class words from any theme the document uses (the page theme or a section theme) are recognized everywhere in the document. They only get their colors inside the part of the page that uses that theme; elsewhere they show as plain text."
 impact = "medium"
 examples = [
-  { chosen = "::: section theme=./team   (team defines .cozy)\n[Hi]{.cozy}  -> styled\n:::\n[Hi]{.cozy}  -> plain text, no warning", alt = "Resolve class words per section, so .cozy outside the section gets W209", lang = "vdmd" },
+  { chosen = "::: section theme=./team   (team defines .cozy)\n[Hi]{.cozy}  -> styled\n:::\n[Hi]{.cozy}  -> plain text, no warning", alt = "Resolve class words per section, so .cozy outside the section gets W209", lang = "vdocmd" },
 ]
 
 [[decision.rejected]]
@@ -1362,7 +1362,7 @@ decided_by = "agent"
 explain = "A filter preset with several values (filter=Status:Open|Blocked) adds one dropdown option, 'Status: Open or Blocked', that starts selected. The dropdown is the normal phone-friendly kind."
 impact = "medium"
 examples = [
-  { chosen = "::: table filter=Status:Open|Blocked", alt = "A custom checkbox pop-up for picking several values", lang = "vdmd" },
+  { chosen = "::: table filter=Status:Open|Blocked", alt = "A custom checkbox pop-up for picking several values", lang = "vdocmd" },
   { before = "::: table filter=Status:Open|Blocked", after = "Renders: a Status dropdown with 'Status: All', 'Status: Open or Blocked' (selected), then each single value" },
 ]
 
@@ -1393,7 +1393,7 @@ decided_by = "agent"
 explain = "When a table has hidden columns, a toolbar button reads '2 hidden columns'; pressing it shows them and the label becomes 'Hide 2 columns'. Hovering lists the hidden column names."
 impact = "medium"
 examples = [
-  { chosen = "::: table hide=Notes,Owner", alt = "A per-column menu, or always-visible column chips", lang = "vdmd" },
+  { chosen = "::: table hide=Notes,Owner", alt = "A per-column menu, or always-visible column chips", lang = "vdocmd" },
   { before = "::: table hide=Notes,Owner", after = "Renders: a '2 hidden columns' button above the table; its tooltip lists Notes and Owner" },
 ]
 
@@ -1409,7 +1409,7 @@ decided_by = "agent"
 explain = "Hidden columns aren't searched until you reveal them; then they are searchable and sortable. A filter= or sort= on a hidden column still works, and the dropdown names the column."
 impact = "medium"
 examples = [
-  { chosen = "::: table search filter=Owner sort=Due hide=Owner,Due", alt = "filter= and sort= on hidden columns silently dropped", lang = "vdmd" },
+  { chosen = "::: table search filter=Owner sort=Due hide=Owner,Due", alt = "filter= and sort= on hidden columns silently dropped", lang = "vdocmd" },
   { before = "::: table search filter=Owner sort=Due hide=Owner,Due", after = "The Owner filter and the Due sort still apply while both columns are hidden" },
 ]
 
@@ -1425,7 +1425,7 @@ decided_by = "agent"
 explain = "limit=20 shows the first 20 rows that match the current search and filters, then a 'Show all M' button. The 'N of M' count always counts every matching row, not just the ones shown."
 impact = "medium"
 examples = [
-  { chosen = "::: table search limit=20", alt = "Cut the table to its first 20 rows before filtering, which can hide matches", lang = "vdmd" },
+  { chosen = "::: table search limit=20", alt = "Cut the table to its first 20 rows before filtering, which can hide matches", lang = "vdocmd" },
   { before = "::: table search limit=20   (60 rows; 35 match 'Data')", after = "Shows 20 rows, a 'Show all 35' button, and the count '35 of 60'" },
 ]
 
@@ -1456,7 +1456,7 @@ decided_by = "agent"
 explain = "With mobile=carousel, cards on a narrow screen become a sideways swipe strip that snaps card by card. It needs no JavaScript and never moves by itself."
 impact = "medium"
 examples = [
-  { chosen = "::: cards cols=3 mobile=carousel", alt = "A JavaScript carousel with arrows and dots", lang = "vdmd" },
+  { chosen = "::: cards cols=3 mobile=carousel", alt = "A JavaScript carousel with arrows and dots", lang = "vdocmd" },
   { before = "::: cards cols=3 mobile=carousel\n### Build\n...\n### QA\n...\n:::", after = "On a phone: one card at a time; swipe sideways to the next" },
 ]
 
@@ -1472,7 +1472,7 @@ decided_by = "agent"
 explain = "Callouts with a tone and a title show a small symbol before the title: note ✎, info ℹ, tip ✦, success ✓, warning ⚠, danger ✕. Untitled callouts and callouts with no tone show no icon."
 impact = "medium"
 examples = [
-  { chosen = "::: callout warning\n### Freeze window\nDon't deploy on Friday.\n:::", alt = "No icons, or SVG icon images", lang = "vdmd" },
+  { chosen = "::: callout warning\n### Freeze window\nDon't deploy on Friday.\n:::", alt = "No icons, or SVG icon images", lang = "vdocmd" },
   { before = "::: callout warning\n### Freeze window\nDon't deploy on Friday.\n:::", after = "Renders: a warning-colored box titled ⚠ Freeze window" },
 ]
 
@@ -1497,13 +1497,13 @@ why = "Keeping unused rules."
 
 [[decision]]
 id = "agent-p3-13"
-rule = "`dist/showcase.html` (from `docs/samples/showcase.vdmd`) is now built, as the page that shows every V1.3 component."
+rule = "`dist/showcase.html` (from `docs/samples/showcase.vdocmd`) is now built, as the page that shows every V1.3 component."
 why = "judgment call P3-13. One page to check the viewer by eye and in tests."
 decided_by = "agent"
-explain = "The build now also produces dist/showcase.html from docs/samples/showcase.vdmd, one page that shows every V1.3 component. It is used to check the viewer by eye and in tests."
+explain = "The build now also produces dist/showcase.html from docs/samples/showcase.vdocmd, one page that shows every V1.3 component. It is used to check the viewer by eye and in tests."
 impact = "low"
 examples = [
-  { chosen = "dist/showcase.html built from docs/samples/showcase.vdmd", alt = "Only the two existing sample pages", lang = "text" },
+  { chosen = "dist/showcase.html built from docs/samples/showcase.vdocmd", alt = "Only the two existing sample pages", lang = "text" },
 ]
 
 [[decision.rejected]]
@@ -1518,7 +1518,7 @@ decided_by = "agent"
 explain = "fmt leaves a blank line between a figure's image and its caption if you wrote one. Both forms render the same caption, and fmt never touches blank lines between ordinary Markdown blocks."
 impact = "medium"
 examples = [
-  { chosen = "::: figure\n![Flow](flow.png)\n\nFigure 1. The flow.\n:::\n(blank line kept)", alt = "fmt removes the blank line to make the figure compact", lang = "vdmd" },
+  { chosen = "::: figure\n![Flow](flow.png)\n\nFigure 1. The flow.\n:::\n(blank line kept)", alt = "fmt removes the blank line to make the figure compact", lang = "vdocmd" },
 ]
 
 [[decision.rejected]]
@@ -1533,7 +1533,7 @@ decided_by = "agent"
 explain = "In option values, a space after a comma is dropped (filter=A, B means A,B), but inside double quotes it is kept, so \"Sea, port\" stays one column name with its space."
 impact = "medium"
 examples = [
-  { chosen = "::: table filter=\"Sea, port\",Status\n-> columns 'Sea, port' and 'Status'", alt = "\"Sea, port\" turned into Sea,port, which matches no column", lang = "vdmd" },
+  { chosen = "::: table filter=\"Sea, port\",Status\n-> columns 'Sea, port' and 'Status'", alt = "\"Sea, port\" turned into Sea,port, which matches no column", lang = "vdocmd" },
 ]
 
 [[decision.rejected]]
@@ -1563,7 +1563,7 @@ decided_by = "agent"
 explain = "On a phone, wide tables keep each cell on one line and scroll sideways inside the table, instead of breaking words in the middle. Badges and long questions stay readable."
 impact = "medium"
 examples = [
-  { chosen = "::: table mobile=scroll\n-> 'Question' and [Blocked] stay whole; swipe the table sideways", alt = "Cells wrap and split words: 'Questio n', 'Bloc ked'", lang = "vdmd" },
+  { chosen = "::: table mobile=scroll\n-> 'Question' and [Blocked] stay whole; swipe the table sideways", alt = "Cells wrap and split words: 'Questio n', 'Bloc ked'", lang = "vdocmd" },
 ]
 
 [[decision.rejected]]
@@ -1578,7 +1578,7 @@ decided_by = "agent"
 explain = "The build copies the sample images into dist/images, so image links in the built sample pages work."
 impact = "low"
 examples = [
-  { chosen = "![Request flow](images/flow.png)  -> dist/images/flow.png exists next to the page", alt = "Embed each image inside the page as data, which makes every page larger", lang = "vdmd" },
+  { chosen = "![Request flow](images/flow.png)  -> dist/images/flow.png exists next to the page", alt = "Embed each image inside the page as data, which makes every page larger", lang = "vdocmd" },
 ]
 
 [[decision.rejected]]

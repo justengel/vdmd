@@ -6,7 +6,7 @@ body:
     id: what
     attributes:
       label: What happened?
-      description: Include the .vdmd text, what you expected, and what you saw.
+      description: Include the .vdocmd text, what you expected, and what you saw.
     validations:
       required: true
   - type: dropdown
@@ -15,16 +15,16 @@ body:
       label: How did you open the file?
       options:
         - Windows bundle or double-click
-        - macOS/Linux vdmd.sh
+        - macOS/Linux vdocmd.sh
         - Browser extension
-        - Node CLI (vdmd)
+        - Node CLI (vdocmd)
         - GitHub Pages
     validations:
       required: true
   - type: input
     id: version
     attributes:
-      label: vdmd version
+      label: vdocmd version
       description: Shown in the viewer Settings menu (About).
   - type: input
     id: env

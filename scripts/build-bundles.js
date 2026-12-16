@@ -1,10 +1,10 @@
 // Builds the no-install deliverables into dist/:
-//   dist/vdmd-windows/      vdmd.cmd, vdmd.ps1, vdmd-viewer.html, vdmd.ico, install/uninstall, README.txt
-//   dist/vdmd-windows.zip   the same folder, zipped
-//   dist/vdmd-unix/         vdmd.sh, vdmd-viewer.html, README.txt (macOS, Linux)
-//   dist/vdmd-unix.tar.gz
-//   dist/vdmd-viewer.html   the empty single-file viewer
-//   dist/vdmd-extension.zip the browser extension (Chrome, Brave, Edge; Firefox loads the same files)
+//   dist/vdocmd-windows/      vdocmd.cmd, vdocmd.ps1, vdocmd-viewer.html, vdocmd.ico, install/uninstall, README.txt
+//   dist/vdocmd-windows.zip   the same folder, zipped
+//   dist/vdocmd-unix/         vdocmd.sh, vdocmd-viewer.html, README.txt (macOS, Linux)
+//   dist/vdocmd-unix.tar.gz
+//   dist/vdocmd-viewer.html   the empty single-file viewer
+//   dist/vdocmd-extension.zip the browser extension (Chrome, Brave, Edge; Firefox loads the same files)
 // Usage: node scripts/build-bundles.js   (runs the viewer build first)
 import { cpSync, mkdirSync, rmSync, copyFileSync, writeFileSync, readFileSync, existsSync, chmodSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
@@ -62,17 +62,17 @@ function folderEntries(dir, prefix, modes = {}) {
 }
 
 const WINDOWS_README = [
-  'vdmd for Windows - view .vdmd files in your browser',
+  'vdocmd for Windows - view .vdocmd files in your browser',
   '=====================================================',
   '',
   'No install, no Node, no server. Everything here uses the Windows PowerShell 5.1',
   'that comes with Windows.',
   '',
   'Open a file',
-  '  Double-click a .vdmd file after running install.cmd (below), or run:',
-  '    vdmd.cmd path\\to\\file.vdmd',
+  '  Double-click a .vdocmd file after running install.cmd (below), or run:',
+  '    vdocmd.cmd path\\to\\file.vdocmd',
   '  The file is embedded in the viewer and the page is written to',
-  '  %TEMP%\\vdmd-open\\, then opened in your default browser.',
+  '  %TEMP%\\vdocmd-open\\, then opened in your default browser.',
   '  Options:  --browser brave|chrome|edge|firefox|<path to browser exe>',
   '            --no-open   only write the page and print its path',
   '            --out FILE  write the page to FILE instead of the temp folder',
@@ -80,90 +80,90 @@ const WINDOWS_README = [
   'Make double-click work (optional, per user, no admin)',
   '  Double-click install.cmd',
   '  Undo with uninstall.cmd',
-  '  install.cmd associates .vdmd with this folder for your user account only',
+  '  install.cmd associates .vdocmd with this folder for your user account only',
   '  (HKCU\\Software\\Classes). Opening a file goes through wscript.exe and',
-  '  vdmd-open.exe, a small launcher that install.cmd compiles from vdmd-open.cs with',
+  '  vdocmd-open.exe, a small launcher that install.cmd compiles from vdocmd-open.cs with',
   '  the C# compiler built into Windows, so a double-click opens the page in well under',
   '  a second with no console window. If that compiler is missing, a wscript shim is used.',
   '  Keep this folder where it is; if you move it, run install.cmd again.',
-  '  If Windows still opens .vdmd with another app: right-click the file >',
-  '  Open with > Choose another app > vdoc markdown document > Always.',
+  '  If Windows still opens .vdocmd with another app: right-click the file >',
+  '  Open with > Choose another app > vdocmd document > Always.',
   '',
-  'Type "vdmd file.vdmd" from any folder (optional)',
+  'Type "vdocmd file.vdocmd" from any folder (optional)',
   '  Run:  install.cmd --path',
   '  This adds this folder to your user PATH. Open a new terminal afterwards.',
   '  uninstall.cmd removes it again.',
   '',
   'Files',
-  '  vdmd.cmd, vdmd.ps1    the launcher',
-  '  vdmd-viewer.html      the viewer (one self-contained file)',
-  '  vdmd.ico              icon for .vdmd files',
+  '  vdocmd.cmd, vdocmd.ps1    the launcher',
+  '  vdocmd-viewer.html      the viewer (one self-contained file)',
+  '  vdocmd.ico              icon for .vdocmd files',
   '  install.cmd/.ps1, uninstall.cmd/.ps1',
   '',
 ].join('\r\n');
 
 const UNIX_README = [
-  'vdmd for macOS and Linux - view .vdmd files in your browser',
+  'vdocmd for macOS and Linux - view .vdocmd files in your browser',
   '=============================================================',
   '',
   'No install, no Node, no server. Needs sh and awk, which macOS and Linux have.',
   '',
-  '  ./vdmd.sh path/to/file.vdmd',
+  '  ./vdocmd.sh path/to/file.vdocmd',
   '  Options:  --browser <app name on macOS, or browser command on Linux>',
   '            --no-open   only write the page and print its path',
   '            --out FILE  write the page to FILE instead of the temp folder',
   '',
   'The file is embedded in the viewer and the page is written to the temp folder',
-  '(vdmd-open/), then opened in your default browser.',
+  '(vdocmd-open/), then opened in your default browser.',
   '',
 ].join('\n');
 
 export async function buildBundles({ quiet = false } = {}) {
   const log = quiet ? () => {} : (...a) => console.log(...a);
   await buildViewer({ quiet: true });
-  const viewer = join(dist, 'vdmd-viewer.html');
+  const viewer = join(dist, 'vdocmd-viewer.html');
 
-  const win = join(dist, 'vdmd-windows');
+  const win = join(dist, 'vdocmd-windows');
   rmSync(win, { recursive: true, force: true });
   mkdirSync(win, { recursive: true });
-  for (const f of ['vdmd.cmd', 'vdmd.ps1', 'install.cmd', 'install.ps1', 'uninstall.cmd', 'uninstall.ps1']) {
+  for (const f of ['vdocmd.cmd', 'vdocmd.ps1', 'install.cmd', 'install.ps1', 'uninstall.cmd', 'uninstall.ps1']) {
     copyFileSync(join(root, 'launcher', 'windows', f), join(win, f));
   }
-  copyFileSync(viewer, join(win, 'vdmd-viewer.html'));
-  for (const f of ['vdmd-viewer.js', 'vdmd-viewer.css', 'vdmd-mermaid.js', 'vdmd-page.html']) copyFileSync(join(dist, f), join(win, f));
-  // built-in extensions for the split viewer (vdmd-open.exe), loaded on demand
+  copyFileSync(viewer, join(win, 'vdocmd-viewer.html'));
+  for (const f of ['vdocmd-viewer.js', 'vdocmd-viewer.css', 'vdocmd-mermaid.js', 'vdocmd-page.html']) copyFileSync(join(dist, f), join(win, f));
+  // built-in extensions for the split viewer (vdocmd-open.exe), loaded on demand
   if (existsSync(join(dist, 'ext'))) cpSync(join(dist, 'ext'), join(win, 'ext'), { recursive: true });
-  copyFileSync(join(root, 'launcher', 'windows', 'vdmd-open.cs'), join(win, 'vdmd-open.cs'));
-  copyFileSync(join(root, 'assets', 'vdmd.ico'), join(win, 'vdmd.ico'));
+  copyFileSync(join(root, 'launcher', 'windows', 'vdocmd-open.cs'), join(win, 'vdocmd-open.cs'));
+  copyFileSync(join(root, 'assets', 'vdocmd.ico'), join(win, 'vdocmd.ico'));
   writeFileSync(join(win, 'README.txt'), WINDOWS_README);
-  const winZip = join(dist, 'vdmd-windows.zip');
-  writeFileSync(winZip, zipFiles(folderEntries(win, 'vdmd-windows/')));
+  const winZip = join(dist, 'vdocmd-windows.zip');
+  writeFileSync(winZip, zipFiles(folderEntries(win, 'vdocmd-windows/')));
 
-  const unix = join(dist, 'vdmd-unix');
+  const unix = join(dist, 'vdocmd-unix');
   rmSync(unix, { recursive: true, force: true });
   mkdirSync(unix, { recursive: true });
-  copyFileSync(join(root, 'launcher', 'unix', 'vdmd.sh'), join(unix, 'vdmd.sh'));
-  chmodSync(join(unix, 'vdmd.sh'), 0o755);
-  copyFileSync(viewer, join(unix, 'vdmd-viewer.html'));
+  copyFileSync(join(root, 'launcher', 'unix', 'vdocmd.sh'), join(unix, 'vdocmd.sh'));
+  chmodSync(join(unix, 'vdocmd.sh'), 0o755);
+  copyFileSync(viewer, join(unix, 'vdocmd-viewer.html'));
   writeFileSync(join(unix, 'README.txt'), UNIX_README);
-  const tar = join(dist, 'vdmd-unix.tar.gz');
+  const tar = join(dist, 'vdocmd-unix.tar.gz');
   try {
-    execFileSync('tar', ['-czf', tar, '-C', dist, 'vdmd-unix'], { stdio: 'ignore' });
+    execFileSync('tar', ['-czf', tar, '-C', dist, 'vdocmd-unix'], { stdio: 'ignore' });
   } catch {
-    log('tar not available; skipped vdmd-unix.tar.gz');
+    log('tar not available; skipped vdocmd-unix.tar.gz');
   }
 
   const ext = join(root, 'extension');
   if (existsSync(join(ext, 'manifest.json'))) {
     execFileSync(process.execPath, [join(root, 'scripts', 'build-extension.js')], { stdio: quiet ? 'ignore' : 'inherit' });
-    writeFileSync(join(dist, 'vdmd-extension.zip'), zipFiles(folderEntries(join(dist, 'vdmd-extension'), '')));
+    writeFileSync(join(dist, 'vdocmd-extension.zip'), zipFiles(folderEntries(join(dist, 'vdocmd-extension'), '')));
   }
 
   // One-line installers, attached to the release as install.ps1 and install.sh.
   copyFileSync(join(root, 'installers', 'install.ps1'), join(dist, 'install.ps1'));
   copyFileSync(join(root, 'installers', 'install.sh'), join(dist, 'install.sh'));
 
-  for (const p of [win, winZip, unix, existsSync(tar) ? tar : null, join(dist, 'vdmd-extension.zip'), join(dist, 'install.ps1'), join(dist, 'install.sh')]) {
+  for (const p of [win, winZip, unix, existsSync(tar) ? tar : null, join(dist, 'vdocmd-extension.zip'), join(dist, 'install.ps1'), join(dist, 'install.sh')]) {
     if (p && existsSync(p)) log(p.slice(root.length + 1) + '  ' + (statSync(p).isDirectory() ? '(folder)' : Math.round(statSync(p).size / 1024) + ' KB'));
   }
 }

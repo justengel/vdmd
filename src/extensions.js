@@ -1,4 +1,4 @@
-// vdmd extensions, V2 stage 1 (docs/proposals/extensions-v2.md).
+// vdocmd extensions, V2 stage 1 (docs/proposals/extensions-v2.md).
 // Browser-safe: names, manifests, prop schemas and the registry. Nothing in this
 // file loads or runs extension code; the viewer does that, and only for code
 // the page's own build put there (an operator or built-in extension).
@@ -7,7 +7,7 @@ export const EXT_API = 2;
 
 // An extension block name contains a hyphen, like an HTML custom element (§3).
 export const EXT_NAME_RE = /^[a-z][a-z0-9]*(-[a-z0-9]+)+$/;
-export const RESERVED_NAMESPACES = ['vd', 'vdmd'];
+export const RESERVED_NAMESPACES = ['vd', 'vdocmd'];
 export const BODY_PARTS = ['title', 'table', 'list', 'children', 'markdown'];
 export const SOURCES = ['builtin', 'operator', 'local'];
 const PROP_NAME_RE = /^[a-z][a-z0-9]*$/;
@@ -82,20 +82,20 @@ export function coerceProp(spec, raw, flag) {
   }
 }
 
-// Validates a vdmd-extension.json. Returns { ok, errors, manifest } where
+// Validates a vdocmd-extension.json. Returns { ok, errors, manifest } where
 // manifest is a normalised copy with only known fields.
 export function validateManifest(m, { source = 'operator' } = {}) {
   const errors = [];
   const err = (e) => errors.push(e);
   if (!m || typeof m !== 'object' || Array.isArray(m)) return { ok: false, errors: ['manifest must be a JSON object'], manifest: null };
-  const known = ['name', 'version', 'vdmdApi', 'description', 'example', 'entry', 'style', 'isolation', 'status', 'props', 'body', 'tableView'];
+  const known = ['name', 'version', 'vdocmdApi', 'description', 'example', 'entry', 'style', 'isolation', 'status', 'props', 'body', 'tableView'];
   for (const k of Object.keys(m)) if (!known.includes(k)) err('unknown field "' + k + '"');
   if (!isExtensionName(m.name)) err('name must match ' + EXT_NAME_RE.source + ' (it needs a hyphen)');
-  else if (isReservedName(m.name) && source !== 'builtin') err('the ' + namespaceOf(m.name) + '- namespace is reserved for extensions in the vdmd repo');
+  else if (isReservedName(m.name) && source !== 'builtin') err('the ' + namespaceOf(m.name) + '- namespace is reserved for extensions in the vdocmd repo');
   if (typeof m.version !== 'string' || !SEMVER_RE.test(m.version)) err('version must be semver (for example 1.0.0)');
-  if (!Number.isInteger(m.vdmdApi) || m.vdmdApi < 1) err('vdmdApi must be a whole number');
+  if (!Number.isInteger(m.vdocmdApi) || m.vdocmdApi < 1) err('vdocmdApi must be a whole number');
   if (own(m, 'description') && (typeof m.description !== 'string' || m.description.length > 300)) err('description must be text (300 characters or fewer)');
-  // example: a small .vdmd snippet for describe() and the format guide; shown as text only
+  // example: a small .vdocmd snippet for describe() and the format guide; shown as text only
   if (own(m, 'example') && (typeof m.example !== 'string' || m.example.length > 2000)) err('example must be text (2000 characters or fewer)');
   if (typeof m.entry !== 'string' || !FILE_RE.test(m.entry) || !/\.m?js$/.test(m.entry)) err('entry must be a .js file name in the extension folder');
   if (own(m, 'style') && (typeof m.style !== 'string' || !FILE_RE.test(m.style) || !/\.css$/.test(m.style))) err('style must be a .css file name in the extension folder');
@@ -125,7 +125,7 @@ export function validateManifest(m, { source = 'operator' } = {}) {
   // filterable, sortable table view (SPEC `14.7).
   if (own(m, 'tableView') && !(typeof m.tableView === 'string' && props[m.tableView] && props[m.tableView].type === 'boolean')) err('tableView must name a boolean prop');
   if (errors.length) return { ok: false, errors, manifest: null };
-  const manifest = { name: m.name, version: m.version, vdmdApi: m.vdmdApi, description: m.description || '', example: m.example || '', entry: m.entry, isolation, status, props, body };
+  const manifest = { name: m.name, version: m.version, vdocmdApi: m.vdocmdApi, description: m.description || '', example: m.example || '', entry: m.entry, isolation, status, props, body };
   if (m.style) manifest.style = m.style;
   if (m.tableView) manifest.tableView = m.tableView;
   return { ok: true, errors, manifest };
@@ -200,13 +200,13 @@ export function createRegistry(entries = [], settings = {}) {
       const conflict = conflicts.has(name) ? { kept: e ? e.source : null, dropped: conflicts.get(name) } : null;
       if (!e) return { state: 'missing', code: 'W601', message: name + ' is not installed; shown as plain content', entry: null, conflict };
       const m = e.manifest;
-      if (m.vdmdApi !== EXT_API) return { state: 'missing', code: 'W604', message: name + ' needs vdmd API ' + m.vdmdApi + ' (this viewer has API ' + EXT_API + '); shown as plain content', entry: e, conflict };
+      if (m.vdocmdApi !== EXT_API) return { state: 'missing', code: 'W604', message: name + ' needs vdocmd API ' + m.vdocmdApi + ' (this viewer has API ' + EXT_API + '); shown as plain content', entry: e, conflict };
       if (m.status === 'incubating' && !e.enabled) return { state: 'missing', code: 'W601', message: name + ' is incubating and not turned on in this viewer; shown as plain content', entry: e, conflict };
       if (e.source === 'local' && (local === 'off' || (local === 'opt-in' && !settings.localOptIn))) {
         return { state: 'missing', code: 'W605', message: 'local extensions are turned off on this viewer; ' + name + ' is shown as plain content', entry: e, conflict };
       }
       if (e.source === 'local' && e.changed) {
-        return { state: 'missing', code: 'W606', message: name + ' changed since it was added (run vdmd ext add again); shown as plain content', entry: e, conflict };
+        return { state: 'missing', code: 'W606', message: name + ' changed since it was added (run vdocmd ext add again); shown as plain content', entry: e, conflict };
       }
       return { state: 'ready', code: null, message: null, entry: e, conflict };
     },

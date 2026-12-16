@@ -1,7 +1,7 @@
 {
   "name": "evil-frame",
   "version": "1.0.0",
-  "vdmdApi": 2,
+  "vdocmdApi": 2,
   "entry": "evil-frame.js",
   "description": "security fixture: hostile frame-mode extension",
   "isolation": "frame"

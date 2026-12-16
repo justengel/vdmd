@@ -6,15 +6,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
-- Agent docs: `docs/vdmd-for-agents.md` (the format guide, generated from the parser's schema and warning list by `scripts/build-agent-docs.js`), `/llms.txt` and the guide on the Pages site, `AGENTS.md`, the optional hidden first line `<!-- vdmd: GUIDE_URL -->`, `window.vdmd.describe()`, `?help` / `#help` and **Settings > Format guide** in the viewer, a static `#vdmd-describe` JSON and `<link rel="help">` in built pages, and the developer extras `vdmd check`, `vdmd help` and `vdmd init`. The site URL is one constant in `src/site.js`.
-- Local extensions (stage 2): `vdmd ext pack|add|list|remove`, embedded by `vdmd open` with a SHA-256 in the page CSP; W606 for a changed file. The browser extension (0.2.0, not submitted) runs the built-in extensions, and local ones from its Options page in a sandboxed page.
+- Agent docs: `docs/vdocmd-for-agents.md` (the format guide, generated from the parser's schema and warning list by `scripts/build-agent-docs.js`), `/llms.txt` and the guide on the Pages site, `AGENTS.md`, the optional hidden first line `<!-- vdocmd: GUIDE_URL -->`, `window.vdocmd.describe()`, `?help` / `#help` and **Settings > Format guide** in the viewer, a static `#vdocmd-describe` JSON and `<link rel="help">` in built pages, and the developer extras `vdocmd check`, `vdocmd help` and `vdocmd init`. The site URL is one constant in `src/site.js`.
+- Local extensions (stage 2): `vdocmd ext pack|add|list|remove`, embedded by `vdocmd open` with a SHA-256 in the page CSP; W606 for a changed file. The browser extension (0.2.0, not submitted) runs the built-in extensions, and local ones from its Options page in a sandboxed page.
 - `vd-chart`: kinds `area`, `scatter`, `stacked` and `pie`; `y=` takes several columns; a Chart / Table toggle on every chart (`table=false` turns it off). Manifest fields `tableView` and `example`.
-- `vdmd-viewer-lite.html`: the single-file viewer without Mermaid (diagrams show as code, W503).
+- `vdocmd-viewer-lite.html`: the single-file viewer without Mermaid (diagrams show as code, W503).
 - W607: an extension never replaces a built-in or another installed extension with the same name (one name, one syntax); the existing one is kept and a warning card shows.
 
 ### Changed
 
-- Hosted pages no longer embed Mermaid: `vdmd-mermaid.js` is fetched from the same folder only when a document has a diagram (exact URL in the CSP, Subresource Integrity). Pages HTML went from about 5.9 MB to about 0.3 MB.
+- **Renamed vdmd to vdocmd** (pre-release, no aliases): the library, package, CLI command (`vdocmd`), file extension (`.vdocmd`), launchers, installers, browser extension, the hidden header `<!-- vdocmd: URL -->`, `window.vdocmd`, `#vdocmd-describe`, extension manifests (`vdocmd-extension.json`, field `vdocmdApi`) and the agent guide (`docs/vdocmd-for-agents.md`). The GitHub repository and the Pages site URL keep the name vdmd for now.
+- Hosted pages no longer embed Mermaid: `vdocmd-mermaid.js` is fetched from the same folder only when a document has a diagram (exact URL in the CSP, Subresource Integrity). Pages HTML went from about 5.9 MB to about 0.3 MB.
 - Frame-mode extensions redraw when the reader switches light and dark.
 - W603 is no longer used; name collisions are W607.
 
@@ -40,7 +41,7 @@ Security hardening. No document format changes.
 - The sanitizer adds an explicit URL allow-list (http, https, mailto, tel, in-page and relative links; raster data images), forces `rel="noopener noreferrer"` on links that open elsewhere, and refuses SVG, MathML, templates and frames in documents.
 - Mermaid diagrams cannot change `htmlLabels`, `dompurifyConfig`, `themeCSS` or fonts through directives, and diagram CSS that would load anything is dropped.
 - On pages opened from disk, images on a network path (`//host/...`) are not loaded.
-- `vdmd open` on Windows names the page with letters, digits, `_`, `.` and `-` only and percent-encodes cmd.exe syntax characters in the page URL; the Windows launchers check image paths again after unescaping.
+- `vdocmd open` on Windows names the page with letters, digits, `_`, `.` and `-` only and percent-encodes cmd.exe syntax characters in the page URL; the Windows launchers check image paths again after unescaping.
 - The viewer's `?src=` opens only documents on its own origin inside the viewer's folder (on the hosted site, `/vdmd/`). Any other address is refused with a message before anything is fetched.
 
 ## [0.1.0] - 2026-12-15
@@ -49,17 +50,17 @@ First public release.
 
 ### Added
 
-- vdoc markdown (`.vdmd`): Markdown plus blocks for cards, tabs, callouts, sections, figures, metrics, tables and trees, with named styles and token themes.
+- vdocmd (`.vdocmd`): Markdown plus blocks for cards, tabs, callouts, sections, figures, metrics, tables and trees, with named styles and token themes.
 - A single-file browser viewer with Settings for appearance (Auto, Light, Dark), theme, density and text size. Themes have light and dark variants.
-- Command-line tools: `vdmd fmt`, `vdmd lint` and `vdmd open`.
-- Windows bundle with double-click through `vdmd-open.exe`, built at install time by the C# compiler that ships with Windows. `vdmd.sh` for macOS and Linux. No Node and no server are needed to view files.
+- Command-line tools: `vdocmd fmt`, `vdocmd lint` and `vdocmd open`.
+- Windows bundle with double-click through `vdocmd-open.exe`, built at install time by the C# compiler that ships with Windows. `vdocmd.sh` for macOS and Linux. No Node and no server are needed to view files.
 - One-line installers: `install.ps1` (Windows) and `install.sh` (macOS/Linux).
-- Browser extension (Manifest V3) for `.vdmd` files opened from disk, raw GitHub and gists.
-- Downloads: `vdmd-windows.zip`, `vdmd-unix.tar.gz`, `vdmd-extension.zip`, `vdmd-viewer.html`, `install.ps1`, `install.sh`, and `SHA256SUMS.txt`.
+- Browser extension (Manifest V3) for `.vdocmd` files opened from disk, raw GitHub and gists.
+- Downloads: `vdocmd-windows.zip`, `vdocmd-unix.tar.gz`, `vdocmd-extension.zip`, `vdocmd-viewer.html`, `install.ps1`, `install.sh`, and `SHA256SUMS.txt`.
 
 ## Design history
 
-How the vdoc markdown format changed while V1.3 was designed. These tables were section 0 of [SPEC.md](SPEC.md); SPEC.md now describes only the current rules.
+How the vdocmd format changed while V1.3 was designed. These tables were section 0 of [SPEC.md](SPEC.md); SPEC.md now describes only the current rules.
 
 "Revision" numbers are the design rounds of the V1.3 draft. The "prototype" and "rev 1" are the first working version, before V1.3.
 
@@ -83,7 +84,7 @@ How the vdoc markdown format changed while V1.3 was designed. These tables were 
 | Theme header | Front matter `theme:` | Open: front matter or a `::: theme` block (O9) | The author is leaning toward `::: theme` |
 | Custom themes | `theme.json` added in the viewer | One `NAME.theme.json` next to the document, found by name (§9.2) | The author: easy to make and include, no hassle |
 | Lints | W207, W210, W212 → `change=` | W207, W210 and W212 are dropped. New: W213, W214, W215. | Follows the metrics and table changes |
-| Name | vdmd | **vdoc markdown** (vdoc md); files stay `.vdmd` | The author |
+| Name | vdocmd | **vdocmd**; files end in `.vdocmd` | The author |
 
 ## Revision 3 → revision 4
 

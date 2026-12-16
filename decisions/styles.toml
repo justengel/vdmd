@@ -7,7 +7,7 @@ test = "tests/decisions.test.js::named YAML styles in front matter, applied with
 explain = "To turn table words like Done or Blocked into colored badges, you define a named style once in the front matter (the --- block at the top of the file) and switch it on for a block with style=. Table cells stay plain words, and [Blocked]{.status} uses the same style inside a sentence."
 impact = "high"
 examples = [
-  { chosen = "---\nstyles:\n  status:\n    Done: badge green\n    Blocked: badge red\n---\n::: table style=status", alt = "::: table\n;;; badge=Done:green,Blocked:red ;;;", lang = "vdmd" },
+  { chosen = "---\nstyles:\n  status:\n    Done: badge green\n    Blocked: badge red\n---\n::: table style=status", alt = "::: table\n;;; badge=Done:green,Blocked:red ;;;", lang = "vdocmd" },
   { before = "::: table style=status\n| Task | Status |\n|---|---|\n| Docs | Done |\n:::", after = "Renders: the Status cell Done as a green pill badge" },
 ]
 

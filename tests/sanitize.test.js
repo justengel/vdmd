@@ -34,7 +34,7 @@ describe('sanitizer: the sanitizer itself strips dangerous markup', () => {
     expect(out).not.toMatch(/onerror|onload|javascript:|<script|style=/i);
   });
 
-  it('keeps the markup vdmd generates', () => {
+  it('keeps the markup vdocmd generates', () => {
     const html =
       '<section class="vd-block vd-cards" data-cols="2"><article class="vd-child" data-label="A"></article></section><span class="vd-tip" tabindex="0" data-tip="d">t</span><progress max="100" value="5"></progress><details open><summary>s</summary></details><time datetime="2026-01-01">x</time>';
     const out = nodeSanitize(html);

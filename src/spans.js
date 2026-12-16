@@ -150,12 +150,12 @@ export function spanRule(state, silent) {
     const attrs = parseSpanAttrs(attrText);
     const oldMax = state.posMax;
     attrs.label = state.src.slice(labelStart, labelEnd);
-    const open = state.push('vdmd_span_open', 'span', 1);
+    const open = state.push('vdocmd_span_open', 'span', 1);
     open.meta = attrs;
     state.pos = labelStart;
     state.posMax = labelEnd;
     state.md.inline.tokenize(state);
-    const c = state.push('vdmd_span_close', 'span', -1);
+    const c = state.push('vdocmd_span_close', 'span', -1);
     c.meta = attrs;
     state.posMax = oldMax;
   }

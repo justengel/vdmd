@@ -1,4 +1,4 @@
-// vdmd lint W502: local image files that do not exist next to the document.
+// vdocmd lint W502: local image files that do not exist next to the document.
 import { describe, it, expect } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, mkdirSync, cpSync } from 'node:fs';
@@ -8,14 +8,14 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const lint = (file) => {
-  try { return execFileSync(process.execPath, [join(root, 'bin', 'vdmd.js'), 'lint', file], { encoding: 'utf8' }); }
+  try { return execFileSync(process.execPath, [join(root, 'bin', 'vdocmd.js'), 'lint', file], { encoding: 'utf8' }); }
   catch (e) { return String(e.stdout || ''); }
 };
 
 describe('missing local images', () => {
   it('warns W502 for a missing local image, not for remote images', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'vdmd-img-'));
-    const f = join(dir, 'a.vdmd');
+    const dir = mkdtempSync(join(tmpdir(), 'vdocmd-img-'));
+    const f = join(dir, 'a.vdocmd');
     writeFileSync(f, '![a](nope.png)\n\n![b](https://example.com/x.png)\n');
     const out = lint(f);
     expect(out).toContain('W502 image file not found: nope.png');
@@ -23,6 +23,6 @@ describe('missing local images', () => {
   });
 
   it('the showcase and cheat sheet samples reference images that exist', () => {
-    for (const n of ['showcase', 'cheat-sheet']) expect(lint(join(root, 'docs', 'samples', n + '.vdmd'))).not.toContain('W502');
+    for (const n of ['showcase', 'cheat-sheet']) expect(lint(join(root, 'docs', 'samples', n + '.vdocmd'))).not.toContain('W502');
   });
 });

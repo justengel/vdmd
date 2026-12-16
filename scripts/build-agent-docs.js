@@ -1,6 +1,6 @@
-// Generates docs/vdmd-for-agents.md (the format guide) and the vdmd section
-// of AGENTS.md from src/describe.js, the same source as window.vdmd.describe(),
-// ?help in the viewer and "vdmd help". tests/agent-docs.test.js fails when the
+// Generates docs/vdocmd-for-agents.md (the format guide) and the vdocmd section
+// of AGENTS.md from src/describe.js, the same source as window.vdocmd.describe(),
+// ?help in the viewer and "vdocmd help". tests/agent-docs.test.js fails when the
 // committed files differ from what this script writes.
 //   node scripts/build-agent-docs.js          write the files
 //   node scripts/build-agent-docs.js --check  exit 1 if they are out of date
@@ -23,16 +23,16 @@ export function agentGuide() {
 // llms.txt (llms.txt convention) for the site root; Pages serves it at SITE_URL + 'llms.txt'.
 export function llmsTxt() {
   return [
-    '# vdmd',
+    '# vdocmd',
     '',
-    '> vdmd (vdoc markdown, files end in .vdmd) is GitHub Markdown plus ::: blocks (cards, tabs, metrics, tables with filters, charts and more) that render as a rich page in the browser and still read well as plain text. This file follows the llms.txt convention.',
+    '> vdocmd (files end in .vdocmd) is GitHub Markdown plus ::: blocks (cards, tabs, metrics, tables with filters, charts and more) that render as a rich page in the browser and still read well as plain text. This file follows the llms.txt convention.',
     '',
-    'To write a .vdmd document, read the format guide first. A document may start with the hidden line <!-- vdmd: ' + GUIDE_URL + ' --> so the next reader finds the guide too.',
+    'To write a .vdocmd document, read the format guide first. A document may start with the hidden line <!-- vdocmd: ' + GUIDE_URL + ' --> so the next reader finds the guide too.',
     '',
     '## Docs',
     '',
     '- [Format guide for agents](' + GUIDE_URL + '): every block, option, extension and warning code with a tiny example each; short enough to paste into a prompt',
-    '- [Specification](https://github.com/justengel/vdmd/blob/main/SPEC.md): the full vdoc markdown specification',
+    '- [Specification](https://github.com/justengel/vdmd/blob/main/SPEC.md): the full vdocmd specification',
     '- [README](https://github.com/justengel/vdmd/blob/main/README.md): install, launchers, viewer and browser extension',
     '',
     '## Examples',
@@ -42,8 +42,8 @@ export function llmsTxt() {
     '',
     '## Optional',
     '',
-    '- [Viewer](' + SITE_URL + 'vdmd-viewer.html): open a .vdmd file in the browser; add ?help for the guide of what that viewer has installed',
-    '- Developer extras (Node): vdmd check FILE, vdmd help, vdmd init',
+    '- [Viewer](' + SITE_URL + 'vdocmd-viewer.html): open a .vdocmd file in the browser; add ?help for the guide of what that viewer has installed',
+    '- Developer extras (Node): vdocmd check FILE, vdocmd help, vdocmd init',
     '',
   ].join('\n');
 }
@@ -51,7 +51,7 @@ export function llmsTxt() {
 export function agentFiles() {
   const agentsPath = join(root, 'AGENTS.md');
   const agents = existsSync(agentsPath) ? readFileSync(agentsPath, 'utf8') : '';
-  return { 'docs/vdmd-for-agents.md': agentGuide(), 'AGENTS.md': updateAgentsMd(agents, GUIDE_URL), 'llms.txt': llmsTxt() };
+  return { 'docs/vdocmd-for-agents.md': agentGuide(), 'AGENTS.md': updateAgentsMd(agents, GUIDE_URL), 'llms.txt': llmsTxt() };
 }
 
 const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);

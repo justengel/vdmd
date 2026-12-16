@@ -2,7 +2,7 @@ diff --git a/src/plugin.js b/src/plugin.js
 index bbe2341..410ae96 100644
 --- a/src/plugin.js
 +++ b/src/plugin.js
-@@ -415,6 +415,7 @@ function vdmdBlock(state, startLine, endLine, silent) {
+@@ -415,6 +415,7 @@ function vdocmdBlock(state, startLine, endLine, silent) {
  // ---- core pass (after inline parsing) ---------------------------------------
  
  function bannerHtml(unclosed) {
@@ -16,7 +16,7 @@ index bbe2341..410ae96 100644
    const unclosed = sc.warnings.filter((w) => w.code === 'W101');
 -  if (unclosed.length) {
 +  if (unclosed.length || globalThis.__vdUndefinedStyle) {
-     const t = new state.Token('vdmd_html', '', 0);
+     const t = new state.Token('vdocmd_html', '', 0);
      t.block = true;
      t.content = bannerHtml(unclosed);
 diff --git a/src/resolve.js b/src/resolve.js

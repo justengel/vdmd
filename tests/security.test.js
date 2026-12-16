@@ -1,5 +1,5 @@
 // Security hardening: URL allow-list, sanitizer config, CSP of built pages,
-// and the Windows command line of `vdmd open`.
+// and the Windows command line of `vdocmd open`.
 import { describe, it, expect } from 'vitest';
 import { render, PURIFY_CONFIG } from '../src/index.js';
 import { safeUrl } from '../src/render.js';
@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os';
 
 describe('safeUrl', () => {
   it('allows web, mail, in-page and relative URLs', () => {
-    for (const u of ['https://example.com/a', 'http://x', 'mailto:a@b.c', 'tel:123', '#fn1', 'images/flow.png', './a.vdmd', '../a', '/abs', 'a.png', '?q=1']) expect(safeUrl(u), u).toBe(true);
+    for (const u of ['https://example.com/a', 'http://x', 'mailto:a@b.c', 'tel:123', '#fn1', 'images/flow.png', './a.vdocmd', '../a', '/abs', 'a.png', '?q=1']) expect(safeUrl(u), u).toBe(true);
   });
   it('refuses script and local schemes, however they are written', () => {
     for (const u of ['javascript:alert(1)', 'JaVaScRiPt:alert(1)', ' javascript:x', 'java\tscript:x', 'java\nscript:x', '\u0001javascript:x', 'vbscript:x', 'data:text/html,x', 'file:///etc/passwd', 'blob:https://x/y', 'C:\\x']) expect(safeUrl(u), JSON.stringify(u)).toBe(false);
@@ -50,8 +50,8 @@ describe('sanitizer', () => {
 
 describe('built page CSP', () => {
   it('allows only hashed scripts: no unsafe-inline, no unsafe-eval, and no hash from the document', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'vdmd-csp-'));
-    const doc = join(dir, 'x.vdmd');
+    const dir = mkdtempSync(join(tmpdir(), 'vdocmd-csp-'));
+    const doc = join(dir, 'x.vdocmd');
     writeFileSync(doc, '# t\n\n</script><script>alert(1)</script>\n');
     const a = await buildDocumentPage(doc);
     writeFileSync(doc, '# other\n');
@@ -63,7 +63,7 @@ describe('built page CSP', () => {
   }, 60000);
 });
 
-describe('vdmd open on Windows', () => {
+describe('vdocmd open on Windows', () => {
   it('percent-encodes cmd.exe syntax characters in the page URL', () => {
     expect(cmdSafeUrl('file:///C:/t/a&calc&(x)^!|<>.html')).toBe('file:///C:/t/a%26calc%26%28x%29%5E%21%7C%3C%3E.html');
     const cmd = browserCommand('C:\\t\\a&calc&.html', null, 'win32');

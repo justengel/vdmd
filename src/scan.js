@@ -1,4 +1,4 @@
-// Line scanner: the single source of truth for vdoc md block structure
+// Line scanner: the single source of truth for vdocmd block structure
 // (SPEC.md §2-§5, §13). Used by the markdown-it plugin
 // (render), the linter and the formatter so all three agree on openers,
 // closers, titles, children and unclosed blocks.
@@ -158,12 +158,12 @@ function frontMatter(lines, start = 0) {
 }
 
 // Optional hidden header (decided by Justin, Dec 15, 2026): exactly
-// "<!-- vdmd: VALUE -->" as the first line, usually the format guide's URL, so
+// "<!-- vdocmd: VALUE -->" as the first line, usually the format guide's URL, so
 // an agent that reads the raw file knows where the format is described. An
 // HTML comment, like markdownlint's and prettier's directive comments, so
 // GitHub and the viewer both hide it. Only this exact form on line 1 is read,
 // as metadata; it is never output, and any other HTML is still escaped (W501).
-export const HEADER_RE = /^<!-- vdmd: ([^\s<>"'`]{1,300}) -->[ 	]*$/;
+export const HEADER_RE = /^<!-- vdocmd: ([^\s<>"'`]{1,300}) -->[ 	]*$/;
 
 export function scan(input) {
   const src = normalizeSrc(input);
@@ -222,7 +222,7 @@ export function scan(input) {
       continue;
     }
     if (i === skip && i === 0 && (m = USES_RE.exec(line))) {
-      warn('W105', i, `"uses:" is not read; write front matter "theme: ${m[1].toLowerCase()}" (vdmd fmt rewrites it)`);
+      warn('W105', i, `"uses:" is not read; write front matter "theme: ${m[1].toLowerCase()}" (vdocmd fmt rewrites it)`);
       info[i] = { kind: 'text', uses: m[1].toLowerCase(), owner };
       continue;
     }
@@ -238,7 +238,7 @@ export function scan(input) {
       const ext = !known && isExtensionName(name);
       if (!known && !ext) warn('W201', i, `unknown block name "${name}" (rendered as a plain container)`);
       if (known && cls.titleWords.length) {
-        warn('W206', i, `words on the opener are not rendered: "${cls.titleWords.join(' ')}"; put a title heading in the body (vdmd fmt moves it)`);
+        warn('W206', i, `words on the opener are not rendered: "${cls.titleWords.join(' ')}"; put a title heading in the body (vdocmd fmt moves it)`);
       }
       for (const bv of cls.bareValues) {
         warn('W208', i, `bare value "${bv.word}" ignored; write key=value (${bv.keys.map((k) => `${k}=${bv.word.toLowerCase()}`).join(' or ')})`);
@@ -432,7 +432,7 @@ function analyze(b, lines, info, warn) {
     for (const o of own) {
       if (o.li.v1Label) {
         o.li.v1Child = true;
-        warn('W303', o.i, `"--- ${o.li.v1Label}" is not a child marker (shown as text); write "+++ ${o.li.v1Label}" (vdmd fmt rewrites it)`);
+        warn('W303', o.i, `"--- ${o.li.v1Label}" is not a child marker (shown as text); write "+++ ${o.li.v1Label}" (vdocmd fmt rewrites it)`);
       }
     }
   }

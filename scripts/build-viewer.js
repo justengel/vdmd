@@ -1,13 +1,13 @@
 // Builds the single-file viewer and the sample pages.
 //   npm run build
 // Outputs (everything inlined; no network at view time):
-//   dist/vdmd-viewer.html   empty viewer (drag-drop / Open / ?src=)
-//   dist/vdmd-viewer-lite.html  the same without Mermaid (diagrams show as code, W503)
-//   dist/design-review.html viewer + docs/samples/design-review.vdmd embedded
-//   dist/sloppy-ai.html     viewer + docs/samples/sloppy-ai.vdmd embedded (unclosed-block banner)
-//   dist/showcase.html      viewer + docs/samples/showcase.vdmd embedded (every V1.3 component)
-//   dist/cheat-sheet.html   viewer + docs/samples/cheat-sheet.vdmd embedded (the SPEC cheat sheet)
-//   dist/extensions.html    viewer + docs/samples/extensions.vdmd (the built-in vd-chart extension)
+//   dist/vdocmd-viewer.html   empty viewer (drag-drop / Open / ?src=)
+//   dist/vdocmd-viewer-lite.html  the same without Mermaid (diagrams show as code, W503)
+//   dist/design-review.html viewer + docs/samples/design-review.vdocmd embedded
+//   dist/sloppy-ai.html     viewer + docs/samples/sloppy-ai.vdocmd embedded (unclosed-block banner)
+//   dist/showcase.html      viewer + docs/samples/showcase.vdocmd embedded (every V1.3 component)
+//   dist/cheat-sheet.html   viewer + docs/samples/cheat-sheet.vdocmd embedded (the SPEC cheat sheet)
+//   dist/extensions.html    viewer + docs/samples/extensions.vdocmd (the built-in vd-chart extension)
 //   dist/ext/               built-in extensions as separate files (hosted and split builds)
 //
 //   node scripts/build-viewer.js --theme ./ocean.theme.json [--theme ...]
@@ -52,11 +52,11 @@ function escapeInlineJs(js) {
 }
 
 const SAMPLES = [
-  ['design-review.html', 'docs/samples/design-review.vdmd'],
-  ['sloppy-ai.html', 'docs/samples/sloppy-ai.vdmd'],
-  ['showcase.html', 'docs/samples/showcase.vdmd'],
-  ['cheat-sheet.html', 'docs/samples/cheat-sheet.vdmd'],
-  ['extensions.html', 'docs/samples/extensions.vdmd'],
+  ['design-review.html', 'docs/samples/design-review.vdocmd'],
+  ['sloppy-ai.html', 'docs/samples/sloppy-ai.vdocmd'],
+  ['showcase.html', 'docs/samples/showcase.vdocmd'],
+  ['cheat-sheet.html', 'docs/samples/cheat-sheet.vdocmd'],
+  ['extensions.html', 'docs/samples/extensions.vdocmd'],
 ];
 
 // <script type="application/json" data-vd-theme-ref="REF"> holding a theme file.
@@ -90,19 +90,19 @@ export function strictCsp(html, extraScripts = [], extraSources = []) {
   return html.replace(CSP_LOOSE, "script-src " + [...hashes, ...extraSources].join(' '));
 }
 
-// The page template for the split viewer. __VDMD_BASE__ is the file: URL of
-// the folder that holds vdmd-viewer.js, vdmd-viewer.css and vdmd-mermaid.js.
+// The page template for the split viewer. __VDOCMD_BASE__ is the file: URL of
+// the folder that holds vdocmd-viewer.js, vdocmd-viewer.css and vdocmd-mermaid.js.
 export function litePage(template, version, ext = null) {
   let t = template;
-  if (ext) t = t.replace('</head>', () => ext.headTags('__VDMD_BASE__', true) + '\n</head>');
+  if (ext) t = t.replace('</head>', () => ext.headTags('__VDOCMD_BASE__', true) + '\n</head>');
   const out = t
     .replace(CSP_LOOSE, 'script-src file: ' + sha256(FRAME_BOOT))
     .replace("style-src 'unsafe-inline'", "style-src 'unsafe-inline' file:")
-    .replace(/<style>\s*\/\*VDMD_CSS\*\/\s*<\/style>/, '<link rel="stylesheet" href="__VDMD_BASE__vdmd-viewer.css">')
-    .replace('<!--VDMD_MERMAID-->', '<script type="text/plain" id="vdmd-mermaid" data-src="__VDMD_BASE__vdmd-mermaid.js"><\/script>')
-    .replace(/<script>\s*\/\*VDMD_JS\*\/\s*<\/script>/, '<script src="__VDMD_BASE__vdmd-viewer.js"><\/script>')
-    .replaceAll('<!--VDMD_VERSION-->', version);
-  if (/VDMD_(CSS|JS|MERMAID)/.test(out)) throw new Error('lite page template: a placeholder was not replaced');
+    .replace(/<style>\s*\/\*VDOCMD_CSS\*\/\s*<\/style>/, '<link rel="stylesheet" href="__VDOCMD_BASE__vdocmd-viewer.css">')
+    .replace('<!--VDOCMD_MERMAID-->', '<script type="text/plain" id="vdocmd-mermaid" data-src="__VDOCMD_BASE__vdocmd-mermaid.js"><\/script>')
+    .replace(/<script>\s*\/\*VDOCMD_JS\*\/\s*<\/script>/, '<script src="__VDOCMD_BASE__vdocmd-viewer.js"><\/script>')
+    .replaceAll('<!--VDOCMD_VERSION-->', version);
+  if (/VDOCMD_(CSS|JS|MERMAID)/.test(out)) throw new Error('lite page template: a placeholder was not replaced');
   return out;
 }
 
@@ -111,7 +111,7 @@ export function litePage(template, version, ext = null) {
 // bundled into one classic script that registers itself with the viewer. The
 // single-file page stores it as inert text (allowed by SHA-256 when the
 // viewer evaluates it on demand); hosted and split builds write it to
-// ext/vdmd-ext-NAME.js next to the viewer (allowed by exact URL / file:).
+// ext/vdocmd-ext-NAME.js next to the viewer (allowed by exact URL / file:).
 const SITE_URL_RE = /^https?:\/\/[A-Za-z0-9.-]+(?::\d+)?(?:\/[A-Za-z0-9._~-]+)*\/$/;
 const LOCAL_EXT = ['opt-in', 'off', 'on'];
 
@@ -120,7 +120,7 @@ export async function bundleExtension(e) {
     entryPoints: [e.entryPath],
     bundle: true,
     format: 'iife',
-    globalName: '__vdmdExtModule',
+    globalName: '__vdocmdExtModule',
     platform: 'browser',
     target: ['es2020'],
     minify: true,
@@ -129,7 +129,7 @@ export async function bundleExtension(e) {
     logLevel: 'error',
   });
   const name = e.manifest.name;
-  const code = '(function(){' + r.outputFiles[0].text + ';(globalThis.__vdmdExtDefine||function(){})(' + JSON.stringify(name) + ',__vdmdExtModule);})();';
+  const code = '(function(){' + r.outputFiles[0].text + ';(globalThis.__vdocmdExtDefine||function(){})(' + JSON.stringify(name) + ',__vdocmdExtModule);})();';
   if (/<\/script|<!--/i.test(code) || code.includes(MARK)) throw new Error(name + ': bundled code contains "<\/script", "<!--" or U+E000');
   if (/\beval\s*\(|\bnew\s+Function\s*\(/.test(code)) throw new Error(name + ': extensions may not use eval or new Function');
   return code;
@@ -148,7 +148,7 @@ export async function prepareExtensions({ dirs = [], exclude = [], enable = [], 
   for (const e of list) {
     e.code = await bundleExtension(e);
     e.hash = 'sha256-' + createHash('sha256').update(e.code, 'utf8').digest('base64');
-    e.file = 'ext/vdmd-ext-' + e.manifest.name + '.js';
+    e.file = 'ext/vdocmd-ext-' + e.manifest.name + '.js';
     e.enabled = e.manifest.status !== 'incubating' || enable.includes(e.manifest.name);
   }
   const registry = (base, files) => {
@@ -160,11 +160,11 @@ export async function prepareExtensions({ dirs = [], exclude = [], enable = [], 
     };
     const text = JSON.stringify(data);
     if (text.includes(MARK)) throw new Error('extension registry contains U+E000');
-    return '<script type="application/json" id="vdmd-extensions"' + (base ? ' data-base="' + base + '"' : '') + '>' + escapeEmbedded(text) + '<\/script>';
+    return '<script type="application/json" id="vdocmd-extensions"' + (base ? ' data-base="' + base + '"' : '') + '>' + escapeEmbedded(text) + '<\/script>';
   };
   const metas = () =>
-    (localThemes ? '<meta name="vdmd-local-themes" content="' + localThemes + '">\n' : '') +
-    (localExtensions ? '<meta name="vdmd-local-extensions" content="' + localExtensions + '">\n' : '');
+    (localThemes ? '<meta name="vdocmd-local-themes" content="' + localThemes + '">\n' : '') +
+    (localExtensions ? '<meta name="vdocmd-local-extensions" content="' + localExtensions + '">\n' : '');
   return {
     list,
     hosted: !!siteUrl,
@@ -172,7 +172,7 @@ export async function prepareExtensions({ dirs = [], exclude = [], enable = [], 
     // tags for <head>: settings and the registry (data only, never run)
     headTags: (base, files) => metas() + registry(base, files),
     // inert code holders for the single-file page
-    codeTags: () => list.map((e) => '<script type="text/plain" id="vdmd-ext-code-' + e.manifest.name + '">' + escapeEmbedded(e.code) + '<\/script>').join('\n'),
+    codeTags: () => list.map((e) => '<script type="text/plain" id="vdocmd-ext-code-' + e.manifest.name + '">' + escapeEmbedded(e.code) + '<\/script>').join('\n'),
     scripts: () => [FRAME_BOOT, ...list.map((e) => e.code)],
     sources: () => (siteUrl ? list.map((e) => siteUrl + e.file) : []),
   };
@@ -211,13 +211,13 @@ if (toDisk && existsSync(join(root, 'docs/samples/images'))) cpSync(join(root, '
   const mermaidJs = readFileSync(mermaidPath, 'utf8');
   if (mermaidJs.includes(MARK)) throw new Error('mermaid bundle contains the escape marker U+E000');
   const mermaidHash = 'sha256-' + createHash('sha256').update(mermaidJs, 'utf8').digest('base64');
-  // Hosted pages fetch vdmd-mermaid.js from the viewer's own folder the first
+  // Hosted pages fetch vdocmd-mermaid.js from the viewer's own folder the first
   // time a document has a diagram (exact URL in the CSP, Subresource
   // Integrity on the request). Single-file pages carry it as inert text; the
   // lite single-file viewer leaves it out (diagrams show as code, W503).
   const mermaidTag = hosted
-    ? `<script type="text/plain" id="vdmd-mermaid" data-src="${siteUrl}vdmd-mermaid.js" data-integrity="${mermaidHash}"></script>`
-    : `<script type="text/plain" id="vdmd-mermaid">${escapeEmbedded(mermaidJs)}</script>`;
+    ? `<script type="text/plain" id="vdocmd-mermaid" data-src="${siteUrl}vdocmd-mermaid.js" data-integrity="${mermaidHash}"></script>`
+    : `<script type="text/plain" id="vdocmd-mermaid">${escapeEmbedded(mermaidJs)}</script>`;
 
   const template = readFileSync(join(root, 'viewer/index.html'), 'utf8');
   const globalThemes = themes.map((f) => [basename(f).replace(/(\.theme)?\.json$/i, '').toLowerCase(), readThemeFile(f)]);
@@ -225,25 +225,25 @@ if (toDisk && existsSync(join(root, 'docs/samples/images'))) cpSync(join(root, '
   // nothing a document contains can ever be counted as an allowed script.
   // Extensions: the registry and settings go in <head>; single-file pages
   // carry each extension's code as inert text, hosted pages point at
-  // ext/vdmd-ext-NAME.js in the viewer's own folder (exact URL in the CSP).
+  // ext/vdocmd-ext-NAME.js in the viewer's own folder (exact URL in the CSP).
   // Static self-description for tools that only download the file (no JS):
   // <link rel="help"> to the hosted guide and the base description as JSON.
   const { describeFormat } = await import('../src/describe.js');
   const describeRegistry = createRegistry(ext.list.map((e) => ({ manifest: e.manifest, source: e.source, enabled: e.enabled })), {});
-  const describeTag = '<link rel="help" href="' + (hosted ? siteUrl + 'vdmd-for-agents.md' : GUIDE_URL) + '">\n<script type="application/json" id="vdmd-describe">' +
-    escapeEmbedded(JSON.stringify(describeFormat({ registry: describeRegistry, viewer: 'vdmd ' + VERSION })).replace(/</g, '\\u003c')) + '</script>';
+  const describeTag = '<link rel="help" href="' + (hosted ? siteUrl + 'vdocmd-for-agents.md' : GUIDE_URL) + '">\n<script type="application/json" id="vdocmd-describe">' +
+    escapeEmbedded(JSON.stringify(describeFormat({ registry: describeRegistry, viewer: 'vdocmd ' + VERSION })).replace(/</g, '\\u003c')) + '</script>';
   const makeShell = (withMermaid) => strictCsp(template
       .replace('</head>', () => ext.headTags(hosted ? siteUrl : null, hosted) + '\n' + describeTag + '\n</head>')
-      .replace('/*VDMD_CSS*/', () => css.code)
-      .replace('<!--VDMD_MERMAID-->', () => (withMermaid ? mermaidTag : '') + (hosted || !ext.list.length ? '' : '\n' + ext.codeTags()))
-      .replace('/*VDMD_JS*/', () => jsText)
-      .replaceAll('<!--VDMD_VERSION-->', () => VERSION),
+      .replace('/*VDOCMD_CSS*/', () => css.code)
+      .replace('<!--VDOCMD_MERMAID-->', () => (withMermaid ? mermaidTag : '') + (hosted || !ext.list.length ? '' : '\n' + ext.codeTags()))
+      .replace('/*VDOCMD_JS*/', () => jsText)
+      .replaceAll('<!--VDOCMD_VERSION-->', () => VERSION),
     hosted ? [FRAME_BOOT] : [...(withMermaid ? [mermaidJs] : []), ...ext.scripts()],
-    [...ext.sources(), ...(hosted && withMermaid ? [siteUrl + 'vdmd-mermaid.js'] : [])]);
+    [...ext.sources(), ...(hosted && withMermaid ? [siteUrl + 'vdocmd-mermaid.js'] : [])]);
   const shell = makeShell(true);
   const liteShell = hosted ? null : makeShell(false);
   const page = (sourceTag, docThemes = []) =>
-    shell.replace('<!--VDMD_SOURCE-->', () => [...globalThemes, ...docThemes].map(([r, j]) => themeTag(r, j) + '\n').join('') + sourceTag);
+    shell.replace('<!--VDOCMD_SOURCE-->', () => [...globalThemes, ...docThemes].map(([r, j]) => themeTag(r, j) + '\n').join('') + sourceTag);
 
   const outputs = [];
   const write = (name, html) => {
@@ -258,28 +258,28 @@ if (toDisk && existsSync(join(root, 'docs/samples/images'))) cpSync(join(root, '
 
   if (documents) {
     for (const d of documents) {
-      let html = page(`<script type="text/vdmd" id="vdmd-src" data-name="${basename(d.path).replace(/["<>]/g, '')}">
+      let html = page(`<script type="text/vdocmd" id="vdocmd-src" data-name="${basename(d.path).replace(/["<>]/g, '')}">
 ${escapeEmbedded(d.src)}</script>`, documentThemes(d.path, d.src));
       if (d.head) html = html.replace('</head>', () => d.head + String.fromCharCode(10) + '</head>');
       capture(html);
     }
     return outputs;
   }
-  write('vdmd-viewer.html', page(''));
-  // agent-facing docs at stable URLs next to the viewer (Pages: /llms.txt, /vdmd-for-agents.md)
-  if (toDisk) for (const f of ['vdmd-for-agents.md']) cpSync(join(root, 'docs', f), join(dist, f));
+  write('vdocmd-viewer.html', page(''));
+  // agent-facing docs at stable URLs next to the viewer (Pages: /llms.txt, /vdocmd-for-agents.md)
+  if (toDisk) for (const f of ['vdocmd-for-agents.md']) cpSync(join(root, 'docs', f), join(dist, f));
   if (toDisk) cpSync(join(root, 'llms.txt'), join(dist, 'llms.txt'));
   // lite single-file viewer: everything except Mermaid (diagrams show as code)
-  if (liteShell) write('vdmd-viewer-lite.html', liteShell.replace('<!--VDMD_SOURCE-->', () => globalThemes.map(([r, j]) => themeTag(r, j) + '\n').join('')));
-  // Split viewer for the fast Windows launcher (vdmd-open.exe): static script,
+  if (liteShell) write('vdocmd-viewer-lite.html', liteShell.replace('<!--VDOCMD_SOURCE-->', () => globalThemes.map(([r, j]) => themeTag(r, j) + '\n').join('')));
+  // Split viewer for the fast Windows launcher (vdocmd-open.exe): static script,
   // styles and mermaid files that stay in the install folder, plus a small page
   // template that the launcher fills with one document. Only the small page is
   // written per open, so nothing large is rewritten (or rescanned) each time.
   if (toDisk) {
-    writeFileSync(join(dist, 'vdmd-viewer.js'), js.outputFiles[0].text);
-    writeFileSync(join(dist, 'vdmd-viewer.css'), css.code);
-    writeFileSync(join(dist, 'vdmd-mermaid.js'), mermaidJs);
-    writeFileSync(join(dist, 'vdmd-page.html'), litePage(template, VERSION, ext));
+    writeFileSync(join(dist, 'vdocmd-viewer.js'), js.outputFiles[0].text);
+    writeFileSync(join(dist, 'vdocmd-viewer.css'), css.code);
+    writeFileSync(join(dist, 'vdocmd-mermaid.js'), mermaidJs);
+    writeFileSync(join(dist, 'vdocmd-page.html'), litePage(template, VERSION, ext));
     mkdirSync(join(dist, 'ext'), { recursive: true });
     for (const e of ext.list) writeFileSync(join(dist, e.file), e.code);
   }
@@ -287,7 +287,7 @@ ${escapeEmbedded(d.src)}</script>`, documentThemes(d.path, d.src));
     const src = readFileSync(join(root, rel), 'utf8');
     if (src.includes(MARK)) throw new Error(`${rel} contains U+E000`);
     const file = rel.split('/').pop();
-    write(name, page(`<script type="text/vdmd" id="vdmd-src" data-name="${file}">\n${escapeEmbedded(src)}</script>`, documentThemes(join(root, rel), src)));
+    write(name, page(`<script type="text/vdocmd" id="vdocmd-src" data-name="${file}">\n${escapeEmbedded(src)}</script>`, documentThemes(join(root, rel), src)));
   }
   for (const o of outputs) log(`dist/${o.name}  ${(o.bytes / 1024).toFixed(0)} KB`);
   log(`  (viewer JS ${(jsText.length / 1024).toFixed(0)} KB, CSS ${(css.code.length / 1024).toFixed(0)} KB, mermaid ${(mermaidJs.length / 1024).toFixed(0)} KB)`);
@@ -298,7 +298,7 @@ ${escapeEmbedded(d.src)}</script>`, documentThemes(d.path, d.src));
 // Builds one self-contained page for a single document, the same way the
 // sample pages are built: the viewer with the document embedded, plus the
 // theme files the document names (read from next to the document).
-// `head` is inserted before </head> (used by `vdmd open --watch`).
+// `head` is inserted before </head> (used by `vdocmd open --watch`).
 // local: also embed the person's local extensions the document names
 // (src/local-extensions-node.js), each allowed by its recorded SHA-256.
 export async function buildDocumentPage(docPath, { head = '', local = false, localDir = undefined } = {}) {

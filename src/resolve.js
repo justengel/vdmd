@@ -92,11 +92,11 @@ export function applyStyles(state, sc) {
   let table = null;
   for (let i = 0; i < toks.length; i++) {
     const t = toks[i];
-    if (t.type === 'vdmd_block_open' && t.meta && t.meta.block) {
+    if (t.type === 'vdocmd_block_open' && t.meta && t.meta.block) {
       stack.push(t.meta.block);
       continue;
     }
-    if (t.type === 'vdmd_block_close') {
+    if (t.type === 'vdocmd_block_close') {
       stack.pop();
       continue;
     }
@@ -142,9 +142,9 @@ export function applyStyles(state, sc) {
         if (hit) {
           hit.used = true;
           const meta = { ...hit.attrs, label: text, names: [], unknown: [], fromStyle: true };
-          const open = new state.Token('vdmd_span_open', 'span', 1);
+          const open = new state.Token('vdocmd_span_open', 'span', 1);
           open.meta = meta;
-          const close = new state.Token('vdmd_span_close', 'span', -1);
+          const close = new state.Token('vdocmd_span_close', 'span', -1);
           close.meta = meta;
           t.children = [open, ...(t.children || []), close];
         }
@@ -180,7 +180,7 @@ function inlineLookups(t, sc, warn) {
   let breaks = 0;
   for (const c of t.children) {
     if (c.type === 'softbreak' || c.type === 'hardbreak') breaks++;
-    if (c.type !== 'vdmd_span_open' || c.meta.fromStyle || c.meta.resolved) continue;
+    if (c.type !== 'vdocmd_span_open' || c.meta.fromStyle || c.meta.resolved) continue;
     const m = c.meta;
     m.resolved = true;
     const line = t.map ? t.map[0] + breaks + 1 : 0;

@@ -1,5 +1,5 @@
 {
-  "description": "Local theme for docs/samples/cheat-sheet.vdmd (theme: brand). It defines the class word .brand (SPEC §9.3).",
+  "description": "Local theme for docs/samples/cheat-sheet.vdocmd (theme: brand). It defines the class word .brand (SPEC §9.3).",
   "accent": "#0b6bcb",
   "badge-style": "soft",
   "classes": {

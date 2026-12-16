@@ -1,4 +1,4 @@
-// vd-chart: a built-in vdmd extension.
+// vd-chart: a built-in vdocmd extension.
 //   ::: vd-chart kind=line x=Quarter y=Revenue,Margin
 //   ### Revenue and margin
 //   | Quarter | Revenue | Margin |
@@ -8,7 +8,7 @@
 // kind: bar, line, area, scatter, stacked (stacked bars) or pie. x is the
 // label column (a number column for scatter), y one or more value columns
 // (pie uses the first). It reads only the parsed table it is given and builds
-// its output with ui.h() and ui.svg(); the vdmd core sanitizes that output and
+// its output with ui.h() and ui.svg(); the vdocmd core sanitizes that output and
 // puts it in the block's closed shadow root. No DOM access, no network, no
 // storage, no globals. The core adds the Chart / Table toggle (prop table).
 

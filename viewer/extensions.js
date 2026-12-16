@@ -36,8 +36,8 @@ function headMeta(name) {
 // in <head>; a document can't write tags, and the page is parsed before any
 // document is shown. Local pages (file://) default to "on", hosted to "opt-in".
 export function pageSettings() {
-  const t = headMeta('vdmd-local-themes');
-  const x = headMeta('vdmd-local-extensions');
+  const t = headMeta('vdocmd-local-themes');
+  const x = headMeta('vdocmd-local-extensions');
   return {
     allowLocalThemes: t !== 'off',
     allowLocalExtensions: ['opt-in', 'off', 'on'].includes(x) ? x : window.location.protocol === 'file:' ? 'on' : 'opt-in',
@@ -49,7 +49,7 @@ export function pageSettings() {
 // person's local extensions (picked in its options page, hash-checked) and the
 // URL of its sandboxed frame page. Ordinary pages never have chrome.runtime.id.
 export function hostApi() {
-  const h = globalThis.VDMD_HOST;
+  const h = globalThis.VDOCMD_HOST;
   try {
     if (!h || typeof h !== 'object' || !globalThis.chrome || !globalThis.chrome.runtime || !globalThis.chrome.runtime.id) return null;
   } catch {
@@ -59,7 +59,7 @@ export function hostApi() {
 }
 
 // Local extensions (stage 2, proposal `7). Launcher pages (file:) list them in
-// <head> as #vdmd-local-extensions with each code as inert text allowed by
+// <head> as #vdocmd-local-extensions with each code as inert text allowed by
 // SHA-256 in the page CSP; the browser extension passes them through its
 // bridge. Local extensions always run in frame mode.
 function localEntries() {
@@ -72,11 +72,11 @@ function localEntries() {
     if (!/^sha256-[A-Za-z0-9+/]{43}=$/.test(String(e.hash || ''))) return;
     out.push({ manifest: { ...v.manifest, isolation: 'frame' }, source: 'local', enabled: true, css: e.css || '', hash: e.hash, file: null, codeId, code: typeof code === 'string' ? code : null, changed: !!e.changed });
   };
-  const el = document.getElementById('vdmd-local-extensions');
+  const el = document.getElementById('vdocmd-local-extensions');
   if (el && el.parentNode === document.head && el.type === 'application/json' && window.location.protocol === 'file:') {
     try {
       const list = JSON.parse(unescapeEmbedded(el.textContent));
-      for (const e of Array.isArray(list) ? list : []) add(e, 'vdmd-local-code-' + String(e && e.manifest && e.manifest.name), null);
+      for (const e of Array.isArray(list) ? list : []) add(e, 'vdocmd-local-code-' + String(e && e.manifest && e.manifest.name), null);
     } catch { /* no local extensions */ }
   }
   const host = hostApi();
@@ -92,7 +92,7 @@ export function pageExtensions() {
   if (pageReg && !hostApi()) return pageReg;
   const entries = [];
   let meta = { base: null, frameBoot: '', frameBootHash: '' };
-  const el = document.getElementById('vdmd-extensions');
+  const el = document.getElementById('vdocmd-extensions');
   if (el && el.parentNode === document.head && el.type === 'application/json') {
     try {
       const data = JSON.parse(unescapeEmbedded(el.textContent));
@@ -103,7 +103,7 @@ export function pageExtensions() {
         if (!v.ok) continue;
         if (typeof e.css === 'string' && UNSAFE_EXT_CSS.test(e.css)) continue;
         if (!/^sha256-[A-Za-z0-9+/]{43}=$/.test(String(e.hash || ''))) continue;
-        if (e.file !== undefined && !/^ext\/vdmd-ext-[a-z0-9-]+\.js$/.test(String(e.file))) continue;
+        if (e.file !== undefined && !/^ext\/vdocmd-ext-[a-z0-9-]+\.js$/.test(String(e.file))) continue;
         entries.push({ manifest: v.manifest, source: e.source, enabled: !!e.enabled, css: e.css || '', hash: e.hash, file: e.file || null });
       }
     } catch {
@@ -122,8 +122,8 @@ export function pageExtensions() {
 const defined = new Map();
 const expected = new Set();
 function installDefine() {
-  if (typeof window.__vdmdExtDefine === 'function') return;
-  Object.defineProperty(window, '__vdmdExtDefine', {
+  if (typeof window.__vdocmdExtDefine === 'function') return;
+  Object.defineProperty(window, '__vdocmdExtDefine', {
     value: (name, mod) => {
       if (!expected.has(name) || !mod || typeof mod.render !== 'function') return;
       expected.delete(name);
@@ -180,7 +180,7 @@ function loadCode(entry, reg) {
       document.head.appendChild(s);
       return;
     }
-    const holder = document.getElementById('vdmd-ext-code-' + name);
+    const holder = document.getElementById('vdocmd-ext-code-' + name);
     if (!holder || holder.type !== 'text/plain' || (holder.parentNode !== document.body && holder.parentNode !== document.head)) return fail(new Error('extension code not found in this page'));
     const s = document.createElement('script');
     s.textContent = unescapeEmbedded(holder.textContent);
@@ -194,7 +194,7 @@ function loadCode(entry, reg) {
 
 function codeText(entry) {
   if (entry.source === 'local' && entry.code != null) return entry.code;
-  const holder = document.getElementById(entry.codeId || 'vdmd-ext-code-' + entry.manifest.name);
+  const holder = document.getElementById(entry.codeId || 'vdocmd-ext-code-' + entry.manifest.name);
   return holder && holder.type === 'text/plain' ? unescapeEmbedded(holder.textContent) : null;
 }
 
@@ -384,11 +384,11 @@ function mountFrame(el, body, entry, block, reg) {
     const onMsg = (e) => {
       if (e.source !== f.contentWindow || !e.data || typeof e.data !== 'object') return;
       const d = e.data;
-      if (d.type === 'vdmd-ext-ready' && !started) {
+      if (d.type === 'vdocmd-ext-ready' && !started) {
         started = true;
         timer = setTimeout(() => bad(new Error('took longer than 2 s')), RENDER_TIMEOUT_MS);
-        f.contentWindow.postMessage(renderMsg({ type: 'vdmd-ext-render', block: JSON.parse(JSON.stringify(block)), vars: cssVars(el), css: entry.css || '' }), '*');
-      } else if (d.type === 'vdmd-ext-done' && started) {
+        f.contentWindow.postMessage(renderMsg({ type: 'vdocmd-ext-render', block: JSON.parse(JSON.stringify(block)), vars: cssVars(el), css: entry.css || '' }), '*');
+      } else if (d.type === 'vdocmd-ext-done' && started) {
         clearTimeout(timer);
         window.removeEventListener('message', onMsg);
         window.addEventListener('message', onHeight);
@@ -397,8 +397,8 @@ function mountFrame(el, body, entry, block, reg) {
         f.removeAttribute('data-ext-loading');
         frames.add({ frame: f, el });
         ok();
-      } else if (d.type === 'vdmd-ext-error') bad(new Error(String(d.message || 'failed').slice(0, 200)));
-      else if (d.type === 'vdmd-ext-height') setHeight(d.h);
+      } else if (d.type === 'vdocmd-ext-error') bad(new Error(String(d.message || 'failed').slice(0, 200)));
+      else if (d.type === 'vdocmd-ext-height') setHeight(d.h);
     };
     const setHeight = (v) => {
       const h = Number(v);
@@ -406,7 +406,7 @@ function mountFrame(el, body, entry, block, reg) {
     };
     const onHeight = (e) => {
       if (!f.isConnected) return window.removeEventListener('message', onHeight);
-      if (e.source === f.contentWindow && e.data && e.data.type === 'vdmd-ext-height') setHeight(e.data.h);
+      if (e.source === f.contentWindow && e.data && e.data.type === 'vdocmd-ext-height') setHeight(e.data.h);
     };
     window.addEventListener('message', onMsg);
     const host = hostApi();
@@ -486,7 +486,7 @@ const frames = new Set();
 export function refreshExtensionTheme(mode) {
   for (const f of Array.from(frames)) {
     if (!f.frame.isConnected) { frames.delete(f); continue; }
-    try { f.frame.contentWindow.postMessage({ type: 'vdmd-ext-theme', vars: cssVars(f.el), mode: mode === 'dark' ? 'dark' : 'light' }, '*'); } catch { /* frame gone */ }
+    try { f.frame.contentWindow.postMessage({ type: 'vdocmd-ext-theme', vars: cssVars(f.el), mode: mode === 'dark' ? 'dark' : 'light' }, '*'); } catch { /* frame gone */ }
   }
 }
 

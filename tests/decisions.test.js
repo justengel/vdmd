@@ -1,4 +1,4 @@
-// Pinning tests for decided vdoc markdown design decisions (pinned-decision-tests).
+// Pinning tests for decided vdocmd design decisions (pinned-decision-tests).
 // These pin the SPEC (SPEC.md).
 // Syntax and behaviour are also pinned by the behaviour tests.
 import { describe, it, expect } from 'vitest';
