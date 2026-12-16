@@ -15,11 +15,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/justengel/vdmd.git"
+    "url": "git+https://github.com/justengel/vdocmd.git"
   },
-  "homepage": "https://justengel.github.io/vdmd/",
+  "homepage": "https://justengel.github.io/vdocmd/",
   "bugs": {
-    "url": "https://github.com/justengel/vdmd/issues"
+    "url": "https://github.com/justengel/vdocmd/issues"
   },
   "private": false,
   "type": "module",

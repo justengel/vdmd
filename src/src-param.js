@@ -1,6 +1,6 @@
 // ?src= on the viewer page: which documents it may load.
 // Only documents on the viewer's own origin whose resolved path is inside the
-// folder that holds the viewer (on GitHub Pages, /vdmd/; for a local or dev
+// folder that holds the viewer (on GitHub Pages, /vdocmd/; for a local or dev
 // build, the viewer's directory tree). Anything else is refused before any
 // request is made, so a link to the viewer can never show someone else's
 // content under this site's address.

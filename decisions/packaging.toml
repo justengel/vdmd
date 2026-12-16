@@ -1,13 +1,13 @@
 [[decision]]
 id = "packaging-one-line-installers"
-rule = "Users install vdocmd with one line that downloads the latest GitHub Release asset, per user, with no admin and no Node: Windows `irm https://github.com/justengel/vdmd/releases/latest/download/install.ps1 | iex` puts the bundle in %LOCALAPPDATA%\\vdocmd and runs install.cmd --path; macOS/Linux `curl -fsSL https://github.com/justengel/vdmd/releases/latest/download/install.sh | sh` puts vdocmd.sh in ~/.local/share/vdocmd and a vdocmd wrapper in ~/.local/bin. install.ps1 and install.sh are attached to each release by release.yml. VDOCMD_RELEASE_BASE can point the download at a local folder or another URL for testing."
+rule = "Users install vdocmd with one line that downloads the latest GitHub Release asset, per user, with no admin and no Node: Windows `irm https://github.com/justengel/vdocmd/releases/latest/download/install.ps1 | iex` puts the bundle in %LOCALAPPDATA%\\vdocmd and runs install.cmd --path; macOS/Linux `curl -fsSL https://github.com/justengel/vdocmd/releases/latest/download/install.sh | sh` puts vdocmd.sh in ~/.local/share/vdocmd and a vdocmd wrapper in ~/.local/bin. install.ps1 and install.sh are attached to each release by release.yml. VDOCMD_RELEASE_BASE can point the download at a local folder or another URL for testing."
 why = "The owner wants installing to be unbelievably simple and does not want Node or a server. One line that fetches the prebuilt release keeps the download small to describe and needs nothing installed first."
 decided_by = "agent"
 explain = "To install, a user pastes one line into a terminal. It downloads the latest release from GitHub and sets up double-click and the vdocmd command for that user only, without admin rights and without Node."
 impact = "high"
 examples = [
-  { chosen = "Windows: irm https://github.com/justengel/vdmd/releases/latest/download/install.ps1 | iex", lang = "text" },
-  { chosen = "macOS/Linux: curl -fsSL https://github.com/justengel/vdmd/releases/latest/download/install.sh | sh", lang = "text" },
+  { chosen = "Windows: irm https://github.com/justengel/vdocmd/releases/latest/download/install.ps1 | iex", lang = "text" },
+  { chosen = "macOS/Linux: curl -fsSL https://github.com/justengel/vdocmd/releases/latest/download/install.sh | sh", lang = "text" },
   { alt = "Download a zip by hand, unzip it, then run install.cmd --path yourself." },
   { before = "No vdocmd command, and double-clicking a .vdocmd opens it as text or not at all." },
   { after = "After the one line and a new terminal: double-click a .vdocmd, or run vdocmd file.vdocmd." },

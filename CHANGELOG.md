@@ -14,7 +14,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 
-- **Renamed vdmd to vdocmd** (pre-release, no aliases): the library, package, CLI command (`vdocmd`), file extension (`.vdocmd`), launchers, installers, browser extension, the hidden header `<!-- vdocmd: URL -->`, `window.vdocmd`, `#vdocmd-describe`, extension manifests (`vdocmd-extension.json`, field `vdocmdApi`) and the agent guide (`docs/vdocmd-for-agents.md`). The GitHub repository and the Pages site URL keep the name vdmd for now.
+- **Renamed vdmd to vdocmd** (pre-release, no aliases): the library, package, CLI command (`vdocmd`), file extension (`.vdocmd`), launchers, installers, browser extension, the hidden header `<!-- vdocmd: URL -->`, `window.vdocmd`, `#vdocmd-describe`, extension manifests (`vdocmd-extension.json`, field `vdocmdApi`) and the agent guide (`docs/vdocmd-for-agents.md`). The GitHub repository moves to `justengel/vdocmd` and the hosted site to `https://justengel.github.io/vdocmd/`.
 - Hosted pages no longer embed Mermaid: `vdocmd-mermaid.js` is fetched from the same folder only when a document has a diagram (exact URL in the CSP, Subresource Integrity). Pages HTML went from about 5.9 MB to about 0.3 MB.
 - Frame-mode extensions redraw when the reader switches light and dark.
 - W603 is no longer used; name collisions are W607.
@@ -42,7 +42,7 @@ Security hardening. No document format changes.
 - Mermaid diagrams cannot change `htmlLabels`, `dompurifyConfig`, `themeCSS` or fonts through directives, and diagram CSS that would load anything is dropped.
 - On pages opened from disk, images on a network path (`//host/...`) are not loaded.
 - `vdocmd open` on Windows names the page with letters, digits, `_`, `.` and `-` only and percent-encodes cmd.exe syntax characters in the page URL; the Windows launchers check image paths again after unescaping.
-- The viewer's `?src=` opens only documents on its own origin inside the viewer's folder (on the hosted site, `/vdmd/`). Any other address is refused with a message before anything is fetched.
+- The viewer's `?src=` opens only documents on its own origin inside the viewer's folder (on the hosted site, `/vdocmd/`). Any other address is refused with a message before anything is fetched.
 
 ## [0.1.0] - 2026-12-15
 

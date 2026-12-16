@@ -5,7 +5,7 @@ Thanks for helping with vdocmd. You only need Node.js for development. Viewing `
 ## Set up
 
 ```sh
-git clone https://github.com/justengel/vdmd.git
+git clone https://github.com/justengel/vdocmd.git
 cd vdocmd
 npm install
 npm test          # test suite, including the SPEC.md samples

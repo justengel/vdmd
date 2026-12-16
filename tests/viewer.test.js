@@ -55,7 +55,7 @@ function load(html) {
   const errors = [];
   const vc = new VirtualConsole();
   vc.on('jsdomError', (e) => errors.push(String(e && e.message ? e.message : e)));
-  const dom = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'file:///C:/vdmd/dist/page.html', virtualConsole: vc });
+  const dom = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'file:///C:/vdocmd/dist/page.html', virtualConsole: vc });
   return { dom, errors, doc: dom.window.document, win: dom.window };
 }
 

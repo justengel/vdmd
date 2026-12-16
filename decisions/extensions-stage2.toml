@@ -141,7 +141,7 @@ explain = "One invisible first line tells any agent reading the raw file where t
 decided_by = "Justin"
 impact = "medium"
 test = "tests/header.test.js::is metadata on line 1: never rendered, no warning, kept by fmt"
-examples = [{ chosen = "<!-- vdocmd: https://justengel.github.io/vdmd/vdocmd-for-agents.md -->", alt = "---\nvdocmd: https://justengel.github.io/vdmd/vdocmd-for-agents.md\n---", lang = "vdocmd" }]
+examples = [{ chosen = "<!-- vdocmd: https://justengel.github.io/vdocmd/vdocmd-for-agents.md -->", alt = "---\nvdocmd: https://justengel.github.io/vdocmd/vdocmd-for-agents.md\n---", lang = "vdocmd" }]
 
 [[decision.rejected]]
 value = "yaml-front-matter-key"
@@ -156,7 +156,7 @@ explain = "Agents read one web page to learn the format. When the new domain arr
 decided_by = "Justin"
 impact = "medium"
 test = "tests/stage2.test.js::the site URL is one constant (src/site.js)"
-examples = [{ chosen = "src/site.js: export const SITE_URL = 'https://justengel.github.io/vdmd/';", lang = "js" }]
+examples = [{ chosen = "src/site.js: export const SITE_URL = 'https://justengel.github.io/vdocmd/';", lang = "js" }]
 
 [[decision.rejected]]
 value = "urls-spread-through-the-code"

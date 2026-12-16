@@ -26,5 +26,5 @@ PRIVACY AND SAFETY
 
 OPEN SOURCE
 vdocmd is free and MIT licensed.
-Source code and releases: https://github.com/justengel/vdmd
-Documentation, live showcase and cheat sheet: https://justengel.github.io/vdmd/
+Source code and releases: https://github.com/justengel/vdocmd
+Documentation, live showcase and cheat sheet: https://justengel.github.io/vdocmd/

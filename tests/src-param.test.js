@@ -8,29 +8,29 @@ import { allowedSrcUrl } from '../src/src-param.js';
 import { buildViewer } from '../scripts/build-viewer.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const PAGE = 'https://justengel.github.io/vdmd/vdocmd-viewer.html';
+const PAGE = 'https://justengel.github.io/vdocmd/vdocmd-viewer.html';
 
 describe('allowedSrcUrl', () => {
   it('allows documents inside the viewer folder on the same origin', () => {
-    for (const s of ['showcase.vdocmd', './docs/samples/showcase.vdocmd', '/vdmd/a/b.vdocmd', 'https://justengel.github.io/vdmd/x.vdocmd', 'a/../b.vdocmd', 'x.vdocmd?v=1#top']) {
+    for (const s of ['showcase.vdocmd', './docs/samples/showcase.vdocmd', '/vdocmd/a/b.vdocmd', 'https://justengel.github.io/vdocmd/x.vdocmd', 'a/../b.vdocmd', 'x.vdocmd?v=1#top']) {
       expect(allowedSrcUrl(s, PAGE), s).not.toBe(null);
     }
-    expect(allowedSrcUrl('showcase.vdocmd', PAGE).href).toBe('https://justengel.github.io/vdmd/showcase.vdocmd');
+    expect(allowedSrcUrl('showcase.vdocmd', PAGE).href).toBe('https://justengel.github.io/vdocmd/showcase.vdocmd');
   });
   it('refuses other origins, other folders and tricks', () => {
     for (const s of [
       'https://evil.example/x.vdocmd',
       '//evil.example/x.vdocmd',
-      'http://justengel.github.io/vdmd/x.vdocmd',
+      'http://justengel.github.io/vdocmd/x.vdocmd',
       'https://justengel.github.io/other-project/x.vdocmd',
       '/x.vdocmd',
       '../x.vdocmd',
-      '/vdmd/../other/x.vdocmd',
-      '/vdmd/%2e%2e/other/x.vdocmd',
-      '/vdmd/..%2fother/x.vdocmd',
-      '/vdmd/a%5c..%5c..%5cx.vdocmd',
-      '/vdmdx/x.vdocmd',
-      'https://user:pw@justengel.github.io/vdmd/x.vdocmd',
+      '/vdocmd/../other/x.vdocmd',
+      '/vdocmd/%2e%2e/other/x.vdocmd',
+      '/vdocmd/..%2fother/x.vdocmd',
+      '/vdocmd/a%5c..%5c..%5cx.vdocmd',
+      '/vdocmdx/x.vdocmd',
+      'https://user:pw@justengel.github.io/vdocmd/x.vdocmd',
       'https://raw.githubusercontent.com/a/b/main/x.vdocmd',
       'javascript:alert(1)',
       'data:text/plain,# hi',
@@ -38,13 +38,13 @@ describe('allowedSrcUrl', () => {
       'file:///etc/passwd',
       '',
       '   ',
-      '/vdmd/',
+      '/vdocmd/',
     ]) {
       expect(allowedSrcUrl(s, PAGE), s).toBe(null);
     }
   });
   it('works the same for a local build (the viewer directory tree)', () => {
-    const local = 'file:///C:/vdmd/dist/vdocmd-viewer.html';
+    const local = 'file:///C:/vdocmd/dist/vdocmd-viewer.html';
     expect(allowedSrcUrl('samples/a.vdocmd', local)).not.toBe(null);
     expect(allowedSrcUrl('../secret.vdocmd', local)).toBe(null);
     expect(allowedSrcUrl('file:///C:/other/a.vdocmd', local)).toBe(null);
@@ -96,7 +96,7 @@ describe('viewer page: ?src= outside the site', () => {
   it('loads a document inside the site folder', async () => {
     const { dom, calls } = boot('?src=docs/samples/showcase.vdocmd');
     await settle();
-    expect(calls[0]).toBe('https://justengel.github.io/vdmd/docs/samples/showcase.vdocmd');
+    expect(calls[0]).toBe('https://justengel.github.io/vdocmd/docs/samples/showcase.vdocmd');
     expect(dom.window.document.getElementById('vd-doc').textContent).toContain('Fetched doc');
   });
 });

@@ -172,7 +172,7 @@ describe('viewer: mobile=scroll strips are focusable scroll regions', () => {
   function view(src) {
     const tag = `<script type="text/vdocmd" id="vdocmd-src" data-name="t.vdocmd">\n${src}</script>`;
     const page = html.replace('<script type="text/plain" id="vdocmd-mermaid">', () => `${tag}\n<script type="text/plain" id="vdocmd-mermaid">`);
-    const d = new JSDOM(page, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'file:///C:/vdmd/dist/page.html', virtualConsole: new VirtualConsole() });
+    const d = new JSDOM(page, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'file:///C:/vdocmd/dist/page.html', virtualConsole: new VirtualConsole() });
     return d.window.document;
   }
 

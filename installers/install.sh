@@ -1,13 +1,13 @@
 #!/bin/sh
 # vdocmd one-line installer for macOS and Linux (per user, no admin, no Node).
-#   curl -fsSL https://github.com/justengel/vdmd/releases/latest/download/install.sh | sh
+#   curl -fsSL https://github.com/justengel/vdocmd/releases/latest/download/install.sh | sh
 # Downloads the latest vdocmd-unix.tar.gz from GitHub Releases into
 # ~/.local/share/vdocmd and puts a "vdocmd" command in ~/.local/bin.
 # Testing only: VDOCMD_RELEASE_BASE can be a folder, file:// or http(s):// URL that holds vdocmd-unix.tar.gz.
 # VDOCMD_INSTALL_DIR and VDOCMD_BIN_DIR override the two folders.
 set -eu
 
-base=${VDOCMD_RELEASE_BASE:-https://github.com/justengel/vdmd/releases/latest/download}
+base=${VDOCMD_RELEASE_BASE:-https://github.com/justengel/vdocmd/releases/latest/download}
 base=${base%/}
 dest=${VDOCMD_INSTALL_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/vdocmd}
 bindir=${VDOCMD_BIN_DIR:-$HOME/.local/bin}

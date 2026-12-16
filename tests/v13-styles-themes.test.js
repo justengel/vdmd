@@ -411,7 +411,7 @@ describe('viewer applies a theme shipped next to the document', () => {
     vc.on('jsdomError', (e) => errors.push(String(e && e.message ? e.message : e)));
     const tag = `<script type="text/vdocmd" id="vdocmd-src" data-name="t.vdocmd">\n${src}</script>`;
     const h = page.replace('<script type="text/plain" id="vdocmd-mermaid">', () => `${tag}\n<script type="text/plain" id="vdocmd-mermaid">`);
-    const dom = new JSDOM(h, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'file:///C:/vdmd/dist/page.html', virtualConsole: vc });
+    const dom = new JSDOM(h, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'file:///C:/vdocmd/dist/page.html', virtualConsole: vc });
     return { doc: dom.window.document, errors };
   }
 

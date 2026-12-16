@@ -1,5 +1,5 @@
 # vdocmd one-line installer for Windows (per user, no admin, no Node).
-#   irm https://github.com/justengel/vdmd/releases/latest/download/install.ps1 | iex
+#   irm https://github.com/justengel/vdocmd/releases/latest/download/install.ps1 | iex
 # Downloads the latest vdocmd-windows.zip from GitHub Releases into
 # %LOCALAPPDATA%\vdocmd and runs its install.cmd --path, which associates .vdocmd
 # with the viewer and adds the folder to your user PATH.
@@ -9,7 +9,7 @@ $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
 $base = $env:VDOCMD_RELEASE_BASE
-if (-not $base) { $base = 'https://github.com/justengel/vdmd/releases/latest/download' }
+if (-not $base) { $base = 'https://github.com/justengel/vdocmd/releases/latest/download' }
 $base = $base.TrimEnd('/', '\')
 $dest = $env:VDOCMD_INSTALL_DIR
 if (-not $dest) { $dest = Join-Path $env:LOCALAPPDATA 'vdocmd' }

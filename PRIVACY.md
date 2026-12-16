@@ -26,4 +26,4 @@ If this policy changes, the updated version will be posted in this file.
 
 ## Contact
 
-Questions can be opened as an issue at https://github.com/justengel/vdmd/issues.
+Questions can be opened as an issue at https://github.com/justengel/vdocmd/issues.

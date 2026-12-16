@@ -255,7 +255,7 @@ Aliases: note = callout note; info = callout info; tip = callout tip; success = 
 Optional first line: the guide URL in one exact HTML comment. GitHub and the viewer hide it; it is metadata only (any other HTML is still escaped).
 
 ~~~text
-<!-- vdocmd: https://justengel.github.io/vdmd/vdocmd-for-agents.md -->
+<!-- vdocmd: https://justengel.github.io/vdocmd/vdocmd-for-agents.md -->
 ~~~
 
 ## Front matter
@@ -415,4 +415,4 @@ Optional command-line tools for people and agents with Node; the guide above is 
 - vdocmd init: adds or updates a short vdocmd section in AGENTS.md in the current folder (creates it if missing; other content is kept)
 - vdocmd fmt FILE [--write]: canonical formatting
 
-Hosted copy: https://justengel.github.io/vdmd/vdocmd-for-agents.md. The full specification is SPEC.md: https://github.com/justengel/vdmd/blob/main/SPEC.md
+Hosted copy: https://justengel.github.io/vdocmd/vdocmd-for-agents.md. The full specification is SPEC.md: https://github.com/justengel/vdocmd/blob/main/SPEC.md

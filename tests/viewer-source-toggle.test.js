@@ -302,7 +302,7 @@ describe('viewer: source toggles are a hidden setting', () => {
   });
 
   it('works on file:// pages where storage may be unavailable', () => {
-    const { doc } = view(DOC, { url: 'file:///C:/vdmd/dist/page.html' });
+    const { doc } = view(DOC, { url: 'file:///C:/vdocmd/dist/page.html' });
     expect(btns(doc)).toHaveLength(0);
   });
 

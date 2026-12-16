@@ -114,13 +114,13 @@ describe('Mermaid: lazy on hosted pages, left out of the lite viewer', () => {
   let hosted;
   beforeAll(async () => {
     single = await buildViewer({ quiet: true, write: false });
-    hosted = await buildViewer({ quiet: true, write: false, siteUrl: 'https://example.github.io/vdmd/' });
+    hosted = await buildViewer({ quiet: true, write: false, siteUrl: 'https://example.github.io/vdocmd/' });
   }, 120000);
   const get = (out, n) => (out.find((o) => o.name === n) || {}).html;
   it('hosted pages carry a data-src holder with SRI instead of the library', () => {
     const h = get(hosted, 'vdocmd-viewer.html');
     expect(h.length).toBeLessThan(600000);
-    expect(h).toMatch(/<script type="text\/plain" id="vdocmd-mermaid" data-src="https:\/\/example\.github\.io\/vdmd\/vdocmd-mermaid\.js" data-integrity="sha256-[A-Za-z0-9+/]{43}="><\/script>/);
+    expect(h).toMatch(/<script type="text\/plain" id="vdocmd-mermaid" data-src="https:\/\/example\.github\.io\/vdocmd\/vdocmd-mermaid\.js" data-integrity="sha256-[A-Za-z0-9+/]{43}="><\/script>/);
     expect(get(hosted, 'vdocmd-viewer-lite.html')).toBeUndefined();
   });
   it('the full single-file viewer embeds it; the lite one has no Mermaid at all', () => {

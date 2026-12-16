@@ -2,22 +2,22 @@
 
 **Markdown that renders as real browser UI: cards, tabs, metrics, callouts and more, written as plain text.**
 
-[![CI](https://github.com/justengel/vdmd/actions/workflows/ci.yml/badge.svg)](https://github.com/justengel/vdmd/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/justengel/vdmd)](https://github.com/justengel/vdmd/releases/latest)
+[![CI](https://github.com/justengel/vdocmd/actions/workflows/ci.yml/badge.svg)](https://github.com/justengel/vdocmd/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/justengel/vdocmd)](https://github.com/justengel/vdocmd/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-[Live showcase](https://justengel.github.io/vdmd/showcase.html) · [Cheat sheet](https://justengel.github.io/vdmd/cheat-sheet.html) · [Viewer](https://justengel.github.io/vdmd/vdocmd-viewer.html) · [Install](#install) · [Syntax](#syntax-at-a-glance)
+[Live showcase](https://justengel.github.io/vdocmd/showcase.html) · [Cheat sheet](https://justengel.github.io/vdocmd/cheat-sheet.html) · [Viewer](https://justengel.github.io/vdocmd/vdocmd-viewer.html) · [Install](#install) · [Syntax](#syntax-at-a-glance)
 
 ![The q4-launch sample: the .vdocmd source on the left, the same file rendered in the viewer on the right](docs/images/source-and-rendered.png)
 
 ## For AI agents
 
-Agents write vdocmd from one page: the [format guide](https://justengel.github.io/vdmd/vdocmd-for-agents.md) (also at [/llms.txt](https://justengel.github.io/vdmd/llms.txt)). It lists every block, option, extension (vd-chart with all its kinds) and warning code with a tiny example each, and is short enough to paste into a prompt. It is generated from the parser's own schema and warning list ([docs/vdocmd-for-agents.md](docs/vdocmd-for-agents.md)), so it can't drift.
+Agents write vdocmd from one page: the [format guide](https://justengel.github.io/vdocmd/vdocmd-for-agents.md) (also at [/llms.txt](https://justengel.github.io/vdocmd/llms.txt)). It lists every block, option, extension (vd-chart with all its kinds) and warning code with a tiny example each, and is short enough to paste into a prompt. It is generated from the parser's own schema and warning list ([docs/vdocmd-for-agents.md](docs/vdocmd-for-agents.md)), so it can't drift.
 
 A document may start with one hidden line that points the next reader to the guide:
 
 ~~~text
-<!-- vdocmd: https://justengel.github.io/vdmd/vdocmd-for-agents.md -->
+<!-- vdocmd: https://justengel.github.io/vdocmd/vdocmd-for-agents.md -->
 ~~~
 
 Only this exact HTML comment on line 1 is read, as metadata. GitHub and the viewer hide it; any other HTML is still escaped (W501). The guide's address is one constant (`src/site.js`), so moving to another domain is a one-line change.
@@ -63,20 +63,20 @@ Install with one line, per user, with no admin and no Node.
 ### Windows (PowerShell)
 
 ```powershell
-irm https://github.com/justengel/vdmd/releases/latest/download/install.ps1 | iex
+irm https://github.com/justengel/vdocmd/releases/latest/download/install.ps1 | iex
 ```
 
 ### macOS / Linux
 
 ```sh
-curl -fsSL https://github.com/justengel/vdmd/releases/latest/download/install.sh | sh
+curl -fsSL https://github.com/justengel/vdocmd/releases/latest/download/install.sh | sh
 ```
 
 ## Quick start
 
 1. **Open files:** double-click any `.vdocmd` file (Windows, after installing), or run `vdocmd file.vdocmd` in a new terminal.
 2. **Or use the browser extension** for Chrome, Brave or Edge, which also renders `.vdocmd` files opened from GitHub or a gist. See [Viewing .vdocmd files](#viewing-vdocmd-files).
-3. **Or try it online:** drop a file onto the [hosted viewer](https://justengel.github.io/vdmd/vdocmd-viewer.html).
+3. **Or try it online:** drop a file onto the [hosted viewer](https://justengel.github.io/vdocmd/vdocmd-viewer.html).
 
 **vdocmd** is GitHub-Flavored Markdown plus a small set of blocks: cards, tabs, metrics, filter tables, timelines and more. Files end in `.vdocmd`. A file reads cleanly as plain text and on GitHub. In the viewer it renders as standard browser UI with no document scripts. The library, package, CLI and file extension are all called `vdocmd`.
 
@@ -143,7 +143,7 @@ The one-line installers in [Install](#install) do the Windows or macOS/Linux set
 
 ### 1. Windows: the download bundle (no Node)
 
-Download `vdocmd-windows.zip` from the [Releases](https://github.com/justengel/vdmd/releases) page and unzip it anywhere, for example `C:\Users\<you>\vdocmd-windows`. The folder is ready to use as is: it contains the launcher (`vdocmd.cmd`, `vdocmd.ps1`), the viewer (`vdocmd-viewer.html`) and the icon. It uses only Windows PowerShell 5.1, which is part of Windows.
+Download `vdocmd-windows.zip` from the [Releases](https://github.com/justengel/vdocmd/releases) page and unzip it anywhere, for example `C:\Users\<you>\vdocmd-windows`. The folder is ready to use as is: it contains the launcher (`vdocmd.cmd`, `vdocmd.ps1`), the viewer (`vdocmd-viewer.html`) and the icon. It uses only Windows PowerShell 5.1, which is part of Windows.
 
 - **One file from a terminal or an agent:**
 
@@ -168,7 +168,7 @@ Download `vdocmd-windows.zip` from the [Releases](https://github.com/justengel/v
 
 The launcher embeds the document in the viewer (safely: text such as `</script>` inside a document cannot break out of the page), adds the theme files the document names from its folder, and copies local images next to the page.
 
-**macOS and Linux:** download `vdocmd-unix.tar.gz` from [Releases](https://github.com/justengel/vdmd/releases). It holds `vdocmd.sh`, the viewer and a short `README.txt`, and needs only `sh` and `awk`, which macOS and Linux already have.
+**macOS and Linux:** download `vdocmd-unix.tar.gz` from [Releases](https://github.com/justengel/vdocmd/releases). It holds `vdocmd.sh`, the viewer and a short `README.txt`, and needs only `sh` and `awk`, which macOS and Linux already have.
 
 ```sh
 tar -xzf vdocmd-unix.tar.gz        # creates vdocmd-unix/
@@ -183,7 +183,7 @@ chmod +x vdocmd.sh                # only if the archive lost the executable bit
 
 With the extension, opening a `.vdocmd` file from disk (`file:///...vdocmd`), from `raw.githubusercontent.com` or from a gist raw URL shows it rendered instead of as plain text. A **Raw text** button in the corner switches back to the plain text.
 
-1. Download `vdocmd-extension.zip` from [Releases](https://github.com/justengel/vdmd/releases) and unzip it, or use the `extension/` sources after building them with `npm run bundle`.
+1. Download `vdocmd-extension.zip` from [Releases](https://github.com/justengel/vdocmd/releases) and unzip it, or use the `extension/` sources after building them with `npm run bundle`.
 2. Open `brave://extensions` (or `chrome://extensions`, `edge://extensions`) and turn on **Developer mode**.
 3. Click **Load unpacked** and pick the unzipped folder.
 4. For files on your disk, open the extension's **Details** and turn on **Allow access to file URLs**.
@@ -196,7 +196,7 @@ Version 0.1.1 is in Chrome Web Store review; 0.2.0 (built-in and local extension
 
 ### 3. Hosted viewer, for sharing
 
-`https://justengel.github.io/vdmd/vdocmd-viewer.html` is the viewer as a single web page. Send someone that link and they can drop a `.vdocmd` file onto it or use **Open**. Nothing is uploaded. `?src=` opens only documents that are part of this site (same origin, inside `/vdmd/`); a link to any other address is refused before anything is fetched, so the page can never show someone else's content under this address.
+`https://justengel.github.io/vdocmd/vdocmd-viewer.html` is the viewer as a single web page. Send someone that link and they can drop a `.vdocmd` file onto it or use **Open**. Nothing is uploaded. `?src=` opens only documents that are part of this site (same origin, inside `/vdocmd/`); a link to any other address is refused before anything is fetched, so the page can never show someone else's content under this address.
 
 You can also send someone the single file `vdocmd-viewer.html` itself (it is in the Windows zip). They double-click it and drop a `.vdocmd` file onto the page. `vdocmd-viewer-lite.html` (about 0.3 MB instead of 5.9 MB) is the same viewer without diagram support: a `mermaid` block shows as code with a short note and warning W503.
 

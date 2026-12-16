@@ -299,16 +299,16 @@ describe('operator build (--extension DIR) and settings', () => {
     expect(csp).toContain("'sha256-" + createHash('sha256').update(e.code).digest('base64') + "'");
   });
   it('hosted page (--site-url): code is a same-folder file allowed by exact URL', async () => {
-    const out = await buildViewer({ quiet: true, write: false, siteUrl: 'https://example.github.io/vdmd/', localExtensions: 'opt-in' });
+    const out = await buildViewer({ quiet: true, write: false, siteUrl: 'https://example.github.io/vdocmd/', localExtensions: 'opt-in' });
     const html = out.find((o) => o.name === 'vdocmd-viewer.html').html;
     expect(html).not.toContain('id="vdocmd-ext-code-');
-    expect(html).toContain('id="vdocmd-extensions" data-base="https://example.github.io/vdmd/"');
+    expect(html).toContain('id="vdocmd-extensions" data-base="https://example.github.io/vdocmd/"');
     expect(html).toContain('"file":"ext/vdocmd-ext-vd-chart.js"');
     expect(html).toContain('<meta name="vdocmd-local-extensions" content="opt-in">');
     const csp = /script-src ([^;]*)/.exec(html)[1];
-    expect(csp).toContain(' https://example.github.io/vdmd/ext/vdocmd-ext-vd-chart.js');
+    expect(csp).toContain(' https://example.github.io/vdocmd/ext/vdocmd-ext-vd-chart.js');
     expect(csp).not.toMatch(/unsafe|'self'|\*/);
-    expect(csp.split(' ').filter((s) => s.startsWith('http'))).toEqual(['https://example.github.io/vdmd/ext/vdocmd-ext-vd-chart.js', 'https://example.github.io/vdmd/vdocmd-mermaid.js']);
+    expect(csp.split(' ').filter((s) => s.startsWith('http'))).toEqual(['https://example.github.io/vdocmd/ext/vdocmd-ext-vd-chart.js', 'https://example.github.io/vdocmd/vdocmd-mermaid.js']);
   });
   it('an excluded built-in is gone, an incubating one stays off unless enabled', async () => {
     expect((await prepareExtensions({ exclude: ['vd-chart'] })).list).toEqual([]);
