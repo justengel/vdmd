@@ -1,0 +1,127 @@
+<!-- vdocmd: https://vdocmd.com/vdocmd-for-agents.md -->
+
+# Stop reading walls of raw Markdown.
+
+Plain text in, rich UI out. **vdocmd** is a lightweight Markdown extension that's easy for AI and humans to write and effortless to read—turning simple .vdocmd files into real browser UI like cards, tabs, collapsibles, trees, and charts. Install it once in a single click, then double-click any .vdocmd file to view it instantly. No servers, no setup, nothing uploaded: everything stays fast, offline-ready, and completely local.
+
+**[Open Viewer](vdocmd-viewer.html)** · [GitHub](https://github.com/justengel/vdocmd)
+
+::: callout info
+### Drop a file here to view it
+Drag any `.vdocmd` (or `.md`) file from your computer and drop it right onto this page: it opens immediately, and nothing is uploaded. You can also use the **+ Open** button at the top, or the [Open Viewer](vdocmd-viewer.html) link.
+:::
+
+::: callout tip
+### This homepage is a .vdocmd file
+Everything on this page is plain text. Click **View source** at the top to see it, or open [/?source](?source) to put a **Source** button on every block. You can also drop any `.vdocmd` file onto this page.
+:::
+
+## What you write, what you get
+
+::: tabs mobile=accordion
+### What you write
+```vdocmd
+::: metrics
+- Revenue: $1.25M [+8%]{.up .green}
+- Churn: 2.1% [-0.4%]{.down .green}
+:::
+
+::: cards cols=2
+### Build
+[Done]{.badge .green}
+### QA
+[Blocked]{.badge .red}
+:::
+```
+
+### What you get
+::: metrics
+- Revenue: $1.25M [+8%]{.up .green}
+- Churn: 2.1% [-0.4%]{.down .green}
+:::
+
+::: cards cols=2
+### Build
+[Done]{.badge .green}
+### QA
+[Blocked]{.badge .red}
+:::
+
+### A chart
+::: vd-chart kind=bar x=Quarter y=Revenue
+### Revenue ($M) by quarter
+
+| Quarter | Revenue |
+|---|---|
+| Q1 | 1.1 |
+| Q2 | 1.25 |
+| Q3 | 1.4 |
+| Q4 | 1.6 |
+:::
+:::
+
+## Readable by default
+
+Write plain text, or let your AI agent write it. Read it as a real page.
+
+::: cards cols=2 mobile=stack
+### Plain text, rich UI
+Cards, tabs, collapsibles, trees, metrics, filterable tables and charts from short `:::` blocks that still read well as text.
+
+### 1-click install, double-click to open
+Install vdocmd as an app and it opens `.vdocmd` files straight from your desktop. Pages reload live when you save.
+
+### 100% local and offline
+Files are read in your browser and never uploaded. Once installed, the viewer works with Wi-Fi off.
+
+### Custom themes and extensions
+Import your own themes and sandboxed extensions in **Settings**. They stay in your browser.
+:::
+
+## See it in action
+
+Every sample is a plain `.vdocmd` file shown in the viewer.
+
+::: cards cols=3 mobile=stack
+### Cheat sheet
+Every component in one short section each, with the syntax next to the result.
+
+[Open cheat sheet →](cheat-sheet.html)
+
+### Showcase
+A tour of every block: cards, tabs, metrics, timelines, trees, tables and more.
+
+[Open showcase →](showcase.html)
+
+### Charts and extensions
+The built-in `vd-chart` extension: bar, line, area, scatter, stacked and pie charts from a table.
+
+[Open charts →](extensions.html)
+
+### Design review
+A realistic decision document with status badges, comparisons and open questions.
+
+[Open design review →](design-review.html)
+
+### Sloppy AI output
+Deliberately messy input: the viewer still renders it and explains each problem.
+
+[Open sloppy sample →](sloppy-ai.html)
+
+### Viewer
+Open or drop any `.vdocmd` or `.md` file from your computer. Nothing is uploaded.
+
+[Open the viewer →](vdocmd-viewer.html)
+:::
+
+::: details
+### Install as a desktop app
+1. In Brave, Chrome or Edge, click **Install** in the hint at the top of the page, or the Install icon in the address bar.
+2. Double-click any `.vdocmd` file to open it in vdocmd.
+
+The installed app works offline. On a phone or tablet, use **Add to Home Screen** in the browser menu, then open files with **+ Open**.
+:::
+
+---
+
+vdocmd · MIT license · [Format guide for AI agents](vdocmd-for-agents.md) · [llms.txt](llms.txt) · [GitHub](https://github.com/justengel/vdocmd)

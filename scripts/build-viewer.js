@@ -9,6 +9,7 @@
 //   dist/cheat-sheet.html   viewer + docs/samples/cheat-sheet.vdocmd embedded (the SPEC cheat sheet)
 //   dist/extensions.html    viewer + docs/samples/extensions.vdocmd (the built-in vd-chart extension)
 //   dist/ext/               built-in extensions as separate files (hosted and split builds)
+//   dist/index.html         hosted builds only: viewer + pages/index.vdocmd (the homepage)
 //
 //   node scripts/build-viewer.js --theme ./ocean.theme.json [--theme ...]
 // inlines theme files into every page, so the themes travel with the HTML
@@ -255,8 +256,9 @@ if (toDisk && existsSync(join(root, 'docs/samples/images'))) cpSync(join(root, '
     if (!hostedShell.includes('rel="manifest"') || !hostedShell.includes("worker-src 'self'")) throw new Error('hosted page: PWA tags were not inserted');
   }
   const liteShell = hosted ? null : makeShell(false);
-  const page = (sourceTag, docThemes = []) =>
-    hostedShell.replace('<!--VDOCMD_SOURCE-->', () => [...globalThemes, ...docThemes].map(([r, j]) => themeTag(r, j) + '\n').join('') + sourceTag);
+  // demo: hosted homepage and sample pages only; adds the top-bar View source button.
+  const page = (sourceTag, docThemes = [], demo = false) =>
+    (demo && hosted ? hostedShell.replace('</head>', () => '<meta name="vdocmd-demo-source" content="1">\n</head>') : hostedShell).replace('<!--VDOCMD_SOURCE-->', () => [...globalThemes, ...docThemes].map(([r, j]) => themeTag(r, j) + '\n').join('') + sourceTag);
 
   const outputs = [];
   const write = (name, html) => {
@@ -300,7 +302,15 @@ ${escapeEmbedded(d.src)}</script>`, documentThemes(d.path, d.src));
     const src = readFileSync(join(root, rel), 'utf8');
     if (src.includes(MARK)) throw new Error(`${rel} contains U+E000`);
     const file = rel.split('/').pop();
-    write(name, page(`<script type="text/vdocmd" id="vdocmd-src" data-name="${file}">\n${escapeEmbedded(src)}</script>`, documentThemes(join(root, rel), src)));
+    write(name, page(`<script type="text/vdocmd" id="vdocmd-src" data-name="${file}">\n${escapeEmbedded(src)}</script>`, documentThemes(join(root, rel), src), true));
+  }
+  // Hosted: the homepage (dist/index.html) is itself a vdocmd document,
+  // pages/index.vdocmd, built exactly like a sample page.
+  if (hosted) {
+    const rel = 'pages/index.vdocmd';
+    const src = readFileSync(join(root, rel), 'utf8');
+    if (src.includes(MARK)) throw new Error(`${rel} contains U+E000`);
+    write('index.html', page(`<script type="text/vdocmd" id="vdocmd-src" data-name="index.vdocmd">\n${escapeEmbedded(src)}</script>`, documentThemes(join(root, rel), src), true));
   }
   // Hosted: the frame page for extensions installed in Settings (its own
   // strict CSP; the viewer page only allows framing it, by exact URL).
@@ -331,7 +341,7 @@ function writePwa() {
   const hash = createHash('sha256');
   for (const p of precache) {
     hash.update(p + '\0');
-    hash.update(p === 'index.html' ? readFileSync(join(root, 'pages/index.html')) : readFileSync(join(dist, p)));
+    hash.update(readFileSync(join(dist, p)));
     hash.update('\0');
   }
   const lazy = ['vdocmd-mermaid.js'];

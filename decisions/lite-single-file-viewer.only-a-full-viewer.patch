@@ -1,12 +1,13 @@
 diff --git a/scripts/build-viewer.js b/scripts/build-viewer.js
 --- a/scripts/build-viewer.js
 +++ b/scripts/build-viewer.js
-@@ -254,7 +254,7 @@
+@@ -254,8 +254,8 @@
        .replace("object-src 'none'\"", () => "object-src 'none'; worker-src 'self'; manifest-src 'self'; frame-src " + siteUrl + USER_FRAME_FILE + '"');
      if (!hostedShell.includes('rel="manifest"') || !hostedShell.includes("worker-src 'self'")) throw new Error('hosted page: PWA tags were not inserted');
    }
 -  const liteShell = hosted ? null : makeShell(false);
 +  const liteShell = null;
-   const page = (sourceTag, docThemes = []) =>
-     hostedShell.replace('<!--VDOCMD_SOURCE-->', () => [...globalThemes, ...docThemes].map(([r, j]) => themeTag(r, j) + '\n').join('') + sourceTag);
+   // demo: hosted homepage and sample pages only; adds the top-bar View source button.
+   const page = (sourceTag, docThemes = [], demo = false) =>
+     (demo && hosted ? hostedShell.replace('</head>', () => '<meta name="vdocmd-demo-source" content="1">\n</head>') : hostedShell).replace('<!--VDOCMD_SOURCE-->', () => [...globalThemes, ...docThemes].map(([r, j]) => themeTag(r, j) + '\n').join('') + sourceTag);
  

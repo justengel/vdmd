@@ -58,7 +58,7 @@ describe('hosted web app manifest', () => {
     const csp = html.match(/Content-Security-Policy" content="([^"]+)"/)[1];
     expect(csp).toContain("worker-src 'self'");
     expect(csp).toContain("manifest-src 'self'");
-    expect(readFileSync(join(root, 'pages/index.html'), 'utf8')).toContain('rel="manifest"');
+    expect(readFileSync(join(dist, 'index.html'), 'utf8')).toContain('<link rel="manifest" href="manifest.webmanifest">');
     expect(html).toContain('+ Open');
     expect(html).toContain('id="vd-install-hint"');
   });

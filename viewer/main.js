@@ -1353,9 +1353,66 @@ export function showDocument(src, name) {
   srcState.units = [];
   srcState.active = [];
   if (srcState.on) addSourceToggles(doc);
+  syncDemoSource();
   document.documentElement.setAttribute('data-vd-ready', 'true');
   return Promise.all([drawn, exts]);
 }
+
+// Whole-page "View source" button for the hosted demo pages only: the build
+// marks the homepage and the sample pages with <meta name="vdocmd-demo-source">.
+// The blank viewer, the single-file viewer and the browser extension never get
+// the mark, so they never show the button. On a demo page the button shows only
+// while the built-in demo document is displayed; once the visitor opens their
+// own file (drop, + Open, launch) it hides again.
+const demoSource = { demo: null, on: false, pre: null };
+
+function demoShowing() {
+  return demoSource.demo !== null && state.src === demoSource.demo && !$('#vd-doc').hidden;
+}
+
+function setDemoSource(on) {
+  const doc = $('#vd-doc');
+  demoSource.on = !!on && demoSource.demo !== null && state.src === demoSource.demo;
+  if (demoSource.on) {
+    if (!demoSource.pre) {
+      demoSource.pre = document.createElement('pre');
+      demoSource.pre.className = 'vd-demo-source';
+      demoSource.pre.id = 'vd-demo-source';
+      demoSource.pre.setAttribute('aria-label', 'Source of this page');
+      doc.parentNode.insertBefore(demoSource.pre, doc.nextSibling);
+    }
+    demoSource.pre.textContent = state.src.replace(/\r\n?/g, '\n');
+    demoSource.pre.hidden = false;
+    doc.hidden = true;
+  } else {
+    if (demoSource.pre) demoSource.pre.hidden = true;
+    if (state.src) doc.hidden = false;
+  }
+  const btn = $('#vd-view-source');
+  if (btn) {
+    btn.setAttribute('aria-pressed', String(demoSource.on));
+    btn.textContent = demoSource.on ? 'View rendered' : 'View source';
+  }
+}
+
+function syncDemoSource() {
+  const btn = $('#vd-view-source');
+  if (!btn || demoSource.demo === null) return;
+  // a re-render of the same demo (theme change) keeps the source view
+  if (demoSource.on && state.src === demoSource.demo) setDemoSource(true);
+  else if (demoSource.on) setDemoSource(false);
+  btn.hidden = !(demoShowing() || demoSource.on);
+}
+
+function initDemoSource() {
+  const btn = $('#vd-view-source');
+  const embedded = document.getElementById('vdocmd-src');
+  if (!btn || !document.querySelector('meta[name="vdocmd-demo-source"]') || !embedded) return;
+  demoSource.demo = unescapeEmbedded(embedded.textContent).replace(/^\n/, '');
+  btn.addEventListener('click', () => setDemoSource(!demoSource.on));
+  syncDemoSource();
+}
+
 
 // ---------------------------------------------------------------------------
 // source toggles: a hidden viewer setting ("Settings > Show source toggles"),
@@ -1873,6 +1930,7 @@ async function boot() {
   refreshThemeOptions();
   refreshThemeCss();
   initToolbar();
+  initDemoSource();
   initSettings();
   initExtensionSettings();
   initDescribe();
