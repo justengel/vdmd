@@ -1,6 +1,6 @@
 {
   "name": "vdocmd",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "vdocmd: Markdown for standard browser UI components",
   "keywords": [
     "markdown",
@@ -17,7 +17,7 @@
     "type": "git",
     "url": "git+https://github.com/justengel/vdocmd.git"
   },
-  "homepage": "https://justengel.github.io/vdocmd/",
+  "homepage": "https://vdocmd.com/",
   "bugs": {
     "url": "https://github.com/justengel/vdocmd/issues"
   },

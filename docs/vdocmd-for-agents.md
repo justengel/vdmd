@@ -255,7 +255,7 @@ Aliases: note = callout note; info = callout info; tip = callout tip; success = 
 Optional first line: the guide URL in one exact HTML comment. GitHub and the viewer hide it; it is metadata only (any other HTML is still escaped).
 
 ~~~text
-<!-- vdocmd: https://justengel.github.io/vdocmd/vdocmd-for-agents.md -->
+<!-- vdocmd: https://vdocmd.com/vdocmd-for-agents.md -->
 ~~~
 
 ## Front matter
@@ -339,7 +339,7 @@ theme: slate
 
 A ::: name with a hyphen is an extension block. Props are key=value on the opener; the body stays plain Markdown, so the document still reads well without the extension.
 
-### vd-chart 0.1.1 (built-in)
+### vd-chart 0.2.0 (built-in)
 
 Charts (bar, line, area, scatter, stacked bar, pie) from the first table in the block, with a Chart / Table toggle. The table stays readable as plain Markdown.
 
@@ -415,4 +415,4 @@ Optional command-line tools for people and agents with Node; the guide above is 
 - vdocmd init: adds or updates a short vdocmd section in AGENTS.md in the current folder (creates it if missing; other content is kept)
 - vdocmd fmt FILE [--write]: canonical formatting
 
-Hosted copy: https://justengel.github.io/vdocmd/vdocmd-for-agents.md. The full specification is SPEC.md: https://github.com/justengel/vdocmd/blob/main/SPEC.md
+Hosted copy: https://vdocmd.com/vdocmd-for-agents.md. The full specification is SPEC.md: https://github.com/justengel/vdocmd/blob/main/SPEC.md

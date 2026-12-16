@@ -6,7 +6,7 @@ index eebc23b..fbb144b 100644
    return createRegistry(entries, { allowLocalExtensions: 'on' });
  }
  
-+// hosted guide: https://justengel.github.io/vdocmd/vdocmd-for-agents.md
++// hosted guide: https://vdocmd.com/vdocmd-for-agents.md
  async function describeMain(cmd, rest) {
    const D = await import('../src/describe.js');
    const { GUIDE_URL } = await import('../src/site.js');

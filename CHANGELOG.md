@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-16
+
 ### Added
 
 - Agent docs: `docs/vdocmd-for-agents.md` (the format guide, generated from the parser's schema and warning list by `scripts/build-agent-docs.js`), `/llms.txt` and the guide on the Pages site, `AGENTS.md`, the optional hidden first line `<!-- vdocmd: GUIDE_URL -->`, `window.vdocmd.describe()`, `?help` / `#help` and **Settings > Format guide** in the viewer, a static `#vdocmd-describe` JSON and `<link rel="help">` in built pages, and the developer extras `vdocmd check`, `vdocmd help` and `vdocmd init`. The site URL is one constant in `src/site.js`.
@@ -14,10 +16,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 
-- **Renamed vdmd to vdocmd** (pre-release, no aliases): the library, package, CLI command (`vdocmd`), file extension (`.vdocmd`), launchers, installers, browser extension, the hidden header `<!-- vdocmd: URL -->`, `window.vdocmd`, `#vdocmd-describe`, extension manifests (`vdocmd-extension.json`, field `vdocmdApi`) and the agent guide (`docs/vdocmd-for-agents.md`). The GitHub repository moves to `justengel/vdocmd` and the hosted site to `https://justengel.github.io/vdocmd/`.
+- **Renamed vdmd to vdocmd** (pre-release, no aliases): the library, package, CLI command (`vdocmd`), file extension (`.vdocmd`), launchers, installers, browser extension, the hidden header `<!-- vdocmd: URL -->`, `window.vdocmd`, `#vdocmd-describe`, extension manifests (`vdocmd-extension.json`, field `vdocmdApi`) and the agent guide (`docs/vdocmd-for-agents.md`). The GitHub repository moves to `justengel/vdocmd` and the hosted site to `https://vdocmd.com/`.
 - Hosted pages no longer embed Mermaid: `vdocmd-mermaid.js` is fetched from the same folder only when a document has a diagram (exact URL in the CSP, Subresource Integrity). Pages HTML went from about 5.9 MB to about 0.3 MB.
 - Frame-mode extensions redraw when the reader switches light and dark.
 - W603 is no longer used; name collisions are W607.
+- The hosted site and its public links now use `https://vdocmd.com/` (HTTPS enforced) instead of `https://justengel.github.io/vdocmd/`.
+- Release downloads use the `vdocmd` names: `vdocmd-windows.zip`, `vdocmd-unix.tar.gz`, `vdocmd-extension.zip`, `vdocmd-viewer.html`, `vdocmd-viewer-lite.html`, `install.ps1`, `install.sh` and `SHA256SUMS.txt`.
+- The README's Windows download steps put the unzipped files in `%LOCALAPPDATA%\vdocmd`.
 
 ### Added in stage 1
 

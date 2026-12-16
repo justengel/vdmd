@@ -50,24 +50,24 @@ describe('extension output is sanitized', () => {
 });
 
 describe('extension files come only from the viewer folder', () => {
-  const loc = new URL('https://justengel.github.io/vdocmd/vdocmd-viewer.html');
+  const loc = new URL('https://vdocmd.com/vdocmd-viewer.html');
   const ok = (file, base) => !!extFileUrl(file, base, loc);
   it('accepts ext/ files next to the viewer', () => {
-    expect(ok('ext/vdocmd-ext-vd-chart.js', 'https://justengel.github.io/vdocmd/')).toBe(true);
+    expect(ok('ext/vdocmd-ext-vd-chart.js', 'https://vdocmd.com/')).toBe(true);
   });
   it('refuses other origins, folders, encoded separators and schemes', () => {
     expect(ok('ext/x.js', 'https://evil.example/vdocmd/')).toBe(false);
-    expect(ok('https://evil.example/ext/x.js', 'https://justengel.github.io/vdocmd/')).toBe(false);
-    expect(ok('../other/ext/x.js', 'https://justengel.github.io/vdocmd/')).toBe(false);
-    expect(ok('ext/..%2fx.js', 'https://justengel.github.io/vdocmd/')).toBe(false);
-    expect(ok('ext/x.js?y=1', 'https://justengel.github.io/vdocmd/')).toBe(false);
-    expect(ok('//evil.example/ext/x.js', 'https://justengel.github.io/vdocmd/')).toBe(false);
-    expect(ok('data:text/javascript,alert(1)', 'https://justengel.github.io/vdocmd/')).toBe(false);
-    expect(ok('file:///C:/ext/x.js', 'https://justengel.github.io/vdocmd/')).toBe(false);
+    expect(ok('https://evil.example/ext/x.js', 'https://vdocmd.com/')).toBe(false);
+    expect(ok('../other/ext/x.js', 'https://vdocmd.com/')).toBe(false);
+    expect(ok('ext/..%2fx.js', 'https://vdocmd.com/')).toBe(false);
+    expect(ok('ext/x.js?y=1', 'https://vdocmd.com/')).toBe(false);
+    expect(ok('//evil.example/ext/x.js', 'https://vdocmd.com/')).toBe(false);
+    expect(ok('data:text/javascript,alert(1)', 'https://vdocmd.com/')).toBe(false);
+    expect(ok('file:///C:/ext/x.js', 'https://vdocmd.com/')).toBe(false);
   });
   it('a local split viewer may use file: next to itself', () => {
     const floc = new URL('file:///C:/Users/x/AppData/vdocmd/page.html');
     expect(!!extFileUrl('ext/vdocmd-ext-vd-chart.js', 'file:///C:/Users/x/AppData/vdocmd/', floc)).toBe(true);
-    expect(!!extFileUrl('ext/x.js', 'https://justengel.github.io/vdocmd/', floc)).toBe(false);
+    expect(!!extFileUrl('ext/x.js', 'https://vdocmd.com/', floc)).toBe(false);
   });
 });

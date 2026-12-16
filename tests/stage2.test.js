@@ -194,7 +194,7 @@ describe('decisions from Justin (Dec 15, 2026)', () => {
     const { readdirSync, statSync } = await import('node:fs');
     const walk = (d) => readdirSync(join(root, d)).flatMap((f) => (statSync(join(root, d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
     const files = ['src', 'scripts', 'bin', 'viewer', 'extension', 'extensions'].flatMap(walk).filter((f) => /\.(js|html|json)$/.test(f));
-    const hits = files.filter((f) => readFileSync(join(root, f), 'utf8').includes('justengel.github.io'));
+    const hits = files.filter((f) => readFileSync(join(root, f), 'utf8').includes('vdocmd.com'));
     expect(hits).toEqual([join('src', 'site.js')]);
   });
 });
