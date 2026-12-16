@@ -1,0 +1,200 @@
+
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
+import { buildViewer } from '../scripts/build-viewer.js';
+import { createHash } from 'node:crypto';
+import { siblingReferences, handleLaunch, openHandle, createWatcher } from '../viewer/pwa.js';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+// own output folder: other test files rebuild dist/ in parallel
+const dist = mkdtempSync(join(tmpdir(), 'vdocmd-pwa-test-'));
+let hosted;
+
+afterAll(() => { rmSync(dist, { recursive: true, force: true }); });
+beforeAll(async () => {
+  const out = await buildViewer({ quiet: true, siteUrl: 'https://vdocmd.com/', localExtensions: 'opt-in', outDir: dist });
+  hosted = { html: readFileSync(join(dist, 'vdocmd-viewer.html'), 'utf8') };
+  void out;
+}, 120000);
+
+function pngSize(file) {
+  const b = readFileSync(file);
+  expect(b.subarray(1, 4).toString('ascii')).toBe('PNG');
+  return [b.readUInt32BE(16), b.readUInt32BE(20)];
+}
+
+describe('hosted web app manifest', () => {
+  const manifest = () => JSON.parse(readFileSync(join(dist, 'manifest.webmanifest'), 'utf8'));
+  it('has the app identity, root scope and standalone display', () => {
+    const m = manifest();
+    expect(m.name).toBe('vdocmd');
+    expect(m.short_name).toBe('vdocmd');
+    expect(m.start_url).toBe('./');
+    expect(m.scope).toBe('./');
+    expect(m.display).toBe('standalone');
+    expect(m.theme_color).toMatch(/^#[0-9a-f]{6}$/i);
+  });
+  it('registers .vdocmd files with the viewer (file_handlers, MIME key)', () => {
+    expect(manifest().file_handlers).toEqual([{ action: './vdocmd-viewer.html', accept: { 'text/x-vdocmd': ['.vdocmd'] } }]);
+    expect(['navigate-existing', 'focus-existing']).toContain(manifest().launch_handler.client_mode);
+  });
+  it('ships 192 and 512 icons, including maskable', () => {
+    const icons = manifest().icons;
+    for (const size of [192, 512]) {
+      for (const purpose of ['any', 'maskable']) {
+        const icon = icons.find((i) => i.sizes === size + 'x' + size && i.purpose === purpose);
+        expect(icon, size + ' ' + purpose).toBeTruthy();
+        expect(pngSize(join(dist, icon.src.replace(/^\.\//, '')))).toEqual([size, size]);
+      }
+    }
+  });
+  it('is linked from the hosted viewer and allowed by its CSP, with the service worker', () => {
+    const html = hosted.html;
+    expect(html).toContain('<link rel="manifest" href="manifest.webmanifest">');
+    const csp = html.match(/Content-Security-Policy" content="([^"]+)"/)[1];
+    expect(csp).toContain("worker-src 'self'");
+    expect(csp).toContain("manifest-src 'self'");
+    expect(readFileSync(join(root, 'pages/index.html'), 'utf8')).toContain('rel="manifest"');
+    expect(html).toContain('+ Open');
+    expect(html).toContain('id="vd-install-hint"');
+  });
+  it('is not added to the single-file viewer', async () => {
+    const out = await buildViewer({ quiet: true, write: false });
+    const viewer = out.find((o) => o.name === 'vdocmd-viewer.html');
+    expect(viewer.html).not.toContain('<link rel="manifest"');
+  });
+});
+
+// Load dist/sw.js in a fake ServiceWorkerGlobalScope and drive its fetch handler.
+async function loadSw() {
+  const listeners = {};
+  const stores = new Map();
+  const puts = [];
+  const fetched = [];
+  const keyOf = (r) => (typeof r === 'string' ? new URL(r, 'https://vdocmd.com/').href : r.url);
+  const caches = {
+    async open(name) {
+      if (!stores.has(name)) stores.set(name, new Map());
+      const s = stores.get(name);
+      return {
+        async addAll(reqs) { for (const r of reqs) s.set(keyOf(r), new Response('cached ' + keyOf(r))); },
+        async put(r, res) { puts.push(keyOf(r)); s.set(keyOf(r), res); },
+        async match(r) { const hit = s.get(keyOf(r)); return hit ? hit.clone() : undefined; },
+        async keys() { return [...s.keys()].map((u) => ({ url: u })); },
+      };
+    },
+    async keys() { return [...stores.keys()]; },
+    async delete(k) { return stores.delete(k); },
+  };
+  const self = {
+    registration: { scope: 'https://vdocmd.com/' },
+    location: new URL('https://vdocmd.com/sw.js'),
+    clients: { claim: async () => {} },
+    skipWaiting: async () => {},
+    addEventListener: (t, f) => { listeners[t] = f; },
+  };
+  const fetch = async (r) => { fetched.push(keyOf(r)); const res = new Response('net ' + keyOf(r)); Object.defineProperty(res, 'type', { value: 'basic' }); return res; };
+  class ScopedRequest extends Request { constructor(u, o) { super(new URL(u, self.registration.scope).href, o); } }
+  vm.runInNewContext(readFileSync(join(dist, 'sw.js'), 'utf8'), { self, caches, fetch, URL, Request: ScopedRequest, Response, Promise, JSON });
+  const lifecycle = async (t) => { const ps = []; listeners[t]({ waitUntil: (p) => ps.push(p) }); await Promise.all(ps); };
+  const request = (url, { method = 'GET', mode = 'cors' } = {}) => ({ url, method, mode, clone() { return this; } });
+  const dispatch = (req) => {
+    let responded = null;
+    listeners.fetch({ request: req, respondWith: (p) => { responded = p; } });
+    return responded;
+  };
+  return { lifecycle, request, dispatch, stores, puts, fetched, caches };
+}
+
+describe('hosted service worker', () => {
+  it('precaches the viewer, manifest and icons in a versioned cache', async () => {
+    const sw = await loadSw();
+    await sw.lifecycle('install');
+    const names = [...sw.stores.keys()];
+    expect(names).toHaveLength(1);
+    expect(names[0]).toMatch(/^vdocmd-site-0\.2\.0-[0-9a-f]{12}$/);
+    const keys = [...sw.stores.get(names[0]).keys()].map((u) => new URL(u).pathname);
+    expect(keys).toEqual(expect.arrayContaining(['/vdocmd-viewer.html', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png']));
+  });
+  it('removes old vdocmd caches on activate', async () => {
+    const sw = await loadSw();
+    await sw.caches.open('vdocmd-site-0.1.0-old');
+    await sw.caches.open('other-cache');
+    await sw.lifecycle('install');
+    await sw.lifecycle('activate');
+    expect([...sw.stores.keys()].sort()).toEqual(['other-cache', [...sw.stores.keys()].find((k) => /^vdocmd-site-0\.2\.0-/.test(k))].sort());
+  });
+  it('never handles documents, cross-origin requests or non-GET requests', async () => {
+    const sw = await loadSw();
+    await sw.lifecycle('install');
+    expect(sw.dispatch(sw.request('https://vdocmd.com/docs/samples/showcase.vdocmd'))).toBeNull();
+    expect(sw.dispatch(sw.request('https://vdocmd.com/my-notes.vdocmd'))).toBeNull();
+    expect(sw.dispatch(sw.request('https://example.com/vdocmd-viewer.html'))).toBeNull();
+    expect(sw.dispatch(sw.request('https://vdocmd.com/manifest.webmanifest', { method: 'POST' }))).toBeNull();
+    expect(sw.dispatch(sw.request('https://vdocmd.com/sw.js'))).toBeNull();
+  });
+  it('serves site assets and caches Mermaid on first use only', async () => {
+    const sw = await loadSw();
+    await sw.lifecycle('install');
+    const icon = sw.dispatch(sw.request('https://vdocmd.com/icons/icon-192.png'));
+    expect(icon).not.toBeNull();
+    await icon;
+    const m = sw.dispatch(sw.request('https://vdocmd.com/vdocmd-mermaid.js'));
+    expect(m).not.toBeNull();
+    expect(await (await m).text()).toBe('net https://vdocmd.com/vdocmd-mermaid.js');
+    expect(sw.puts).toContain('https://vdocmd.com/vdocmd-mermaid.js');
+    const nav = sw.dispatch(sw.request('https://vdocmd.com/vdocmd-viewer.html', { mode: 'navigate' }));
+    expect(nav).not.toBeNull();
+    expect(await (await nav).text()).toBe('net https://vdocmd.com/vdocmd-viewer.html');
+  });
+});
+
+describe('launchQueue consumer', () => {
+  it('reads the launched file through its handle and passes it on', async () => {
+    const calls = [];
+    const handle = { kind: 'file', name: 'todo.vdocmd', getFile: async () => ({ name: 'todo.vdocmd', lastModified: 5, text: async () => '# Todo' }) };
+    const ok = await handleLaunch({ files: [handle] }, async (file, h) => { calls.push([file.name, await file.text(), h === handle]); });
+    expect(ok).toBe(true);
+    expect(calls).toEqual([['todo.vdocmd', '# Todo', true]]);
+  });
+  it('does nothing for a launch without files, and ignores directories', async () => {
+    expect(await handleLaunch({ files: [] }, async () => { throw new Error('no'); })).toBe(false);
+    expect(await handleLaunch({}, async () => { throw new Error('no'); })).toBe(false);
+    expect(await openHandle({ kind: 'directory' }, async () => {})).toBe(false);
+  });
+});
+
+describe('sibling file notice', () => {
+  it('finds relative images and theme files, not URLs', () => {
+    expect(siblingReferences('![a](img/a.png) ![b](https://x/b.png) ![c](data:image/png;base64,AA)\n<img src="./d.png">')).toEqual(['img/a.png', './d.png']);
+    expect(siblingReferences('---\ntheme: ./ocean.theme.json\n---\n')).toEqual(['./ocean.theme.json']);
+    expect(siblingReferences('# Plain\n\nNo files.')).toEqual([]);
+  });
+});
+
+describe('live reload watcher', () => {
+  it('re-reads only when lastModified changes and only while visible', async () => {
+    let modified = 1;
+    const handle = { kind: 'file', name: 'a.vdocmd', getFile: async () => ({ name: 'a.vdocmd', lastModified: modified }) };
+    const changes = [];
+    const listeners = {};
+    const doc = { visibilityState: 'visible', addEventListener: (t, f) => { listeners[t] = f; } };
+    const win = { setInterval: () => 1, clearInterval: () => {} };
+    const w = createWatcher({ doc, win, onChange: (f) => { changes.push(f.lastModified); } });
+    await w.watch(handle, { lastModified: 1 });
+    await w.check();
+    expect(changes).toEqual([]);
+    modified = 2;
+    doc.visibilityState = 'hidden';
+    await w.check();
+    expect(changes).toEqual([]);
+    doc.visibilityState = 'visible';
+    await w.check();
+    expect(changes).toEqual([2]);
+    w.stop();
+  });
+});

@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>vdocmd</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<meta name="theme-color" content="#ffffff">
 <style>
   body { font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; max-width: 44rem; margin: 3rem auto; padding: 0 1.25rem; color: #1f2328; }
   h1 { margin-bottom: 0.25rem; }
@@ -25,5 +28,9 @@
   <li><a href="vdocmd-viewer.html">Viewer</a>: drop any <code>.vdocmd</code> or <code>.md</code> file onto the page to render it.</li>
 </ul>
 <p>Source and documentation: <a href="https://github.com/justengel/vdocmd">github.com/justengel/vdocmd</a></p>
+<script>
+// Offline use: the site's service worker caches the site's own files only.
+if ('serviceWorker' in navigator) window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+</script>
 </body>
 </html>

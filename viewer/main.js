@@ -12,6 +12,7 @@ import { resolveThemeRef, validateTheme, compileThemeCss, themeIdOf, builtinThem
 import { allowedSrcUrl } from '../src/src-param.js';
 import { pageExtensions, pageSettings, mountExtensions, refreshExtensionTheme } from './extensions.js';
 import { describeFormat, describeMarkdown } from '../src/describe.js';
+import { initPwa, siblingReferences } from './pwa.js';
 import { BUILTIN_THEMES } from '../src/themes.js';
 
 // Operator settings fixed in the page's <head> by the build (§8 of the V2
@@ -1517,7 +1518,45 @@ async function readFile(file) {
   }
   const text = await file.text();
   showMessage(null);
-  showDocument(text, file.name);
+  await showDocument(text, file.name);
+  const handle = pwa && pwa.takeDropHandle ? await pwa.takeDropHandle(file.name) : null;
+  localFileShown(file.name, text, handle);
+}
+
+// Files opened from this computer (Open, drop, or double-click through the
+// installed web app): the tab title is the file name. On the hosted site,
+// images and theme files next to the document can't be read, so say so.
+function localFileShown(name, text, handle = null, opts = {}) {
+  if (name) document.title = name;
+  const old = document.getElementById('vd-local-note');
+  if (old) old.remove();
+  const refs = siblingReferences(text);
+  if (refs.length && /^https?:$/.test(window.location.protocol)) {
+    const note = document.createElement('p');
+    note.id = 'vd-local-note';
+    note.className = 'vd-local-note';
+    note.setAttribute('role', 'note');
+    note.textContent = 'This document refers to files next to it (' + refs.slice(0, 3).join(', ') + (refs.length > 3 ? ', …' : '') + '). A browser page can’t read that folder, so they don’t load here; the local vdocmd opener shows them.';
+    const doc = $('#vd-doc');
+    doc.parentNode.insertBefore(note, doc);
+  }
+  if (pwa && handle && !opts.reload) pwa.watcher.watch(handle, null);
+  else if (pwa && !handle && !opts.reload) pwa.watcher.stop();
+}
+
+let pwa = null;
+
+// Show a File from a handle (launch, picker) through the same path as Open.
+async function showHandleFile(file, handle, name, opts = {}) {
+  if (!/\.(vdocmd|md|markdown|txt)$/i.test(file.name)) {
+    showMessage(document.createTextNode('“' + file.name + '” is not a .vdocmd or .md file.'));
+    return;
+  }
+  const text = await file.text();
+  if (opts.reload && text === state.src && file.name === state.name) return;
+  showMessage(null);
+  await showDocument(text, file.name);
+  localFileShown(file.name, text, handle, opts);
 }
 
 // ---------------------------------------------------------------------------
@@ -1679,8 +1718,11 @@ async function boot() {
       showMessage(p);
     }
   }
-  $('#vd-empty').hidden = false;
+  // a file launched by the installed web app may already be shown
+  if ($('#vd-doc').hidden) $('#vd-empty').hidden = false;
   updateWarnings();
 }
+
+pwa = initPwa({ showFile: showHandleFile, lsGet, lsSet });
 
 boot();

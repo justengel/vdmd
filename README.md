@@ -202,6 +202,15 @@ You can also send someone the single file `vdocmd-viewer.html` itself (it is in 
 
 The hosted pages are about 0.3 MB each: the diagram library (`vdocmd-mermaid.js`, 5.6 MB) is fetched from the same folder only when a document has a diagram, allowed by exact URL in the page CSP and checked with Subresource Integrity.
 
+### Open .vdocmd files from vdocmd.com
+
+[https://vdocmd.com/vdocmd-viewer.html](https://vdocmd.com/vdocmd-viewer.html) is an installable web app. In Brave, Chrome or Edge on a computer, open that page and click the **Install** icon in the address bar (or the browser menu's install item for vdocmd). The browser adds vdocmd as an app and registers it to open `.vdocmd` files. After that, double-clicking a `.vdocmd` file can open it in a vdocmd.com window. The first time, the browser asks for permission to let the app open files, and Windows may ask which app to use; pick **vdocmd**.
+
+- The file is read by the page in your browser. Nothing is uploaded, and the site has no server code that receives documents.
+- After the first visit, the viewer works offline.
+- While the page is open, it checks the file about once a second (only while the tab is visible) and re-renders when the file changes, keeping your scroll position. Files opened with **+ Open** or dropped onto the page in these browsers get the same live reload.
+- Limits: opening files by double-click through the web app works in Chromium browsers on desktop (Brave, Chrome, Edge), not Firefox or Safari. There, use **+ Open**, drag and drop, or the local opener. Images and theme files stored next to the document can't be read by the web page; the page says so, and the local opener shows them. The local opener (in the per-user install folder) stays installed as the fallback.
+
 ## For contributors / development
 
 ### Node users: `npx vdocmd`

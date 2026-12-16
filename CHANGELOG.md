@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- vdocmd.com as an installable web app: a manifest with `file_handlers` for `.vdocmd`, icons, and a service worker for offline use. Double-clicking a `.vdocmd` file can open it in the vdocmd.com viewer through the installed app; the file is read locally and nothing is uploaded. Files opened by launch, **+ Open** (`showOpenFilePicker`) or drag and drop are re-read when they change, and the tab title is the file name. A dismissible install hint appears when the browser offers installation. The local opener is unchanged.
+
 ## [0.2.0] - 2026-12-16
 
 ### Added

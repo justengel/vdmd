@@ -15,7 +15,7 @@
   <span class="vd-brand">vdocmd</span>
   <span class="vd-filename" id="vd-filename"></span>
   <span class="vd-spacer"></span>
-  <button type="button" class="vd-btn" id="vd-open">Open</button>
+  <button type="button" class="vd-btn" id="vd-open" title="Open a .vdocmd or .md file from this computer">+ Open</button>
   <input type="file" id="vd-file" accept=".vdocmd,.md,.markdown,.json,text/markdown,text/plain" multiple hidden>
   <input type="file" id="vd-theme-file" accept=".json,application/json" multiple hidden>
   <label class="vd-switch" id="vd-source-all-wrap" hidden><input type="checkbox" id="vd-source-all"><span>Show all source</span></label>
@@ -81,6 +81,7 @@
     <p class="vd-muted">Everything runs locally in this file. Nothing is uploaded.</p>
   </section>
 </main>
+<div class="vd-install-hint" id="vd-install-hint" role="note" hidden><span>Install vdocmd to open .vdocmd files with a double-click.</span> <button type="button" class="vd-btn" data-vd-install>Install</button> <button type="button" class="vd-btn vd-install-close" data-vd-install-dismiss aria-label="Dismiss">&#x2715;</button></div>
 <div class="vd-drop" aria-hidden="true"><div>Drop to open</div></div>
 <!--VDOCMD_SOURCE-->
 <!--VDOCMD_MERMAID-->

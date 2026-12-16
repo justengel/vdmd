@@ -15,7 +15,7 @@
 // file (§9.2). Sample pages also embed the theme files their document names
 // (NAME.theme.json next to the sample).
 import { build, transform } from 'esbuild';
-import { readFileSync, writeFileSync, mkdirSync, statSync, cpSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, statSync, cpSync, existsSync, readdirSync } from 'node:fs';
 import { join, dirname, resolve, basename } from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -33,7 +33,7 @@ export { GUIDE_URL };
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
-const dist = join(root, 'dist');
+let dist = join(root, 'dist');
 const VERSION = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version;
 
 // Text placed inside <script> must not contain "</script" or "<!--" (which
@@ -179,10 +179,11 @@ export async function prepareExtensions({ dirs = [], exclude = [], enable = [], 
 }
 
 // write: false returns the pages in memory ({ name, html }) without touching dist/.
-export async function buildViewer({ quiet = false, themes = [], write: toDisk = true, documents = null, capture = null, extensions = [], excludeExtensions = [], enableExtensions = [], siteUrl = null, localThemes = null, localExtensions = null } = {}) {
+export async function buildViewer({ quiet = false, themes = [], write: toDisk = true, documents = null, outDir = null, capture = null, extensions = [], excludeExtensions = [], enableExtensions = [], siteUrl = null, localThemes = null, localExtensions = null } = {}) {
   const log = quiet ? () => {} : (...a) => console.log(...a);
   const ext = await prepareExtensions({ dirs: extensions, exclude: excludeExtensions, enable: enableExtensions, siteUrl, localThemes, localExtensions });
   const hosted = ext.hosted;
+  dist = outDir ? resolve(outDir) : join(root, 'dist');
   if (toDisk) mkdirSync(dist, { recursive: true });
 // Sample images sit next to the built pages, so relative image paths resolve.
 if (toDisk && existsSync(join(root, 'docs/samples/images'))) cpSync(join(root, 'docs/samples/images'), join(dist, 'images'), { recursive: true });
@@ -241,9 +242,18 @@ if (toDisk && existsSync(join(root, 'docs/samples/images'))) cpSync(join(root, '
     hosted ? [FRAME_BOOT] : [...(withMermaid ? [mermaidJs] : []), ...ext.scripts()],
     [...ext.sources(), ...(hosted && withMermaid ? [siteUrl + 'vdocmd-mermaid.js'] : [])]);
   const shell = makeShell(true);
+  // Hosted site as an installable web app (PWA): link the manifest, allow the
+  // service worker and the manifest in the CSP (default-src 'none' blocks both).
+  let hostedShell = shell;
+  if (hosted) {
+    hostedShell = shell
+      .replace('</head>', () => '<link rel="manifest" href="manifest.webmanifest">\n<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">\n</head>')
+      .replace("object-src 'none'\"", "object-src 'none'; worker-src 'self'; manifest-src 'self'\"");
+    if (!hostedShell.includes('rel="manifest"') || !hostedShell.includes("worker-src 'self'")) throw new Error('hosted page: PWA tags were not inserted');
+  }
   const liteShell = hosted ? null : makeShell(false);
   const page = (sourceTag, docThemes = []) =>
-    shell.replace('<!--VDOCMD_SOURCE-->', () => [...globalThemes, ...docThemes].map(([r, j]) => themeTag(r, j) + '\n').join('') + sourceTag);
+    hostedShell.replace('<!--VDOCMD_SOURCE-->', () => [...globalThemes, ...docThemes].map(([r, j]) => themeTag(r, j) + '\n').join('') + sourceTag);
 
   const outputs = [];
   const write = (name, html) => {
@@ -289,10 +299,49 @@ ${escapeEmbedded(d.src)}</script>`, documentThemes(d.path, d.src));
     const file = rel.split('/').pop();
     write(name, page(`<script type="text/vdocmd" id="vdocmd-src" data-name="${file}">\n${escapeEmbedded(src)}</script>`, documentThemes(join(root, rel), src)));
   }
+  if (toDisk && hosted) writePwa();
   for (const o of outputs) log(`dist/${o.name}  ${(o.bytes / 1024).toFixed(0)} KB`);
   log(`  (viewer JS ${(jsText.length / 1024).toFixed(0)} KB, CSS ${(css.code.length / 1024).toFixed(0)} KB, mermaid ${(mermaidJs.length / 1024).toFixed(0)} KB)`);
   for (const e of ext.list) log(`  extension ${e.manifest.name} ${e.manifest.version} (${e.source}${e.enabled ? '' : ', off'}): ${(e.code.length / 1024).toFixed(1)} KB${hosted ? ' -> ' + e.file : ' inline'}`);
   return outputs;
+}
+
+// Hosted site PWA files: manifest, icons and the service worker. The service
+// worker's cache name carries the package version plus a hash of everything it
+// precaches, so every changed build gets a new cache and old ones are removed.
+function writePwa() {
+  const manifestText = readFileSync(join(root, 'pages/manifest.webmanifest'), 'utf8');
+  const manifest = JSON.parse(manifestText);
+  writeFileSync(join(dist, 'manifest.webmanifest'), manifestText);
+  mkdirSync(join(dist, 'icons'), { recursive: true });
+  const icons = [];
+  for (const icon of manifest.icons || []) {
+    const rel = String(icon.src).replace(/^\.\//, '');
+    cpSync(join(root, 'assets/pwa', basename(rel)), join(dist, rel));
+    icons.push(rel);
+  }
+  const pages = ['index.html', 'vdocmd-viewer.html', ...SAMPLES.map(([n]) => n)];
+  const precache = [...pages, 'manifest.webmanifest', ...icons, ...readdirSafe(join(dist, 'ext')).map((f) => 'ext/' + f)];
+  const hash = createHash('sha256');
+  for (const p of precache) {
+    hash.update(p + '\0');
+    hash.update(p === 'index.html' ? readFileSync(join(root, 'pages/index.html')) : readFileSync(join(dist, p)));
+    hash.update('\0');
+  }
+  const lazy = ['vdocmd-mermaid.js'];
+  hash.update(readFileSync(join(dist, 'vdocmd-mermaid.js')));
+  const template = readFileSync(join(root, 'pages/sw.js'), 'utf8');
+  hash.update(template);
+  const version = VERSION + '-' + hash.digest('hex').slice(0, 12);
+  const sw = template
+    .replace('__VDOCMD_SW_VERSION__', version)
+    .replace('__VDOCMD_SW_PRECACHE__', JSON.stringify(precache))
+    .replace('__VDOCMD_SW_LAZY__', JSON.stringify(lazy));
+  if (/__VDOCMD_SW_/.test(sw)) throw new Error('service worker template: a placeholder was not replaced');
+  writeFileSync(join(dist, 'sw.js'), sw);
+}
+function readdirSafe(dir) {
+  try { return readdirSync(dir).filter((f) => f.endsWith('.js')).sort(); } catch { return []; }
 }
 
 // Builds one self-contained page for a single document, the same way the
