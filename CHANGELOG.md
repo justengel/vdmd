@@ -4,6 +4,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- A live split-pane editor at [vdocmd.com/edit](https://vdocmd.com/edit): type vdoc Markdown on the left and the viewer renders it on the right as you type (250 ms after the last keystroke; files over 50 KB or renders slower than 120 ms switch to a manual **Render** button, Ctrl+Enter). Open and Save local files (in place where the browser allows), drop a file to open it, a resizable divider (Edit / Preview toggle on phones), a Light/Dark toggle and the live warnings panel. The draft is kept in this browser; everything runs client-side under the viewer's strict CSP and nothing is uploaded.
+- A custom "Page not found" page (`404.html`) on vdocmd.com, in the clean light and dark look, with links to the viewer, the editor and GitHub. GitHub Pages serves it with HTTP 404 for unknown addresses.
+
 ### Changed
 
 - Installed web app: each `.vdocmd` file opened by double-click now opens in its own tab or view (`launch_handler` `client_mode: "navigate-new"`) instead of replacing the document already open. The install hint no longer comes back after the app is installed, including when the app is set to open in browser tabs: installing it, or opening a file through it, is remembered in the browser. The Install docs explain how to switch the app from a separate window to browser tabs.

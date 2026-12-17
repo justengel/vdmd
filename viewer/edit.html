@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en" data-vd-theme="clean">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src * data: blob:; connect-src 'self' *; font-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="generator" content="vdocmd <!--VDOCMD_VERSION-->">
+<title>vdoc Markdown editor</title>
+<style>
+/*VDOCMD_CSS*/
+</style>
+<style>
+/* ---------- editor page (hosted /edit/) ---------- */
+body[data-vd-editor] { height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+body[data-vd-editor] .vd-toolbar { position: relative; flex: none; transform: none; flex-wrap: wrap; }
+.vd-ed-brand { color: inherit; text-decoration: none; }
+.vd-ed-label { font-size: 12px; color: var(--vd-muted); border: 1px solid var(--vd-border); border-radius: 999px; padding: 0 8px; }
+.vd-ed-dirty { font-size: 12px; color: var(--vd-warning); background: var(--vd-warning-bg); border-radius: 999px; padding: 1px 8px; }
+.vd-ed-status { font-size: 13px; color: var(--vd-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; max-width: 40ch; }
+.vd-ed-sep { width: 1px; align-self: stretch; background: var(--vd-border); }
+#vd-ed-render.vd-ed-pending { border-color: var(--vd-accent); background: var(--vd-accent); color: var(--vd-on-accent); }
+.vd-ed-panes { display: none; gap: 0; }
+.vd-ed-panes .vd-btn { border-radius: 0; }
+.vd-ed-panes .vd-btn:first-child { border-radius: 8px 0 0 8px; }
+.vd-ed-panes .vd-btn:last-child { border-radius: 0 8px 8px 0; margin-left: -1px; }
+.vd-ed-panes .vd-btn[aria-pressed="true"] { background: var(--vd-accent-soft); border-color: var(--vd-accent); }
+.vd-ed-split { flex: 1 1 auto; min-height: 0; display: flex; }
+.vd-ed-source { flex: 0 0 var(--vd-ed-split, 50%); min-width: 0; display: flex; }
+#vd-editor {
+  flex: 1; width: 100%; height: 100%; margin: 0; resize: none; border: 0; border-radius: 0;
+  padding: 18px 22px 48px; font-family: var(--vd-mono); font-size: 14px; line-height: 1.65;
+  white-space: pre; overflow: auto; tab-size: 2; background: var(--vd-surface); color: var(--vd-text);
+}
+#vd-editor:focus { outline: none; }
+#vd-editor:focus-visible { outline: 2px solid var(--vd-accent); outline-offset: -2px; }
+.vd-ed-divider { flex: 0 0 7px; cursor: col-resize; touch-action: none; background: var(--vd-surface-2); border-left: 1px solid var(--vd-border); border-right: 1px solid var(--vd-border); }
+.vd-ed-divider:hover, .vd-ed-divider.is-dragging, .vd-ed-divider:focus-visible { background: var(--vd-accent-soft); }
+.vd-ed-divider:focus-visible { outline-offset: -2px; border-radius: 0; }
+body.vd-ed-resizing { cursor: col-resize; user-select: none; }
+.vd-ed-preview { flex: 1 1 0; min-width: 0; overflow: auto; background: var(--vd-bg); }
+.vd-ed-preview .vd-main { padding-top: 24px; padding-bottom: 64px; }
+@media (max-width: 768px) {
+  .vd-ed-divider { display: none; }
+  .vd-ed-panes { display: inline-flex; }
+  .vd-ed-source, .vd-ed-preview { flex: 1 1 auto; }
+  body[data-vd-pane="edit"] .vd-ed-preview, body[data-vd-pane="preview"] .vd-ed-source { display: none; }
+  .vd-ed-status { max-width: 100%; }
+  #vd-editor { padding: 12px 14px 40px; font-size: 13px; }
+}
+@media (max-width: 640px) {
+  body[data-vd-editor] .vd-toolbar { flex-wrap: wrap; }
+  .vd-ed-sep { display: none; }
+}
+@media print {
+  body[data-vd-editor] { height: auto; display: block; overflow: visible; }
+  .vd-ed-source, .vd-ed-divider { display: none !important; }
+  .vd-ed-preview { overflow: visible; }
+}
+</style>
+</head>
+<body data-vd-editor data-vd-pane="edit">
+<header class="vd-toolbar">
+  <a class="vd-brand vd-ed-brand" href="../" title="vdoc Markdown viewer">vdoc md</a>
+  <span class="vd-ed-label">editor</span>
+  <span class="vd-filename" id="vd-filename"></span>
+  <span class="vd-ed-dirty" id="vd-ed-dirty" title="The text differs from the preview" hidden>Edited</span>
+  <span class="vd-ed-status" id="vd-ed-status" role="status" aria-live="polite"></span>
+  <span class="vd-spacer"></span>
+  <div class="vd-ed-panes" role="group" aria-label="Show">
+    <button type="button" class="vd-btn" data-vd-pane="edit" aria-pressed="true">Edit</button>
+    <button type="button" class="vd-btn" data-vd-pane="preview" aria-pressed="false">Preview</button>
+  </div>
+  <button type="button" class="vd-btn" id="vd-open" title="Open a .vdocmd or .md file from this computer">Open</button>
+  <button type="button" class="vd-btn" id="vd-ed-save" title="Save (Ctrl+S)">Save</button>
+  <input type="file" id="vd-ed-file" accept=".vdocmd,.md,.markdown,.txt,text/markdown,text/plain" hidden>
+  <input type="file" id="vd-file" accept=".vdocmd,.md,.markdown,.json,text/markdown,text/plain" multiple hidden>
+  <input type="file" id="vd-theme-file" accept=".json,application/json" multiple hidden>
+  <span class="vd-ed-sep" aria-hidden="true"></span>
+  <label class="vd-switch" title="Render as you type"><input type="checkbox" id="vd-ed-auto" checked><span>Auto</span></label>
+  <button type="button" class="vd-btn" id="vd-ed-render" title="Render now (Ctrl+Enter)">Render</button>
+  <button type="button" class="vd-btn" id="vd-ed-mode" title="Switch between light and dark appearance">Dark</button>
+  <button type="button" class="vd-btn vd-warn" id="vd-warn" aria-expanded="false" aria-controls="vd-lint">0 warnings</button>
+  <details class="vd-settings" id="vd-settings">
+    <summary class="vd-btn">Settings</summary>
+    <div class="vd-settings-menu" role="group" aria-label="Viewer settings">
+      <fieldset class="vd-set-group">
+        <legend>Appearance</legend>
+        <div class="vd-seg" id="vd-mode">
+          <label><input type="radio" name="vd-mode" value="auto" checked><span>Auto</span></label>
+          <label><input type="radio" name="vd-mode" value="light"><span>Light</span></label>
+          <label><input type="radio" name="vd-mode" value="dark"><span>Dark</span></label>
+        </div>
+      </fieldset>
+      <p class="vd-theme-note" id="vd-theme-note" aria-live="polite"></p>
+      <label class="vd-set-row"><span>Theme</span>
+        <select id="vd-theme" class="vd-select">
+          <option value="">Document theme</option>
+          <option value="clean">clean</option>
+          <option value="slate">slate</option>
+          <option value="warm">warm</option>
+          <option value="dark">dark</option>
+        </select>
+      </label>
+      <div class="vd-set-row">
+        <button type="button" class="vd-btn" id="vd-add-theme" title="Import a NAME.theme.json file; it is kept in this browser and documents that name NAME use it">Import theme</button>
+      </div>
+      <ul class="vd-set-list" id="vd-theme-list" aria-label="Imported themes" hidden></ul>
+      <fieldset class="vd-set-group" id="vd-ext-group" hidden>
+        <legend>Extensions</legend>
+        <div class="vd-set-row">
+          <button type="button" class="vd-btn" id="vd-install-ext" title="Install a NAME.vdocmd-ext.json extension package from this computer">Install extension</button>
+          <input type="file" id="vd-ext-file" accept=".json,application/json" hidden>
+        </div>
+        <ul class="vd-set-list" id="vd-ext-list" aria-label="Installed extensions"></ul>
+      </fieldset>
+      <fieldset class="vd-set-group">
+        <legend>Density</legend>
+        <div class="vd-seg" id="vd-density">
+          <label><input type="radio" name="vd-density" value="compact"><span>Compact</span></label>
+          <label><input type="radio" name="vd-density" value="comfortable" checked><span>Comfortable</span></label>
+          <label><input type="radio" name="vd-density" value="spacious"><span>Spacious</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="vd-set-group">
+        <legend>Text size</legend>
+        <div class="vd-seg" id="vd-fontsize">
+          <label><input type="radio" name="vd-fontsize" value="small"><span>Small</span></label>
+          <label><input type="radio" name="vd-fontsize" value="medium" checked><span>Medium</span></label>
+          <label><input type="radio" name="vd-fontsize" value="large"><span>Large</span></label>
+        </div>
+      </fieldset>
+      <label class="vd-switch vd-set-row"><input type="checkbox" id="vd-source-setting"><span>Show source toggles</span></label>
+      <div class="vd-set-row">
+        <button type="button" class="vd-btn" id="vd-guide" title="Every block, option, extension and warning code in this viewer (also ?help)">Format guide</button>
+      </div>
+      <p class="vd-about" id="vd-about">About: vdoc Markdown v<!--VDOCMD_VERSION--></p>
+    </div>
+  </details>
+</header>
+<aside class="vd-lint" id="vd-lint" hidden aria-labelledby="vd-lint-title">
+  <div class="vd-lint-head"><h2 id="vd-lint-title">Lint warnings</h2><button type="button" class="vd-btn" id="vd-lint-close">Close</button></div>
+  <ol class="vd-lint-list" id="vd-lint-list"></ol>
+</aside>
+<div class="vd-ed-split" id="vd-ed-split">
+  <div class="vd-ed-source">
+    <textarea id="vd-editor" spellcheck="false" wrap="off" autocapitalize="off" autocomplete="off" aria-label="vdoc Markdown source"></textarea>
+  </div>
+  <div class="vd-ed-divider" id="vd-ed-divider" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="vd-ed-preview" aria-label="Resize editor and preview" aria-valuemin="20" aria-valuemax="80" aria-valuenow="50" title="Drag to resize; double-click to reset"></div>
+  <div class="vd-ed-preview" id="vd-ed-preview" aria-label="Preview">
+    <main class="vd-main">
+      <div class="vd-message" id="vd-message" role="status" hidden></div>
+      <article class="vd-doc" id="vd-doc" hidden></article>
+      <section class="vd-empty" id="vd-empty" hidden>
+        <h1>Nothing to preview yet</h1>
+        <p>Type vdoc Markdown on the left, or use <strong>Open</strong> or drop a <code>.vdocmd</code> or <code>.md</code> file here.</p>
+        <p class="vd-muted">Everything runs in this browser. Nothing is uploaded.</p>
+      </section>
+    </main>
+  </div>
+</div>
+<div class="vd-drop" aria-hidden="true"><div>Drop to open in the editor</div></div>
+<dialog class="vd-dialog" id="vd-ext-confirm" aria-labelledby="vd-ext-confirm-title">
+  <h2 id="vd-ext-confirm-title">Install extension?</h2>
+  <p class="vd-dialog-warn" role="alert"><strong>Extensions can run JavaScript code.</strong> vdoc Markdown runs them in a sandboxed frame that cannot read your files or this page, but only install extensions you wrote yourself or fully trust.</p>
+  <dl class="vd-dialog-facts">
+    <dt>Extension</dt><dd id="vd-ext-confirm-name"></dd>
+    <dt>Blocks it adds</dt><dd id="vd-ext-confirm-blocks"></dd>
+    <dt>File</dt><dd id="vd-ext-confirm-file"></dd>
+  </dl>
+  <div class="vd-dialog-actions">
+    <button type="button" class="vd-btn" id="vd-ext-cancel">Cancel</button>
+    <button type="button" class="vd-btn vd-btn-danger" id="vd-ext-install">Install</button>
+  </div>
+</dialog>
+<!--VDOCMD_SOURCE-->
+<!--VDOCMD_MERMAID-->
+<script>
+/*VDOCMD_JS*/
+</script>
+</body>
+</html>

@@ -4,7 +4,7 @@
 
 Plain text in, rich UI out. **vdoc Markdown** is a lightweight Markdown extension that's easy for AI and humans to write and effortless to read—turning simple .vdocmd files into real browser UI like cards, tabs, collapsibles, trees, and charts. Install it once in a single click, then double-click any .vdocmd file to view it instantly. No servers, no setup, nothing uploaded: everything stays fast, offline-ready, and completely local.
 
-**[Open Viewer](vdocmd-viewer.html)** · [GitHub](https://github.com/justengel/vdocmd)
+**[Open Viewer](vdocmd-viewer.html)** · [Editor](./edit/) · [GitHub](https://github.com/justengel/vdocmd)
 
 ::: callout info
 ### Drop a file here to view it

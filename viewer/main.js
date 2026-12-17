@@ -21,6 +21,9 @@ import { BUILTIN_THEMES } from '../src/themes.js';
 // Operator settings fixed in the page's <head> by the build (§8 of the V2
 // proposal): a document or a URL can't change them.
 const SETTINGS = pageSettings();
+// The editor page (viewer/edit.html, hosted /edit/): the editor owns Open and
+// drag and drop, and hears about every document shown (vdocmd:shown).
+const EDITOR = !!(document.body && document.body.hasAttribute('data-vd-editor'));
 
 const LS_THEME = 'vdocmd:theme';
 const LS_LIGHT_THEME = 'vdocmd:light-theme'; // last light theme, restored when leaving dark
@@ -1315,7 +1318,9 @@ function enhance(root) {
   }
 }
 
-export function showDocument(src, name) {
+// origin: 'editor' when the editor page renders its own text; anything the
+// viewer shows by itself (Format guide, ?src=) is 'viewer'.
+export function showDocument(src, name, origin = 'viewer') {
   state.src = String(src ?? '');
   state.name = name || '';
   const res = render(state.src, { sanitize, themes: themeResolver, sourceMap: true, extensions: pageExtensions() });
@@ -1365,6 +1370,7 @@ export function showDocument(src, name) {
   if (srcState.on) addSourceToggles(doc);
   syncDemoSource();
   document.documentElement.setAttribute('data-vd-ready', 'true');
+  if (EDITOR) document.dispatchEvent(new CustomEvent('vdocmd:shown', { detail: { src: state.src, name: state.name, origin: origin === 'editor' ? 'editor' : 'viewer' } }));
   return Promise.all([drawn, exts]);
 }
 
@@ -2125,8 +2131,10 @@ function initToolbar() {
     if (mq && mq.addEventListener) mq.addEventListener('change', () => { if (currentMode() === 'auto') applyTheme(); });
   } catch { /* no matchMedia */ }
   const input = $('#vd-file');
-  $('#vd-open').addEventListener('click', () => input.click());
-  input.addEventListener('change', () => readFiles(input.files));
+  if (!EDITOR) {
+    $('#vd-open').addEventListener('click', () => input.click());
+    input.addEventListener('change', () => readFiles(input.files));
+  }
   const themeInput = $('#vd-theme-file');
   const addBtn = $('#vd-add-theme');
   if (addBtn && !SETTINGS.allowLocalThemes) addBtn.hidden = true;
@@ -2144,6 +2152,7 @@ function initToolbar() {
     $('#vd-warn').focus();
   });
 
+  if (EDITOR) return;
   let depth = 0;
   window.addEventListener('dragenter', (e) => {
     e.preventDefault();

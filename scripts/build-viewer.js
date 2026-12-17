@@ -10,6 +10,7 @@
 //   dist/extensions.html    viewer + docs/samples/extensions.vdocmd (the built-in vd-chart extension)
 //   dist/ext/               built-in extensions as separate files (hosted and split builds)
 //   dist/index.html         hosted builds only: viewer + pages/index.vdocmd (the homepage)
+//   dist/edit/index.html    hosted builds only: the live split-pane editor (SITE/edit)
 //
 //   node scripts/build-viewer.js --theme ./ocean.theme.json [--theme ...]
 // inlines theme files into every page, so the themes travel with the HTML
@@ -192,8 +193,8 @@ export async function buildViewer({ quiet = false, themes = [], write: toDisk = 
 // Sample images sit next to the built pages, so relative image paths resolve.
 if (toDisk && existsSync(join(root, 'docs/samples/images'))) cpSync(join(root, 'docs/samples/images'), join(dist, 'images'), { recursive: true });
 
-  const js = await build({
-    entryPoints: [join(root, 'viewer/main.js')],
+  const bundle = (entry) => build({
+    entryPoints: [join(root, entry)],
     bundle: true,
     format: 'iife',
     platform: 'browser',
@@ -203,6 +204,7 @@ if (toDisk && existsSync(join(root, 'docs/samples/images'))) cpSync(join(root, '
     write: false,
     logLevel: 'warning',
   });
+  const js = await bundle('viewer/main.js');
   const jsText = escapeInlineJs(js.outputFiles[0].text);
 
   // Literal CSS named colors for spans (§7.2): generated rules, never inline styles.
@@ -238,11 +240,13 @@ if (toDisk && existsSync(join(root, 'docs/samples/images'))) cpSync(join(root, '
   // hosted builds name their site, so Share links point at it (others use src/site.js)
   const describeTag = (hosted ? '<meta name="vdocmd-site-url" content="' + siteUrl + '">\n' : '') + '<link rel="help" href="' + (hosted ? siteUrl + 'vdocmd-for-agents.md' : GUIDE_URL) + '">\n<script type="application/json" id="vdocmd-describe">' +
     escapeEmbedded(JSON.stringify(describeFormat({ registry: describeRegistry, viewer: 'vdocmd ' + VERSION })).replace(/</g, '\\u003c')) + '</script>';
-  const makeShell = (withMermaid) => strictCsp(template
-      .replace('</head>', () => ext.headTags(hosted ? siteUrl : null, hosted) + '\n' + describeTag + '\n</head>')
+  // tpl / script / mermaid / base: the editor page (hosted) uses its own
+  // template and bundle, and refers to the shared files one folder up.
+  const makeShell = (withMermaid, { tpl = template, script = jsText, mermaid = mermaidTag, base = hosted ? siteUrl : null } = {}) => strictCsp(tpl
+      .replace('</head>', () => ext.headTags(base, hosted) + '\n' + describeTag + '\n</head>')
       .replace('/*VDOCMD_CSS*/', () => css.code)
-      .replace('<!--VDOCMD_MERMAID-->', () => (withMermaid ? mermaidTag : '') + (hosted || !ext.list.length ? '' : '\n' + ext.codeTags()))
-      .replace('/*VDOCMD_JS*/', () => jsText)
+      .replace('<!--VDOCMD_MERMAID-->', () => (withMermaid ? mermaid : '') + (hosted || !ext.list.length ? '' : '\n' + ext.codeTags()))
+      .replace('/*VDOCMD_JS*/', () => script)
       .replaceAll('<!--VDOCMD_VERSION-->', () => VERSION),
     hosted ? [FRAME_BOOT] : [...(withMermaid ? [mermaidJs] : []), ...ext.scripts()],
     [...ext.sources(), ...(hosted && withMermaid ? [siteUrl + 'vdocmd-mermaid.js'] : [])]);
@@ -261,6 +265,24 @@ if (toDisk && existsSync(join(root, 'docs/samples/images'))) cpSync(join(root, '
   const page = (sourceTag, docThemes = [], demo = false) =>
     (demo && hosted ? hostedShell.replace('</head>', () => '<meta name="vdocmd-demo-source" content="1">\n</head>') : hostedShell).replace('<!--VDOCMD_SOURCE-->', () => [...globalThemes, ...docThemes].map(([r, j]) => themeTag(r, j) + '\n').join('') + sourceTag);
 
+  // Hosted: the editor page (SITE/edit/), the same shell around the editor
+  // bundle. It lives one folder down, so the shared files are "../" (the CSP
+  // still names their exact URLs). No manifest and no service worker: it is
+  // not the installable viewer and is not precached.
+  let editorShell = null;
+  if (hosted) {
+    const edJs = await bundle('viewer/editor-entry.js');
+    editorShell = makeShell(true, {
+      tpl: readFileSync(join(root, 'viewer/edit.html'), 'utf8'),
+      script: escapeInlineJs(edJs.outputFiles[0].text),
+      mermaid: mermaidTag.replace(`data-src="${siteUrl}vdocmd-mermaid.js"`, 'data-src="../vdocmd-mermaid.js"'),
+      base: '../',
+    })
+      .replace('</head>', () => '<link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png">\n</head>')
+      .replace("object-src 'none'\"", () => "object-src 'none'; frame-src " + siteUrl + USER_FRAME_FILE + '"');
+    if (!editorShell.includes('data-src="../vdocmd-mermaid.js"') || !editorShell.includes('data-base="../"') || !editorShell.includes('frame-src ')) throw new Error('editor page: relative references were not inserted');
+    if (/VDOCMD_(CSS|JS|MERMAID)/.test(editorShell.replace('<!--VDOCMD_SOURCE-->', ''))) throw new Error('editor page template: a placeholder was not replaced');
+  }
   const outputs = [];
   const write = (name, html) => {
     if (!toDisk) {
@@ -312,9 +334,14 @@ ${escapeEmbedded(d.src)}</script>`, documentThemes(d.path, d.src));
     const src = readFileSync(join(root, rel), 'utf8');
     if (src.includes(MARK)) throw new Error(`${rel} contains U+E000`);
     write('index.html', page(`<script type="text/vdocmd" id="vdocmd-src" data-name="index.vdocmd">\n${escapeEmbedded(src)}</script>`, documentThemes(join(root, rel), src), true));
+    if (toDisk) mkdirSync(join(dist, 'edit'), { recursive: true });
+    write('edit/index.html', editorShell.replace('<!--VDOCMD_SOURCE-->', () => globalThemes.map(([r, j]) => themeTag(r, j) + '\n').join('')));
   }
   // Hosted: the frame page for extensions installed in Settings (its own
   // strict CSP; the viewer page only allows framing it, by exact URL).
+  // Hosted: the custom 404 page GitHub Pages serves for unknown addresses.
+  // Static, no scripts, not precached by the service worker.
+  if (toDisk && hosted) cpSync(join(root, 'pages/404.html'), join(dist, '404.html'));
   if (toDisk && hosted) writeFileSync(join(dist, USER_FRAME_FILE), userFramePage(sha256(FRAME_LOADER), sha256(FRAME_BOOT)));
   if (toDisk && hosted) writePwa();
   for (const o of outputs) log(`dist/${o.name}  ${(o.bytes / 1024).toFixed(0)} KB`);

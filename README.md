@@ -14,7 +14,7 @@ Plain text in, rich UI out. **vdoc Markdown** is a lightweight Markdown extensio
 
 **Also see it live:** [the showcase sample, straight from GitHub](https://vdocmd.com/?src=github.com/justengel/vdocmd/blob/main/docs/samples/showcase.vdocmd)
 
-[Full interactive README](https://vdocmd.com/?src=github.com/justengel/vdocmd/blob/main/README.vdocmd) · [vdocmd.com](https://vdocmd.com/) · [Showcase](https://vdocmd.com/showcase.html) · [Cheat sheet](https://vdocmd.com/cheat-sheet.html) · [Viewer](https://vdocmd.com/vdocmd-viewer.html) · [Install](#install) · [Sharing](#share-a-document)
+[Full interactive README](https://vdocmd.com/?src=github.com/justengel/vdocmd/blob/main/README.vdocmd) · [vdocmd.com](https://vdocmd.com/) · [Editor](https://vdocmd.com/edit) · [Showcase](https://vdocmd.com/showcase.html) · [Cheat sheet](https://vdocmd.com/cheat-sheet.html) · [Viewer](https://vdocmd.com/vdocmd-viewer.html) · [Install](#install) · [Sharing](#share-a-document)
 
 ![The Mobile checkout sprint 14 document: the .vdocmd source on the left, the same file rendered in the viewer on the right as a callout, a kanban board, a timeline, a bar chart and a tree](docs/images/source-and-rendered.png)
 

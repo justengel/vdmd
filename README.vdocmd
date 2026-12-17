@@ -19,7 +19,7 @@ Plain text in, rich UI out. **vdoc Markdown** is a lightweight Markdown extensio
 This page is `README.vdocmd`, rendered by the vdoc Markdown viewer. Try the tabs, the search box in the syntax table and the collapsible sections below. GitHub shows the same file as plain text; the [short README.md](README.md) is the GitHub front page.
 :::
 
-[Showcase](https://vdocmd.com/showcase.html) · [Cheat sheet](https://vdocmd.com/cheat-sheet.html) · [Viewer](https://vdocmd.com/vdocmd-viewer.html) · [Format guide for agents](https://vdocmd.com/vdocmd-for-agents.md) · [Showcase sample from GitHub](https://vdocmd.com/?src=github.com/justengel/vdocmd/blob/main/docs/samples/showcase.vdocmd)
+[Editor](https://vdocmd.com/edit) · [Showcase](https://vdocmd.com/showcase.html) · [Cheat sheet](https://vdocmd.com/cheat-sheet.html) · [Viewer](https://vdocmd.com/vdocmd-viewer.html) · [Format guide for agents](https://vdocmd.com/vdocmd-for-agents.md) · [Showcase sample from GitHub](https://vdocmd.com/?src=github.com/justengel/vdocmd/blob/main/docs/samples/showcase.vdocmd)
 
 ::: figure width=wide
 ![The Mobile checkout sprint 14 document: the .vdocmd source on the left, the same file rendered in the viewer on the right as a callout, a kanban board, a timeline, a bar chart and a tree](docs/images/source-and-rendered.png)
