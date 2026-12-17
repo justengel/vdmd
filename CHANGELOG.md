@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-17
+
 ### Added
 
 - Theme files (`NAME.theme.json`) can restyle document blocks. `"callout-style": "outline"` drops the thick left bar on callouts for a uniform thin border, and `"soft"` leaves only the tinted background (`"stripe"` is the default). A `"styles"` map sets allowlisted visual properties (colors, backgrounds, borders, radius, shadows, spacing, fonts, and a short `content` string for `::before`/`::after` icons) on document blocks and elements. Selectors and values are parsed and written out again, never copied as CSS; rules apply only inside the themed document (not inside a section with a different theme) and never reach the viewer toolbar or dialogs. `url()`, `@import`, positioning, and anything that hides document content are rejected with W217. `light` and `dark` sections may carry their own `callout-style` and `styles`.
@@ -15,6 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 - `vd-chart`: the Chart | Table segmented toggle is replaced by one small, subtle **Show table** button in the top-right corner of the chart. It reads **Show chart** while the table is shown and stays in the same corner. With a chart title it sits in the title row; without one it sits in a slim strip above the chart or table, so it never covers the title, plot, legend or table tools. `table=false` still shows only the chart.
 - Installed web app: each `.vdocmd` file opened by double-click now opens in its own tab or view (`launch_handler` `client_mode: "navigate-new"`) instead of replacing the document already open. The install hint no longer comes back after the app is installed, including when the app is set to open in browser tabs: installing it, or opening a file through it, is remembered in the browser. The Install docs explain how to switch the app from a separate window to browser tabs.
+- README.vdocmd: the short example is now shown as **Source** and **Rendered** tabs, so readers can switch between the vdoc Markdown text and the board, timeline and chart it becomes.
 
 ## [0.3.0] - 2026-12-17
 
