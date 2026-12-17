@@ -91,7 +91,9 @@ export const BLOCKS = {
     // default null: a section without cols= keeps its HTML (no data-cols)
     cols: { type: 'cols', min: 1, max: 4, default: null },
     theme: { type: 'name' },
-    density: { type: 'enum', values: ['compact', 'comfortable', 'spacious'] },
+    // default null: a section without density= emits no data-density, so it
+    // follows the document/theme density or the viewer Settings density
+    density: { type: 'enum', values: ['compact', 'comfortable', 'spacious'], default: null },
     style: STYLE,
   },
 };

@@ -1,0 +1,18 @@
+::: section theme=warm
+### Follows the document density
+
+No density= here, so fmt must not add one.
+
+:::
+
+::: section cols=2 density=spacious
+Left.
+
+Right.
+
+:::
+
+::: section density=cozy
+Invalid value: warns and inherits.
+
+:::

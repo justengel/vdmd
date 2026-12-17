@@ -46,7 +46,7 @@ const OPTION_INFO = {
   open: 'starts open (bare word)',
   width: 'figure width',
   theme: 'theme name or ./relative path',
-  density: 'spacing',
+  density: 'spacing; without density= the section follows the document/theme density or the viewer Density setting',
   style: 'named table-cell style(s) from front matter: style=name, style=a,b or style=name:Column',
 };
 

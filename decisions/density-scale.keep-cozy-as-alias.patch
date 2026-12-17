@@ -1,13 +1,13 @@
 diff --git a/src/schema.js b/src/schema.js
-index 6a66da0..d493266 100644
+index d4a30d6..4bc82bb 100644
 --- a/src/schema.js
 +++ b/src/schema.js
-@@ -91,7 +91,7 @@ export const BLOCKS = {
-     // default null: a section without cols= keeps its HTML (no data-cols)
-     cols: { type: 'cols', min: 1, max: 4, default: null },
+@@ -93,7 +93,7 @@ export const BLOCKS = {
      theme: { type: 'name' },
--    density: { type: 'enum', values: ['compact', 'comfortable', 'spacious'] },
-+    density: { type: 'enum', values: ['compact', 'comfortable', 'spacious', 'cozy'] },
+     // default null: a section without density= emits no data-density, so it
+     // follows the document/theme density or the viewer Settings density
+-    density: { type: 'enum', values: ['compact', 'comfortable', 'spacious'], default: null },
++    density: { type: 'enum', values: ['compact', 'comfortable', 'spacious', 'cozy'], default: null },
      style: STYLE,
    },
  };

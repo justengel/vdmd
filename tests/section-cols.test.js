@@ -84,11 +84,14 @@ describe('render: section cols=', () => {
   it('without cols= the section HTML is unchanged (no data-cols)', () => {
     const html = render('::: section theme=warm\n### T\n\nText.\n\n:::\n').html;
     expect(html).not.toContain('data-cols');
-    expect(html).toMatch(/^<section class="vd-block vd-section" data-block="section" data-theme="warm" data-density="compact">/);
+    expect(html).toMatch(/^<section class="vd-block vd-section" data-block="section" data-theme="warm">/);
+    expect(html).not.toContain('data-density');
   });
   it('cols=N is written as data-cols on the section, after theme and density', () => {
     const html = render('::: section cols=3 theme=warm\nx\n:::\n').html;
-    expect(html).toMatch(/^<section class="vd-block vd-section" data-block="section" data-theme="warm" data-density="compact" data-cols="3">/);
+    expect(html).toMatch(/^<section class="vd-block vd-section" data-block="section" data-theme="warm" data-cols="3">/);
+    const dense = render('::: section cols=3 theme=warm density=spacious\nx\n:::\n').html;
+    expect(dense).toMatch(/^<section class="vd-block vd-section" data-block="section" data-theme="warm" data-density="spacious" data-cols="3">/);
   });
   it.each([['cols=2', '2'], ['cols=4', '4'], ['cols=auto', 'auto'], ['cols=1', '1'], ['cols=9', '4'], ['cols=x', null]])('%s -> data-cols=%s', (o, want) => {
     expect(sectionEl(`::: section ${o}\nx\n:::\n`).getAttribute('data-cols')).toBe(want);

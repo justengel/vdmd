@@ -239,7 +239,7 @@ Scopes a theme, density or table style to part of the document; cols=2..4 puts i
 
 - cols (cols 1-4): columns for the direct children: 2, 3, 4 or auto (as many as fit); the title spans all columns; phones stack them
 - theme (name): theme name or ./relative path
-- density = compact \| comfortable \| spacious; default compact: spacing
+- density = compact \| comfortable \| spacious: spacing; without density= the section follows the document/theme density or the viewer Density setting
 - style (styles): named table-cell style(s) from front matter: style=name, style=a,b or style=name:Column
 
 ~~~text
