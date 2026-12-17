@@ -29,7 +29,7 @@ export const BLOCK_INFO = {
   table: { description: 'One pipe table with search, filters, sort and hidden columns.', example: '::: table search sort=Score:desc\n| Name | Score |\n|---|---|\n| Ada | 9 |\n| Bo | 7 |\n:::' },
   details: { description: 'A collapsible section; the title heading is the summary.', example: '::: details\n### Raw numbers\nAll 40 rows are in the appendix.\n:::' },
   figure: { description: 'An image with a caption.', example: '::: figure width=wide\n![Architecture](arch.png)\n\nThe new write path.\n:::' },
-  section: { description: 'Scopes a theme, density or table style to part of the document.', example: '::: section density=compact\n## Appendix\nSmall print.\n:::' },
+  section: { description: 'Scopes a theme, density or table style to part of the document; cols=2..4 puts its direct children (for example nested blocks) side by side.', example: '::: section cols=2\n::: callout tip\nLeft column.\n:::\n\n::: callout note\nRight column.\n:::\n\n:::' },
 };
 
 const OPTION_INFO = {
@@ -48,6 +48,11 @@ const OPTION_INFO = {
   theme: 'theme name or ./relative path',
   density: 'spacing',
   style: 'named table-cell style(s) from front matter: style=name, style=a,b or style=name:Column',
+};
+
+// Per-block wording where an option means something different on that block.
+const BLOCK_OPTION_INFO = {
+  section: { cols: 'columns for the direct children: 2, 3, 4 or auto (as many as fit); the title spans all columns; phones stack them' },
 };
 
 export const INLINE = [
@@ -113,7 +118,7 @@ const SOURCE_NAME = { builtin: 'built-in', operator: 'company', local: 'local' }
 
 function optionsOf(name) {
   return Object.entries(BLOCKS[name]).map(([key, spec]) => {
-    const o = { name: key, type: spec.type === 'flag' ? 'flag' : spec.type, description: OPTION_INFO[key] || '' };
+    const o = { name: key, type: spec.type === 'flag' ? 'flag' : spec.type, description: (BLOCK_OPTION_INFO[name] || {})[key] || OPTION_INFO[key] || '' };
     if (spec.values) o.values = spec.values.slice();
     if (spec.type === 'enum') o.default = spec.default !== undefined ? spec.default : spec.values[0];
     if (spec.min !== undefined) o.min = spec.min;

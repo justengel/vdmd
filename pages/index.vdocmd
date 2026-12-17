@@ -18,46 +18,35 @@ Everything on this page is plain text. Click **View source** at the top to see i
 
 ## What you write, what you get
 
-::: tabs mobile=accordion
+::: section cols=2
+::: section
 ### What you write
-```vdocmd
-::: metrics
-- Revenue: $1.25M [+8%]{.up .green}
-- Churn: 2.1% [-0.4%]{.down .green}
-:::
 
-::: cards cols=2
-### Build
-[Done]{.badge .green}
-### QA
-[Blocked]{.badge .red}
-:::
+```vdocmd
+**Release 2.4** [Shipped]{.badge .green}
+
+- Build time: 4m 10s [-12%]{.down .green}
+- Open bugs: 3 [+1]{.up .red}
+- Sign-off: [Finance by Jan 8]{.highlight}
+
+Questions? Ask [Ops](# "Platform on-call, 24/7").
 ```
 
+:::
+
+::: section
 ### What you get
-::: metrics
-- Revenue: $1.25M [+8%]{.up .green}
-- Churn: 2.1% [-0.4%]{.down .green}
+
+**Release 2.4** [Shipped]{.badge .green}
+
+- Build time: 4m 10s [-12%]{.down .green}
+- Open bugs: 3 [+1]{.up .red}
+- Sign-off: [Finance by Jan 8]{.highlight}
+
+Questions? Ask [Ops](# "Platform on-call, 24/7").
+
 :::
 
-::: cards cols=2
-### Build
-[Done]{.badge .green}
-### QA
-[Blocked]{.badge .red}
-:::
-
-### A chart
-::: vd-chart kind=bar x=Quarter y=Revenue
-### Revenue ($M) by quarter
-
-| Quarter | Revenue |
-|---|---|
-| Q1 | 1.1 |
-| Q2 | 1.25 |
-| Q3 | 1.4 |
-| Q4 | 1.6 |
-:::
 :::
 
 ## Readable by default
@@ -72,10 +61,73 @@ Cards, tabs, collapsibles, trees, metrics, filterable tables and charts from sho
 Install vdocmd as an app and it opens `.vdocmd` files straight from your desktop. Pages reload live when you save.
 
 ### 100% local and offline
-Files are read in your browser and never uploaded. Once installed, the viewer works with Wi-Fi off.
+Files are read in your browser and never uploaded. Once installed, the viewer works with Wi-Fi off, on a computer, phone or tablet.
 
 ### Custom themes and extensions
 Import your own themes and sandboxed extensions in **Settings**. They stay in your browser.
+:::
+
+## Built-in components, right out of plain text
+
+Each of these is a few lines of plain text in this page, and each one is live: switch the tabs, fold the tree, flip the chart to its table, open the notes.
+
+::: cards cols=3 mobile=stack
+### Build
+[Passing]{.badge .green}
+
+212 tests, 4m 10s.
+
+### Docs
+[In review]{.badge .yellow}
+
+Two pages left.
+
+### Security
+[Blocked]{.badge .red}
+
+Waiting on a key rotation.
+:::
+
+::: tabs mobile=accordion
+### Overview
+Release 2.4 moves exports to the new pipeline. Owner: Platform team.
+
+### Changes
+- PDF export is faster [-38%]{.down .green}
+- Retries for 24 hours instead of 1
+
+### Risks
+- The EU region migrates last; [watch the queue depth]{.highlight}.
+:::
+
+::: section cols=2
+::: tree
+### Project layout
+- src/
+  - export/
+    - queue.js
+    - retry.js
+  - main.js
+- tests/
+- README.md
+:::
+
+::: vd-chart kind=bar x=Week y=Exports
+### Exports per week since the switch
+
+| Week | Exports |
+|---|---|
+| W1 | 1200 |
+| W2 | 1850 |
+| W3 | 2400 |
+| W4 | 3100 |
+:::
+
+:::
+
+::: details
+### Rollout notes (click to expand)
+The new pipeline is on for every team. The old one stays read-only until **Feb 1**, then it is removed.
 :::
 
 ## See it in action
@@ -115,11 +167,11 @@ Open or drop any `.vdocmd` or `.md` file from your computer. Nothing is uploaded
 :::
 
 ::: details
-### Install as a desktop app
+### Install on desktop, phone or tablet
 1. In Brave, Chrome or Edge, click **Install** in the hint at the top of the page, or the Install icon in the address bar.
 2. Double-click any `.vdocmd` file to open it in vdocmd.
 
-The installed app works offline. On a phone or tablet, use **Add to Home Screen** in the browser menu, then open files with **+ Open**.
+The installed app works offline. On a phone or tablet, pages adapt to the smaller screen; use **Add to Home Screen** in the browser menu to install vdocmd, then open files with **+ Open**. The installed app works offline there too.
 :::
 
 ---

@@ -141,6 +141,15 @@ code, kbd, pre { font-family: var(--vd-mono); font-size: .9em; }
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
   padding: 8px 16px; font-size: 14px;
   background: var(--vd-surface); border-bottom: 1px solid var(--vd-border);
+  transition: transform .2s ease;
+}
+/* Auto-hide (viewer/toolbar.js): scrolling down slides the bar away, a slight
+   scroll up brings it back. Transform only, so the page never jumps. Keyboard
+   focus inside the bar always shows it. */
+.vd-toolbar.is-hidden { transform: translateY(-100%); }
+.vd-toolbar.is-hidden:has(:focus-visible) { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .vd-toolbar { transition: none; }
 }
 .vd-install-hint {
   position: fixed; z-index: 25; right: 16px; bottom: 16px; display: flex; align-items: center; gap: 8px;
@@ -386,6 +395,24 @@ vd-ext { display: block; }
   border: 1px solid var(--vd-border); border-radius: var(--vd-radius); padding: 20px 22px;
 }
 .vd-section > :last-child { margin-bottom: 0; }
+/* section cols=2|3|4|auto: the direct children sit side by side, in order;
+   the title (and anything full-width) spans every column. Phones stack them. */
+.vd-section[data-cols="2"] { --cols: 2; }
+.vd-section[data-cols="3"] { --cols: 3; }
+.vd-section[data-cols="4"] { --cols: 4; }
+.vd-section:is([data-cols="2"], [data-cols="3"], [data-cols="4"], [data-cols="auto"]) {
+  display: grid; grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
+  gap: var(--vd-gap, 16px); align-items: start;
+}
+.vd-section[data-cols="auto"] { grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); }
+.vd-section[data-cols]:not([data-cols="1"]) > * { min-width: 0; margin-top: 0; margin-bottom: 0; }
+.vd-section[data-cols] > .vd-title { grid-column: 1 / -1; }
+/* source toggles inside a column section: the viewer wraps a block with its
+   Source bar and source text in one .vd-src-cell, so the cell is the column */
+.vd-src-cell > .vd-block:last-child { margin-bottom: 0; }
+@media (max-width: 720px) {
+  .vd-section[data-cols] { grid-template-columns: minmax(0, 1fr); }
+}
 
 /* ---------- props ---------- */
 .vd-props { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 1.2em; }
@@ -791,3 +818,30 @@ body { line-height: var(--vd-lh); }
 
 .vd-ext-conflict{margin:.5rem 0 .25rem;padding:.5rem .75rem;border:1px solid var(--vd-warning,#9a6700);border-left-width:4px;border-radius:6px;background:color-mix(in srgb,var(--vd-warning,#9a6700) 10%,transparent);font-size:.9em}
 .vd-ext-conflict strong{margin-right:.25rem}
+
+/* ---- toolbar on phones (after the base toolbar, button and Settings rules) ---- */
+/* Phones: always one compact row. The filename shrinks first (ellipsis);
+   View source, the warning count, Show all source and Settings get short
+   labels drawn by CSS, while the full text stays the accessible name. */
+@media (max-width: 640px) {
+  .vd-toolbar { flex-wrap: nowrap; gap: 6px; padding: 6px 10px; font-size: 13px; }
+  .vd-toolbar > * { flex: none; }
+  .vd-toolbar .vd-btn { font-size: 13px; padding: 3px 8px; min-height: 32px; white-space: nowrap; }
+  .vd-toolbar > .vd-filename { flex: 0 1 auto; min-width: 0; max-width: none; }
+  .vd-toolbar > .vd-spacer { flex: 1 1 0; min-width: 0; margin-left: -6px; }
+  #vd-view-source, #vd-warn, #vd-settings > summary, #vd-source-all-wrap > span { font-size: 0; }
+  #vd-view-source::before, #vd-warn::before, #vd-settings > summary::before, #vd-source-all-wrap > span::before { font-size: 13px; }
+  #vd-view-source::before { content: "Source"; }
+  #vd-view-source[aria-pressed="true"]::before { content: "Rendered"; }
+  #vd-warn::before { content: "\26A0\FE0E\00A0" attr(data-count); }
+  #vd-settings > summary::before { content: "\2699\FE0E"; font-size: 17px; line-height: 1; }
+  #vd-settings > summary::after { content: none; }
+  #vd-source-all-wrap > span::before { content: "All"; }
+}
+@media (max-width: 360px) {
+  .vd-toolbar { gap: 4px; padding: 6px 8px; }
+  .vd-toolbar > .vd-spacer { margin-left: -4px; }
+  .vd-toolbar .vd-btn { padding: 3px 5px; }
+  .vd-toolbar > .vd-brand { font-size: 12px; letter-spacing: 0; }
+  #vd-source-all-wrap { gap: 3px; }
+}

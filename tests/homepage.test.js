@@ -112,6 +112,40 @@ describe('dist/index.html (hosted build)', () => {
     const sw = readFileSync(join(dist, 'sw.js'), 'utf8');
     expect(sw).toMatch(/const PRECACHE = \[[^\]]*"index\.html"/);
   });
+  it('What you write / what you get: a 2-column section, the code on the left, its rendered result on the right', () => {
+    const doc = view();
+    const h2 = [...doc.querySelectorAll('#vd-doc > h2')].find((h) => h.textContent === 'What you write, what you get');
+    const sec = h2.nextElementSibling;
+    expect(sec.matches('section.vd-section[data-cols="2"]')).toBe(true);
+    const cols = [...sec.children];
+    expect(cols.length).toBe(2);
+    expect(cols.map((c) => c.querySelector(':scope > .vd-title').textContent)).toEqual(['What you write', 'What you get']);
+    const code = cols[0].querySelector('pre > code.language-vdocmd');
+    expect(code).not.toBeNull();
+    // the right column is the same snippet, rendered
+    const m = /\x60\x60\x60vdocmd\n([\s\S]*?)\n\x60\x60\x60\n/.exec(src);
+    const snippet = m[1];
+    expect(code.textContent).toBe(snippet + '\n');
+    const right = src.slice(src.indexOf('### What you get\n'));
+    expect(right.startsWith('### What you get\n\n' + snippet + '\n')).toBe(true);
+    expect(cols[1].querySelector('.vd-badge, [class*="badge"]')).not.toBeNull();
+    // the old tabs and the out-of-context chart tab are gone
+    expect(src).not.toContain('### A chart');
+    expect(sec.querySelector('.vd-tabs, .vd-ext')).toBeNull();
+  });
+  it('a live component preview sits right before See it in action', () => {
+    const heads = src.split('\n').filter((l) => /^## /.test(l));
+    const i = heads.indexOf('## See it in action');
+    expect(i).toBeGreaterThan(0);
+    expect(heads[i - 1]).toBe('## Built-in components, right out of plain text');
+    const part = src.slice(src.indexOf(heads[i - 1]), src.indexOf('## See it in action'));
+    for (const b of ['::: tabs', '::: details', '::: tree', '::: cards', '::: vd-chart', '::: section cols=2']) expect(part, b).toContain(b);
+    expect(part).toMatch(/::: vd-chart [^\n]*\n### \S/); // the chart has a real title
+    expect(part).toContain('{.badge');
+  });
+  it('keeps the drop-a-file and this-page-is-vdocmd callouts, the feature cards, samples and Install', () => {
+    for (const t of ['### Drop a file here to view it', '### This homepage is a .vdocmd file', '## Readable by default', '## See it in action', '### Install on desktop, phone or tablet']) expect(src, t).toContain(t);
+  });
   it('is only written by hosted builds', async () => {
     const out = await buildViewer({ quiet: true, write: false });
     expect(out.map((o) => o.name)).not.toContain('index.html');

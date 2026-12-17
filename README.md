@@ -210,6 +210,7 @@ The hosted pages are about 0.3 MB each: the diagram library (`vdocmd-mermaid.js`
 
 - The file is read by the page in your browser. Nothing is uploaded, and the site has no server code that receives documents.
 - After the first visit, the viewer works offline.
+- On a phone or tablet, the layout adapts to the smaller screen. Add vdocmd to your home screen from the browser menu to install it as an app that works offline; open files with **+ Open** or by dropping them onto the page.
 - While the page is open, it checks the file about once a second (only while the tab is visible) and re-renders when the file changes, keeping your scroll position. Files opened with **+ Open** or dropped onto the page in these browsers get the same live reload.
 - Limits: opening files by double-click through the web app works in Chromium browsers on desktop (Brave, Chrome, Edge), not Firefox or Safari. There, use **+ Open**, drag and drop, or the local opener. Images and theme files stored next to the document can't be read by the web page; the page says so, and the local opener shows them. The local opener (in the per-user install folder) stays installed as the fallback.
 

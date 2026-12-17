@@ -13,6 +13,7 @@ import { allowedSrcUrl } from '../src/src-param.js';
 import { pageExtensions, pageSettings, mountExtensions, refreshExtensionTheme, installSupported, installedExtensions, checkInstall, installExtension, setInstalledEnabled, removeInstalled } from './extensions.js';
 import { describeFormat, describeMarkdown } from '../src/describe.js';
 import { initPwa, siblingReferences } from './pwa.js';
+import { initAutoHideToolbar } from './toolbar.js';
 import { BUILTIN_THEMES } from '../src/themes.js';
 
 // Operator settings fixed in the page's <head> by the build (§8 of the V2
@@ -1182,6 +1183,8 @@ function updateWarnings() {
   const all = [...state.warnings, ...state.notes];
   const n = all.length;
   btn.textContent = n === 1 ? '1 warning' : `${n} warnings`;
+  // phones show just the count (CSS reads data-count; the text stays the label)
+  btn.setAttribute('data-count', String(n));
   btn.classList.toggle('has-warnings', n > 0);
   const listEl = $('#vd-lint-list', panel);
   listEl.replaceChildren();
@@ -1456,6 +1459,11 @@ function unitName(el, section) {
   return UNIT_NAMES[el.tagName.toLowerCase()] || 'block';
 }
 
+// ::: section cols=2|3|4|auto lays its direct children out as grid columns
+function isColumnSection(el) {
+  return !!el && el.classList.contains('vd-section') && /^(2|3|4|auto)$/.test(el.getAttribute('data-cols') || '');
+}
+
 function addSourceToggles(root) {
   removeSourceToggles(root);
   const owner = new Map(); // inserted bar/pre -> unit
@@ -1485,8 +1493,16 @@ function addSourceToggles(root) {
     const code = document.createElement('code');
     code.textContent = text;
     pre.append(code);
-    el.before(bar, pre);
-    const u = { el, bar, pre, btn, section, top, on: false, saved: null, level: section ? +HEADING_TAG.exec(el.tagName)[1] : 0 };
+    // in a section cols=N the bar and source text stay with their block: all
+    // three go in one cell, so the block keeps its column
+    let cell = null;
+    if (!top && isColumnSection(el.parentElement)) {
+      cell = document.createElement('div');
+      cell.className = 'vd-src-cell';
+      el.before(cell);
+      cell.append(bar, pre, el);
+    } else el.before(bar, pre);
+    const u = { el, bar, pre, btn, cell, section, top, on: false, saved: null, level: section ? +HEADING_TAG.exec(el.tagName)[1] : 0 };
     owner.set(bar, u);
     owner.set(pre, u);
     btn.addEventListener('click', () => setUnit(u, !u.on));
@@ -1550,10 +1566,17 @@ function removeSourceToggles(root) {
   for (const u of srcState.units) {
     u.bar.remove();
     u.pre.remove();
+    if (u.cell) {
+      u.cell.before(u.el);
+      u.cell.remove();
+    }
   }
   srcState.units = [];
   srcState.active = [];
-  if (root) for (const x of $$('.vd-src-bar, pre.vd-src', root)) x.remove();
+  if (root) {
+    for (const x of $$('.vd-src-bar, pre.vd-src', root)) x.remove();
+    for (const c of $$('.vd-src-cell', root)) c.replaceWith(...c.childNodes);
+  }
 }
 
 function setSourceToggles(on) {
@@ -1934,6 +1957,7 @@ async function boot() {
   initSettings();
   initExtensionSettings();
   initDescribe();
+  initAutoHideToolbar(window);
   applyTheme();
   if (helpRequested()) return showGuide();
   const embedded = document.getElementById('vdocmd-src');

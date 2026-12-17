@@ -385,6 +385,27 @@ The 2027 budget already includes $10K per month for ledger storage.
 
 :::
 
+## Section columns
+
+`cols=2` (3, 4 or auto) puts a section's direct children side by side; phones stack them.
+
+::: section cols=2
+::: section
+### Option A: managed Postgres
+
+Less to run; $4K per month.
+
+:::
+
+::: section
+### Option B: self-hosted
+
+Full control; needs one more on-call engineer.
+
+:::
+
+:::
+
 ## Charts (vd-chart extension)
 
 ::: vd-chart kind=bar x=Quarter y=Revenue,Margin

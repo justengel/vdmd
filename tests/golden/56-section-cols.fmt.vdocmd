@@ -1,0 +1,24 @@
+::: section cols=6 theme=warm
+### Two options
+
+::: callout tip
+Option A.
+:::
+
+::: callout note
+Option B.
+:::
+
+:::
+
+::: section cols=auto
+Left.
+
+Right.
+
+:::
+
+::: section cols=wide
+x
+
+:::

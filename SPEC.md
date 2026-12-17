@@ -196,6 +196,7 @@ One cost to know about: plain GitHub doesn't know `:::`. In the compact form Git
 
 - **Child blocks** (cards, tabs, compare, board) hold several titled children. A metrics block becomes one when it uses `+++` tiles (§8.3).
 - **Panel blocks** (everything else) are a single panel. A heading on the **first body line** is the panel's title. This is the same rule as Quarto callouts, where a heading as the first element becomes the callout title. Later headings are content.
+- **Section columns.** `::: section cols=2` (or 3, 4) puts the section's direct children side by side, in source order: the first child is on the left, the next one to its right, and a child after the last column starts a new row. Children are usually nested blocks (each nested `::: section` keeps its own title with its content); a paragraph, list or code block directly in the section is one child too. The section's title spans every column. `cols=auto` fits as many columns as the width allows. `cols=1` and no `cols=` render the section as one column, as before. Out-of-range numbers are clamped like cards (`cols=6` becomes 4, W203); anything else is ignored (W204). On narrow screens (720px and below) the columns stack into one. `cols=` is the option name cards and metrics already use; no new syntax.
 
 ### 4.2 The rule for child blocks
 
@@ -825,8 +826,11 @@ table     search filter=Col,Col:V|V sort=Col:desc hide=Col limit=N mobile=scroll
                                                              one pipe table
 details   open                                               title heading = summary
 figure    width=normal|wide|full                             ![alt](src) + caption
-section   theme=NAME density=compact|comfortable|spacious style=NAME         scopes theme; style= opts in table cells inside
-PHONES   cards and metrics: cols= is a maximum, at most 2 per row; mobile=scroll = one swipeable row
+section   cols=auto|1-4 theme=NAME density=compact|comfortable|spacious style=NAME
+                                                             scopes theme; style= opts in table cells inside;
+                                                             cols= puts direct children side by side (title spans)
+PHONES   cards and metrics: cols= is a maximum, at most 2 per row; mobile=scroll = one swipeable row;
+         section cols= stacks to one column
 ALIASES  ::: note|info|tip|success|warning|danger = callout X; alert|admonition = callout
 BADGE    [Done]{.badge .green}   [Draft]{.badge}    its own line, no "Status:" label; look = theme tokens
 COLOR    [text]{.red}   COLOR = any CSS named color; core red|green|yellow|blue|purple|gray = theme tokens (amber = yellow)
@@ -1341,6 +1345,27 @@ Finance needs the cost model before the decision meeting.
 ::: callout tip
 ### Budget
 The 2027 budget already includes $10K per month for ledger storage.
+:::
+
+:::
+```
+<!-- end -->
+
+<!-- sample: section-cols -->
+```text
+::: section cols=2
+::: section
+### Option A: managed Postgres
+
+Less to run; $4K per month.
+
+:::
+
+::: section
+### Option B: self-hosted
+
+Full control; needs one more on-call engineer.
+
 :::
 
 :::

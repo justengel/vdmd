@@ -3,6 +3,7 @@
 //   enum    { values: [...] }   first value is the default unless `default` given
 //   flag    {}                  bare word, e.g. `collapse`
 //   cols    { min, max }        'auto' or an integer, clamped to [min,max]
+//                               (default 'auto' unless `default` given)
 //   columns {}                  comma list of table column names
 //   filter  {}                  comma list of Col or Col:Value|Value
 //   sort    {}                  Col or Col:asc|desc
@@ -87,6 +88,8 @@ export const BLOCKS = {
     style: STYLE,
   },
   section: {
+    // default null: a section without cols= keeps its HTML (no data-cols)
+    cols: { type: 'cols', min: 1, max: 4, default: null },
     theme: { type: 'name' },
     density: { type: 'enum', values: ['compact', 'comfortable', 'spacious'] },
     style: STYLE,
@@ -290,7 +293,7 @@ export function validateOptions(type, known, aliasTone, opts, warn) {
   for (const [k, spec] of Object.entries(schema)) {
     if (spec.type === 'enum') resolved[k] = 'default' in spec ? spec.default : spec.values[0];
     else if (spec.type === 'flag') resolved[k] = false;
-    else if (spec.type === 'cols') resolved[k] = 'auto';
+    else if (spec.type === 'cols') resolved[k] = 'default' in spec ? spec.default : 'auto';
     else if (spec.type === 'columns' || spec.type === 'filter' || spec.type === 'styles') resolved[k] = [];
     else resolved[k] = null;
   }

@@ -402,7 +402,10 @@ function renderBlock(state, b) {
       return;
     }
     case 'section': {
-      pushHtml(state, `<section class="vd-block vd-section"${base({ 'data-theme': o.theme, 'data-density': o.density, 'data-style': styleAttr })}>`);
+      // cols=N puts the section's direct children side by side (the title
+      // spans every column); cols=auto fits as many columns as the width allows
+      const cols = o.cols == null ? null : String(o.cols);
+      pushHtml(state, `<section class="vd-block vd-section"${base({ 'data-theme': o.theme, 'data-density': o.density, 'data-cols': cols, 'data-style': styleAttr })}>`);
       pushTitle(state, b);
       panelBody(state, b);
       pushHtml(state, '</section>');
