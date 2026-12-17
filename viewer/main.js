@@ -1363,7 +1363,7 @@ export function showDocument(src, name) {
 
 // Whole-page "View source" button for the hosted demo pages only: the build
 // marks the homepage and the sample pages with <meta name="vdocmd-demo-source">.
-// The blank viewer, the single-file viewer and the browser extension never get
+// The blank viewer and the single-file viewer never get
 // the mark, so they never show the button. On a demo page the button shows only
 // while the built-in demo document is displayed; once the visitor opens their
 // own file (drop, + Open, launch) it hides again.

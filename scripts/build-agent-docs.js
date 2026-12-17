@@ -33,7 +33,7 @@ export function llmsTxt() {
     '',
     '- [Format guide for agents](' + GUIDE_URL + '): every block, option, extension and warning code with a tiny example each; short enough to paste into a prompt',
     '- [Specification](https://github.com/justengel/vdocmd/blob/main/SPEC.md): the full vdoc Markdown specification',
-    '- [README](https://github.com/justengel/vdocmd/blob/main/README.md): install, launchers, viewer and browser extension',
+    '- [README](https://github.com/justengel/vdocmd/blob/main/README.md): install, launchers and viewer',
     '',
     '## Examples',
     '',

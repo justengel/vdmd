@@ -5,8 +5,8 @@ diff --git a/viewer/extensions.js b/viewer/extensions.js
  // Install extension is offered on hosted pages that have the frame page,
  // unless the operator turned local extensions off.
  export function installSupported(reg = pageExtensions()) {
--  return pageSettings().allowLocalExtensions !== 'off' && !hostApi() && !!userFrameUrl(reg.meta);
-+  return false && pageSettings().allowLocalExtensions !== 'off' && !hostApi() && !!userFrameUrl(reg.meta);
+-  return pageSettings().allowLocalExtensions !== 'off' && !!userFrameUrl(reg.meta);
++  return false && pageSettings().allowLocalExtensions !== 'off' && !!userFrameUrl(reg.meta);
  }
  
  // The stored list (raw records); [] when there is none or it is unreadable.
@@ -14,8 +14,8 @@ diff --git a/viewer/extensions.js b/viewer/extensions.js
  // Registry entries for the turned-on installed extensions, each checked again
  // with the same package check as vdocmd ext add.
  function installedEntries(meta) {
--  if (pageSettings().allowLocalExtensions === 'off' || hostApi() || !userFrameUrl(meta)) return [];
-+  if (true || pageSettings().allowLocalExtensions === 'off' || hostApi() || !userFrameUrl(meta)) return [];
+-  if (pageSettings().allowLocalExtensions === 'off' || !userFrameUrl(meta)) return [];
++  if (true || pageSettings().allowLocalExtensions === 'off' || !userFrameUrl(meta)) return [];
    const out = [];
    for (const e of installedExtensions()) {
      if (e.enabled === false || !/^sha256-[A-Za-z0-9+/]{43}=$/.test(String(e.hash || ''))) continue;

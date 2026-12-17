@@ -23,11 +23,10 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run bundle
-      - name: Check that the tag matches package.json and the extension manifest
+      - name: Check that the tag matches package.json
         run: |
           v="${GITHUB_REF_NAME#v}"
           test "$v" = "$(node -p "require('./package.json').version")"
-          test "$v" = "$(node -p "require('./extension/manifest.json').version")"
       - name: Release notes from CHANGELOG.md
         run: |
           v="${GITHUB_REF_NAME#v}"
@@ -41,7 +40,7 @@ jobs:
       - name: SHA256 checksums
         run: |
           cd dist
-          sha256sum vdocmd-windows.zip vdocmd-unix.tar.gz vdocmd-extension.zip vdocmd-viewer.html vdocmd-viewer-lite.html install.ps1 install.sh > SHA256SUMS.txt
+          sha256sum vdocmd-windows.zip vdocmd-unix.tar.gz vdocmd-viewer.html vdocmd-viewer-lite.html install.ps1 install.sh > SHA256SUMS.txt
           cat SHA256SUMS.txt
       - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
@@ -49,7 +48,6 @@ jobs:
           files: |
             dist/vdocmd-windows.zip
             dist/vdocmd-unix.tar.gz
-            dist/vdocmd-extension.zip
             dist/vdocmd-viewer.html
             dist/vdocmd-viewer-lite.html
             dist/install.ps1

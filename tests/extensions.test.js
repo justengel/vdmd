@@ -314,17 +314,3 @@ describe('operator build (--extension DIR) and settings', () => {
     expect((await prepareExtensions({ exclude: ['vd-chart'] })).list).toEqual([]);
   });
 });
-
-describe('browser extension build stays valid JavaScript', () => {
-  it('dist/vdocmd-extension/viewer.js parses (the inline-script unescape must not break regex literals)', async () => {
-    const { buildExtension } = await import('../scripts/build-extension.js');
-    const { mkdtempSync, rmSync } = await import('node:fs');
-    const { tmpdir } = await import('node:os');
-    const out = mkdtempSync(join(tmpdir(), 'vdocmd-ext-build-'));
-    await buildExtension({ outDir: out });
-    const js = readFileSync(join(out, 'viewer.js'), 'utf8');
-    rmSync(out, { recursive: true, force: true });
-    expect(js).toContain('vdocmd-ext-code-');
-    expect(() => new Function(js)).not.toThrow();
-  });
-});

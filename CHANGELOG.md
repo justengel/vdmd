@@ -7,9 +7,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Added
 
 - vdocmd.com as an installable web app: a manifest with `file_handlers` for `.vdocmd`, icons, and a service worker for offline use. Double-clicking a `.vdocmd` file can open it in the vdocmd.com viewer through the installed app; the file is read locally and nothing is uploaded. Files opened by launch, **+ Open** (`showOpenFilePicker`) or drag and drop are re-read when they change, and the tab title is the file name. A dismissible install hint appears when the browser offers installation. The local opener is unchanged.
-- A product homepage at `https://vdocmd.com/` ("Stop reading walls of raw Markdown."), written as a vdocmd document: `pages/index.vdocmd`, built by the hosted build into `dist/index.html` like a sample page (the viewer with the source embedded, so Settings > Show source toggles shows the text behind it, and a `.vdocmd` file dropped onto the page opens right there). Open Viewer and GitHub links, a drop-a-file box, a "what you write, what you get" demo with a live chart, four feature cards, links to every hosted sample, and how to install the desktop app. The README intro uses the same copy.
-- A **View source** button in the top bar of the vdocmd.com homepage and the hosted sample pages switches the whole page between the rendered document and its plain `.vdocmd` text. It appears only on those website demo pages: not on the blank viewer, the single-file viewer or the browser extension, and it hides once a visitor opens their own file on a demo page.
-- New app icon everywhere: the web app icons (including maskable icons on dark slate), `assets/vdocmd.png`, `assets/vdocmd.ico` and the browser extension icons.
+- A product homepage at `https://vdocmd.com/` ("Stop reading walls of Markdown."), written as a vdocmd document: `pages/index.vdocmd`, built by the hosted build into `dist/index.html` like a sample page (the viewer with the source embedded, so Settings > Show source toggles shows the text behind it, and a `.vdocmd` file dropped onto the page opens right there). Open Viewer and GitHub links, a drop-a-file box, a "what you write, what you get" demo with a live chart, four feature cards, links to every hosted sample, and how to install the desktop app. The README intro uses the same copy.
+- A **View source** button in the top bar of the vdocmd.com homepage and the hosted sample pages switches the whole page between the rendered document and its plain `.vdocmd` text. It appears only on those website demo pages: not on the blank viewer or the single-file viewer, and it hides once a visitor opens their own file on a demo page.
+- New app icon everywhere: the web app icons (including maskable icons on dark slate), `assets/vdocmd.png` and `assets/vdocmd.ico`.
 - **Settings > Import theme**: pick (or drop) a `NAME.theme.json`; it is checked with the same theme validator and refused as a whole if anything would be ignored; built-in theme names are refused. Imported themes are kept in the browser, appear in the Theme selector on every page and are listed in Settings with **Remove** (decision `settings-import-theme`).
 - **Settings > Extensions > Install extension** on the hosted viewer and its web app: pick a `NAME.vdocmd-ext.json` package (from `vdocmd ext pack`); a dialog warns that extensions can run JavaScript and names the extension and its blocks, and only **Install** stores it. Names the viewer already has are refused with W607. Installed extensions are kept in the browser with their SHA-256 (W606 when changed), can be turned off, on or removed, and run only in `vdocmd-ext-frame.html`, a sandboxed frame page with its own CSP and no network; the viewer page's CSP only gains `frame-src` for that URL. Documents, links, URL parameters, drops and **+ Open** never install or load extension code (decision `settings-installed-extensions`).
 
@@ -25,19 +25,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Added
 
 - Agent docs: `docs/vdocmd-for-agents.md` (the format guide, generated from the parser's schema and warning list by `scripts/build-agent-docs.js`), `/llms.txt` and the guide on the Pages site, `AGENTS.md`, the optional hidden first line `<!-- vdocmd: GUIDE_URL -->`, `window.vdocmd.describe()`, `?help` / `#help` and **Settings > Format guide** in the viewer, a static `#vdocmd-describe` JSON and `<link rel="help">` in built pages, and the developer extras `vdocmd check`, `vdocmd help` and `vdocmd init`. The site URL is one constant in `src/site.js`.
-- Local extensions (stage 2): `vdocmd ext pack|add|list|remove`, embedded by `vdocmd open` with a SHA-256 in the page CSP; W606 for a changed file. The browser extension (0.2.0, not submitted) runs the built-in extensions, and local ones from its Options page in a sandboxed page.
+- Local extensions (stage 2): `vdocmd ext pack|add|list|remove`, embedded by `vdocmd open` with a SHA-256 in the page CSP; W606 for a changed file.
 - `vd-chart`: kinds `area`, `scatter`, `stacked` and `pie`; `y=` takes several columns; a Chart / Table toggle on every chart (`table=false` turns it off). Manifest fields `tableView` and `example`.
 - `vdocmd-viewer-lite.html`: the single-file viewer without Mermaid (diagrams show as code, W503).
 - W607: an extension never replaces a built-in or another installed extension with the same name (one name, one syntax); the existing one is kept and a warning card shows.
 
 ### Changed
 
-- **Renamed vdmd to vdocmd** (pre-release, no aliases): the library, package, CLI command (`vdocmd`), file extension (`.vdocmd`), launchers, installers, browser extension, the hidden header `<!-- vdocmd: URL -->`, `window.vdocmd`, `#vdocmd-describe`, extension manifests (`vdocmd-extension.json`, field `vdocmdApi`) and the agent guide (`docs/vdocmd-for-agents.md`). The GitHub repository moves to `justengel/vdocmd` and the hosted site to `https://vdocmd.com/`.
+- **Renamed vdmd to vdocmd** (pre-release, no aliases): the library, package, CLI command (`vdocmd`), file extension (`.vdocmd`), launchers, installers, the hidden header `<!-- vdocmd: URL -->`, `window.vdocmd`, `#vdocmd-describe`, extension manifests (`vdocmd-extension.json`, field `vdocmdApi`) and the agent guide (`docs/vdocmd-for-agents.md`). The GitHub repository moves to `justengel/vdocmd` and the hosted site to `https://vdocmd.com/`.
 - Hosted pages no longer embed Mermaid: `vdocmd-mermaid.js` is fetched from the same folder only when a document has a diagram (exact URL in the CSP, Subresource Integrity). Pages HTML went from about 5.9 MB to about 0.3 MB.
 - Frame-mode extensions redraw when the reader switches light and dark.
 - W603 is no longer used; name collisions are W607.
 - The hosted site and its public links now use `https://vdocmd.com/` (HTTPS enforced) instead of `https://justengel.github.io/vdocmd/`.
-- Release downloads use the `vdocmd` names: `vdocmd-windows.zip`, `vdocmd-unix.tar.gz`, `vdocmd-extension.zip`, `vdocmd-viewer.html`, `vdocmd-viewer-lite.html`, `install.ps1`, `install.sh` and `SHA256SUMS.txt`.
+- Release downloads use the `vdocmd` names: `vdocmd-windows.zip`, `vdocmd-unix.tar.gz`, `vdocmd-viewer.html`, `vdocmd-viewer-lite.html`, `install.ps1`, `install.sh` and `SHA256SUMS.txt`.
 - The README's Windows download steps put the unzipped files in `%LOCALAPPDATA%\vdocmd`.
 
 ### Added in stage 1
@@ -76,8 +76,7 @@ First public release.
 - Command-line tools: `vdocmd fmt`, `vdocmd lint` and `vdocmd open`.
 - Windows bundle with double-click through `vdocmd-open.exe`, built at install time by the C# compiler that ships with Windows. `vdocmd.sh` for macOS and Linux. No Node and no server are needed to view files.
 - One-line installers: `install.ps1` (Windows) and `install.sh` (macOS/Linux).
-- Browser extension (Manifest V3) for `.vdocmd` files opened from disk, raw GitHub and gists.
-- Downloads: `vdocmd-windows.zip`, `vdocmd-unix.tar.gz`, `vdocmd-extension.zip`, `vdocmd-viewer.html`, `install.ps1`, `install.sh`, and `SHA256SUMS.txt`.
+- Downloads: `vdocmd-windows.zip`, `vdocmd-unix.tar.gz`, `vdocmd-viewer.html`, `install.ps1`, `install.sh`, and `SHA256SUMS.txt`.
 
 ## Design history
 

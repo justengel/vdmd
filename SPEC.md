@@ -778,7 +778,7 @@ Constraints: no raw HTML (`html: false`); DOMPurify on all output; no network ex
 - **Our own small library.** It is not a fork of Markdeep, MyST or Quarto. The format is called vdoc Markdown; the folder, package and CLI use the name `vdocmd`.
 - **Core:** markdown-it (`html: false`, `linkify: true`, `typographer: false`), markdown-it-footnote, and our plugin (`src/scan.js`, `src/plugin.js`) and the span rule (`src/spans.js`). DOMPurify sanitizes everything, and Mermaid renders ` ```mermaid ` fences.
 - **Delivery:** esbuild builds one self-contained HTML viewer (`dist/vdocmd-viewer.html`). A page can embed its document in `<script type="text/vdocmd">`.
-- **Viewing, without Node:** the Windows bundle (`vdocmd.cmd`, `vdocmd.ps1`), `vdocmd.sh` on macOS and Linux, and the browser extension (`extension/`) for Chrome, Brave and Edge. See the README.
+- **Viewing, without Node:** the Windows bundle (`vdocmd.cmd`, `vdocmd.ps1`), `vdocmd.sh` on macOS and Linux, and the installable web app at [vdocmd.com](https://vdocmd.com/vdocmd-viewer.html). See the README.
 - **CLI (Node, for development):** `node bin/vdocmd.js fmt | lint | render | open`.
 - **What changed in the code for V1.3:**
   - **Removed** from the first version's inference code and the scanner: `matchStatus` auto-pills, `parseMetaParagraph` chips, `formatMetricValue`, `formatDate`/`formatMonth` display, `trendOf`, the `(…)` delta regex, the heading-based auto-close, reading `uses:` and `--- Label`, and `exclude=`.
@@ -877,7 +877,7 @@ Dropped: W207 (`exclude=`; now plain W202), W210 (unknown metric key; there are 
 
 ## 14. Extension blocks (V2, stages 1 and 2)
 
-Implemented in stages 1 and 2 of [the V2 extensions proposal](docs/proposals/extensions-v2.md). Stage 2 adds local extensions (`vdocmd ext`, `vdocmd open` and the browser extension, always in frame mode), the built-in extensions in the browser extension, the table view (14.9) and the name rule (14.8, W607).
+Implemented in stages 1 and 2 of [the V2 extensions proposal](docs/proposals/extensions-v2.md). Stage 2 adds local extensions (`vdocmd ext` and `vdocmd open`, always in frame mode), the table view (14.9) and the name rule (14.8, W607).
 
 ### 14.1 Names
 

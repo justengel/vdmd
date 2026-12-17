@@ -77,7 +77,7 @@ export const FRAME_CSS = 'html,body{margin:0;padding:0;background:transparent;co
 // They run instead in vdocmd-ext-frame.html, a static page in the viewer's
 // folder with its own CSP: no network (default-src 'none'), the loader and
 // FRAME_BOOT by hash, and eval for the code that arrives once with the render
-// message (the same model as the browser extension's sandbox page). The page
+// message. The page
 // is always framed with sandbox="allow-scripts" (opaque origin), so the code
 // can't read the site's storage or the viewer page. The loader refuses to run
 // anything unless it really is in an opaque-origin frame: opened directly or

@@ -1,7 +1,7 @@
 
 // Website-only "View source" button: the hosted build marks only the homepage
 // (dist/index.html) and the sample pages with <meta name="vdocmd-demo-source">.
-// The blank viewer, single-file builds and the browser extension never get it.
+// The blank viewer and single-file builds never get it.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';

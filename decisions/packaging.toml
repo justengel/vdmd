@@ -22,17 +22,17 @@ value = "npm-global-install-as-main-path"
 why = "Make npm install -g vdocmd the main install. Requires Node, which the owner does not want users to need."
 
 [[decision]]
-id = "packaging-npm-and-store-later"
-rule = "The npm package stays usable for Node users (package.json bin vdocmd, a files whitelist of bin, src, scripts/build-viewer.js, viewer and assets, and esbuild and mermaid as runtime dependencies so `vdocmd open` works) and private is false, but it is not published. The browser extension is not listed in any store. Store assets (128px icon, 1280x800 screenshot, short description) are prepared in extension/store/ and left out of the extension zip. Publishing to npm and listing in the Chrome Web Store are later steps that need the owner's accounts."
-why = "Node users should keep npx vdocmd, but publishing and store listings are account actions the owner has not asked for yet."
+id = "packaging-npm-later"
+rule = "The npm package stays usable for Node users (package.json bin vdocmd, a files whitelist of bin, src, scripts/build-viewer.js, viewer and assets, and esbuild and mermaid as runtime dependencies so `vdocmd open` works) and private is false, but it is not published. Publishing to npm is a later step that needs the owner's account."
+why = "Node users should keep npx vdocmd, but publishing is an account action the owner has not asked for yet."
 decided_by = "agent"
-explain = "People who already use Node can use npx vdocmd once it is published. It is ready but not published, and the browser extension is not in a store. Both wait for the owner's accounts."
+explain = "People who already use Node can use npx vdocmd once it is published. It is ready but not published, and that waits for the owner's account."
 impact = "medium"
 examples = [
   { chosen = "npx vdocmd open file.vdocmd   (after vdocmd is published to npm)", lang = "text" },
-  { alt = "Publish to npm and the Chrome Web Store now." },
+  { alt = "Publish to npm now." },
 ]
 
 [[decision.rejected]]
-value = "publish-npm-and-store-now"
-why = "Publish to npm and submit the extension to the Chrome Web Store now. Needs the owner's npm and Chrome Web Store accounts, and the owner has not asked for that yet."
+value = "publish-npm-now"
+why = "Publish to npm now. Needs the owner's npm account, and the owner has not asked for that yet."

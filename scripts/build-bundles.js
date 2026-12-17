@@ -4,7 +4,6 @@
 //   dist/vdocmd-unix/         vdocmd.sh, vdocmd-viewer.html, README.txt (macOS, Linux)
 //   dist/vdocmd-unix.tar.gz
 //   dist/vdocmd-viewer.html   the empty single-file viewer
-//   dist/vdocmd-extension.zip the browser extension (Chrome, Brave, Edge; Firefox loads the same files)
 // Usage: node scripts/build-bundles.js   (runs the viewer build first)
 import { cpSync, mkdirSync, rmSync, copyFileSync, writeFileSync, readFileSync, existsSync, chmodSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
@@ -153,17 +152,11 @@ export async function buildBundles({ quiet = false } = {}) {
     log('tar not available; skipped vdocmd-unix.tar.gz');
   }
 
-  const ext = join(root, 'extension');
-  if (existsSync(join(ext, 'manifest.json'))) {
-    execFileSync(process.execPath, [join(root, 'scripts', 'build-extension.js')], { stdio: quiet ? 'ignore' : 'inherit' });
-    writeFileSync(join(dist, 'vdocmd-extension.zip'), zipFiles(folderEntries(join(dist, 'vdocmd-extension'), '')));
-  }
-
   // One-line installers, attached to the release as install.ps1 and install.sh.
   copyFileSync(join(root, 'installers', 'install.ps1'), join(dist, 'install.ps1'));
   copyFileSync(join(root, 'installers', 'install.sh'), join(dist, 'install.sh'));
 
-  for (const p of [win, winZip, unix, existsSync(tar) ? tar : null, join(dist, 'vdocmd-extension.zip'), join(dist, 'install.ps1'), join(dist, 'install.sh')]) {
+  for (const p of [win, winZip, unix, existsSync(tar) ? tar : null, join(dist, 'install.ps1'), join(dist, 'install.sh')]) {
     if (p && existsSync(p)) log(p.slice(root.length + 1) + '  ' + (statSync(p).isDirectory() ? '(folder)' : Math.round(statSync(p).size / 1024) + ' KB'));
   }
 }

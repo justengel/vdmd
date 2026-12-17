@@ -16,7 +16,7 @@ body:
       options:
         - Windows bundle or double-click
         - macOS/Linux vdocmd.sh
-        - Browser extension
+        - vdocmd.com web app
         - Node CLI (vdocmd)
         - GitHub Pages
     validations:

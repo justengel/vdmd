@@ -1,6 +1,6 @@
 # vdoc Markdown
 
-**Stop reading walls of raw Markdown.**
+**Stop reading walls of Markdown.**
 
 Plain text in, rich UI out. **vdoc Markdown** is a lightweight Markdown extension that's easy for AI and humans to write and effortless to read—turning simple .vdocmd files into real browser UI like cards, tabs, collapsibles, trees, and charts. Install it once in a single click, then double-click any .vdocmd file to view it instantly. No servers, no setup, nothing uploaded: everything stays fast, offline-ready, and completely local.
 
@@ -77,8 +77,7 @@ curl -fsSL https://github.com/justengel/vdocmd/releases/latest/download/install.
 ## Quick start
 
 1. **Open files:** double-click any `.vdocmd` file (Windows, after installing), or run `vdocmd file.vdocmd` in a new terminal.
-2. **Or use the browser extension** for Chrome, Brave or Edge, which also renders `.vdocmd` files opened from GitHub or a gist. See [Viewing .vdocmd files](#viewing-vdocmd-files).
-3. **Or try it online:** drop a file onto the [hosted viewer](https://vdocmd.com/vdocmd-viewer.html).
+2. **Or try it online:** drop a file onto the [hosted viewer](https://vdocmd.com/vdocmd-viewer.html).
 
 **vdoc Markdown** is GitHub-Flavored Markdown plus a small set of blocks: cards, tabs, metrics, filter tables, timelines and more. Files end in `.vdocmd`. A file reads cleanly as plain text and on GitHub. In the viewer it renders as standard browser UI with no document scripts. The library, package, CLI and file extension are all called `vdocmd`.
 
@@ -179,24 +178,9 @@ chmod +x vdocmd.sh                # only if the archive lost the executable bit
 ./vdocmd.sh path/to/file.vdocmd     # writes a page to the temp folder and opens your default browser
 ```
 
-`vdocmd.sh` takes the same `--browser`, `--no-open` and `--out file.html` options as the Windows launcher. macOS opens the page with `open`, Linux with `xdg-open`. There is no double-click installer for macOS or Linux yet; the browser extension below also works there.
+`vdocmd.sh` takes the same `--browser`, `--no-open` and `--out file.html` options as the Windows launcher. macOS opens the page with `open`, Linux with `xdg-open`. There is no double-click installer for macOS or Linux yet.
 
-### 2. Browser extension (Chrome, Brave, Edge)
-
-With the extension, opening a `.vdocmd` file from disk (`file:///...vdocmd`), from `raw.githubusercontent.com` or from a gist raw URL shows it rendered instead of as plain text. A **Raw text** button in the corner switches back to the plain text.
-
-1. Download `vdocmd-extension.zip` from [Releases](https://github.com/justengel/vdocmd/releases) and unzip it, or use the `extension/` sources after building them with `npm run bundle`.
-2. Open `brave://extensions` (or `chrome://extensions`, `edge://extensions`) and turn on **Developer mode**.
-3. Click **Load unpacked** and pick the unzipped folder.
-4. For files on your disk, open the extension's **Details** and turn on **Allow access to file URLs**.
-
-The extension bundles all of its code, including DOMPurify and Mermaid. It loads nothing from the network. The toolbar button opens the extension's own viewer page, where you can drop a `.vdocmd` file or pick one with **Open**. That page also helps if a browser ever downloads a `.vdocmd` instead of showing it. In testing, Chrome showed local `.vdocmd` files as plain text, so the extension could render them directly.
-
-Built-in extensions such as `vd-chart` are packaged in the extension. Your own extensions can be added in the extension's **Options** page (a `NAME.vdocmd-ext.json` file made with `vdocmd ext pack`); they always run in the extension's sandboxed page with no network, on files from disk and in the extension's viewer page, and on raw GitHub pages only if you turn that on.
-
-Version 0.1.1 is in Chrome Web Store review; 0.2.0 (built-in and local extensions) is ready to submit later (see [docs/chrome-web-store.md](docs/chrome-web-store.md)).
-
-### 3. Hosted viewer, for sharing
+### 2. Hosted viewer and web app, for sharing
 
 `https://vdocmd.com/vdocmd-viewer.html` is the viewer as a single web page. Send someone that link and they can drop a `.vdocmd` file onto it or use **Open**. Nothing is uploaded. `?src=` opens only documents that are part of this site (same origin, inside the viewer's folder, which on vdocmd.com is the whole site); a link to any other address is refused before anything is fetched, so the page can never show someone else's content under this address.
 
@@ -255,7 +239,7 @@ The toolbar has the file name, **Open**, a **warnings** count that opens the lin
 
 ### Build the downloads
 
-`npm run bundle` builds the viewer and writes the release files to `dist/`: `vdocmd-windows/` and `vdocmd-windows.zip`, `vdocmd-unix/` and `vdocmd-unix.tar.gz`, `vdocmd-extension/` and `vdocmd-extension.zip`. Pushing a tag `v*` runs the Release workflow, which attaches those files to a GitHub Release. The zips are fully built, so people who download them do not run npm.
+`npm run bundle` builds the viewer and writes the release files to `dist/`: `vdocmd-windows/` and `vdocmd-windows.zip`, `vdocmd-unix/` and `vdocmd-unix.tar.gz`. Pushing a tag `v*` runs the Release workflow, which attaches those files to a GitHub Release. The zips are fully built, so people who download them do not run npm.
 
 ### `vdocmd open` and `vdocmd register` (Node, optional)
 
@@ -355,7 +339,7 @@ Documents only name extensions. Code never comes from a document, a link, `?src=
 node scripts/build-viewer.js --extension ./my-extensions/acme-chart --local-extensions off
 ```
 
-**Local extensions** (stage 2): pack a folder into one data file with `vdocmd ext pack DIR` and add it with `vdocmd ext add`; `vdocmd open` then embeds the extensions a document names, each allowed by its SHA-256 in the page CSP and run in a sandboxed frame with no network. A changed file is left out (W606). They live in `%LOCALAPPDATA%\vdocmd-extensions` or `~/.local/share/vdocmd-extensions` (or `VDOCMD_EXTENSIONS_DIR`), so reinstalling vdoc Markdown keeps them. The browser extension takes the same package file in its Options page. The rules, security model and lint codes are in [SPEC §14](SPEC.md#14-extension-blocks-v2-stages-1-and-2) and [the V2 proposal](docs/proposals/extensions-v2.md).
+**Local extensions** (stage 2): pack a folder into one data file with `vdocmd ext pack DIR` and add it with `vdocmd ext add`; `vdocmd open` then embeds the extensions a document names, each allowed by its SHA-256 in the page CSP and run in a sandboxed frame with no network. A changed file is left out (W606). They live in `%LOCALAPPDATA%\vdocmd-extensions` or `~/.local/share/vdocmd-extensions` (or `VDOCMD_EXTENSIONS_DIR`), so reinstalling vdoc Markdown keeps them. The rules, security model and lint codes are in [SPEC §14](SPEC.md#14-extension-blocks-v2-stages-1-and-2) and [the V2 proposal](docs/proposals/extensions-v2.md).
 
 **Install extension** (hosted viewer and the installed web app): open **Settings > Extensions > Install extension** and pick a package file made by `vdocmd ext pack` (`NAME.vdocmd-ext.json`). vdoc Markdown checks it with the same package check as `vdocmd ext add` (it never runs it to check it) and then asks before saving anything:
 
@@ -379,10 +363,10 @@ GitHub doesn't know `:::`, so openers, closers and `+++` lines show as text, and
 ## Known limitations
 
 - **File size:** the full single-file viewer (and pages built by `vdocmd open`) is about 5.9 MB, almost all of it inlined Mermaid. Hosted pages and `vdocmd-viewer-lite.html` are about 0.3 MB.
-- **Local extensions:** `vdocmd open` (Node) embeds them; the Windows fast launcher (`vdocmd-open.exe`), `vdocmd.ps1` and `vdocmd.sh` don't yet. In the browser extension they can't run on raw GitHub pages that send a sandbox CSP; open the file in the extension's viewer page instead.
+- **Local extensions:** `vdocmd open` (Node) embeds them; the Windows fast launcher (`vdocmd-open.exe`), `vdocmd.ps1` and `vdocmd.sh` don't yet.
 - **Container queries** need a 2023+ browser.
 - **Tests:** jsdom has no layout engine. DOM structure and behaviour are tested; visual layout and Mermaid drawing are not.
-- **Not built:** a VS Code preview. Viewing works with the Windows bundle, `vdocmd.sh` on macOS and Linux, and the browser extension (see [Viewing .vdocmd files](#viewing-vdocmd-files)).
+- **Not built:** a VS Code preview. Viewing works with the Windows bundle, `vdocmd.sh` on macOS and Linux, and the vdocmd.com web app (see [Viewing .vdocmd files](#viewing-vdocmd-files)).
 
 ## Viewer extras
 
@@ -400,5 +384,3 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Changes to the format are recorded in [C
 ## License
 
 [MIT](LICENSE) © 2026 Justin Engel
-
-Privacy: the browser extension collects no data. See [PRIVACY.md](PRIVACY.md).

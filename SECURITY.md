@@ -8,7 +8,7 @@ Only the latest release (currently 0.1.x) gets security fixes.
 
 Please do not open a public issue for a security problem. Use GitHub private vulnerability reporting: open the **Security** tab of this repository and choose **Report a vulnerability**.
 
-Include what you found, how to reproduce it, and which part is affected (the renderer, the viewer, a launcher, an installer or the browser extension). You should get a first reply within 7 days.
+Include what you found, how to reproduce it, and which part is affected (the renderer, the viewer, a launcher or an installer). You should get a first reply within 7 days.
 
 ## What vdoc Markdown treats as a security boundary
 

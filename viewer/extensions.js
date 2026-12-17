@@ -47,24 +47,9 @@ export function pageSettings() {
   };
 }
 
-// The browser extension's bridge (host.js), present only in its own isolated
-// world or extension pages: loads packaged built-in files, and supplies the
-// person's local extensions (picked in its options page, hash-checked) and the
-// URL of its sandboxed frame page. Ordinary pages never have chrome.runtime.id.
-export function hostApi() {
-  const h = globalThis.VDOCMD_HOST;
-  try {
-    if (!h || typeof h !== 'object' || !globalThis.chrome || !globalThis.chrome.runtime || !globalThis.chrome.runtime.id) return null;
-  } catch {
-    return null;
-  }
-  return h;
-}
-
 // Local extensions (stage 2, proposal `7). Launcher pages (file:) list them in
 // <head> as #vdocmd-local-extensions with each code as inert text allowed by
-// SHA-256 in the page CSP; the browser extension passes them through its
-// bridge. Local extensions always run in frame mode.
+// SHA-256 in the page CSP. Local extensions always run in frame mode.
 function localEntries() {
   const out = [];
   const add = (e, codeId, code) => {
@@ -82,8 +67,6 @@ function localEntries() {
       for (const e of Array.isArray(list) ? list : []) add(e, 'vdocmd-local-code-' + String(e && e.manifest && e.manifest.name), null);
     } catch { /* no local extensions */ }
   }
-  const host = hostApi();
-  if (host && Array.isArray(host.localExtensions)) for (const e of host.localExtensions) add(e, null, e && e.code);
   return out;
 }
 
@@ -123,7 +106,7 @@ export function userFrameUrl(meta, loc = window.location) {
 // Install extension is offered on hosted pages that have the frame page,
 // unless the operator turned local extensions off.
 export function installSupported(reg = pageExtensions()) {
-  return pageSettings().allowLocalExtensions !== 'off' && !hostApi() && !!userFrameUrl(reg.meta);
+  return pageSettings().allowLocalExtensions !== 'off' && !!userFrameUrl(reg.meta);
 }
 
 // The stored list (raw records); [] when there is none or it is unreadable.
@@ -147,7 +130,7 @@ function saveInstalled(list) {
 // Registry entries for the turned-on installed extensions, each checked again
 // with the same package check as vdocmd ext add.
 function installedEntries(meta) {
-  if (pageSettings().allowLocalExtensions === 'off' || hostApi() || !userFrameUrl(meta)) return [];
+  if (pageSettings().allowLocalExtensions === 'off' || !userFrameUrl(meta)) return [];
   const out = [];
   for (const e of installedExtensions()) {
     if (e.enabled === false || !/^sha256-[A-Za-z0-9+/]{43}=$/.test(String(e.hash || ''))) continue;
@@ -223,7 +206,7 @@ let pageReg = null;
 // plus local ones. Every manifest is validated again here; anything odd is
 // left out.
 export function pageExtensions() {
-  if (pageReg && !hostApi()) return pageReg;
+  if (pageReg) return pageReg;
   const entries = [];
   let meta = { base: null, frameBoot: '', frameBootHash: '', userFrame: null };
   const el = document.getElementById('vdocmd-extensions');
@@ -246,8 +229,7 @@ export function pageExtensions() {
   }
   entries.push(...localEntries(), ...installedEntries(meta));
   const s = pageSettings();
-  const host = hostApi();
-  pageReg = Object.assign(createRegistry(entries, { allowLocalExtensions: s.allowLocalExtensions, localOptIn: !!(host && host.localOptIn) }), { meta });
+  pageReg = Object.assign(createRegistry(entries, { allowLocalExtensions: s.allowLocalExtensions }), { meta });
   return pageReg;
 }
 
@@ -281,8 +263,7 @@ export function extFileUrl(file, base, loc = window.location) {
   }
   if (/%2f|%5c/i.test(u.pathname)) return null;
   if (u.protocol === 'file:') return b.protocol === 'file:' && loc.protocol === 'file:' ? u : null;
-  const pkg = /^(chrome|moz)-extension:$/.test(u.protocol);
-  if ((!/^https?:$/.test(u.protocol) && !pkg) || u.origin !== loc.origin || b.origin !== loc.origin) return null;
+  if (!/^https?:$/.test(u.protocol) || u.origin !== loc.origin || b.origin !== loc.origin) return null;
   const dir = b.pathname.replace(/[^/]*$/, '');
   return u.pathname.startsWith(dir + 'ext/') && u.search === '' && u.hash === '' ? u : null;
 }
@@ -295,13 +276,6 @@ function loadCode(entry, reg) {
     installDefine();
     expected.add(name);
     const done = () => (defined.has(name) ? ok(defined.get(name)) : fail(new Error('extension code did not register')));
-    const host = hostApi();
-    if (entry.file && host && typeof host.loadFile === 'function' && entry.source === 'builtin') {
-      // packaged in the browser extension: injected as one of its own files
-      const t = setTimeout(() => fail(new Error('extension file did not load')), LOAD_TIMEOUT_MS);
-      Promise.resolve(host.loadFile(entry.file)).then(() => { clearTimeout(t); done(); }, () => { clearTimeout(t); fail(new Error('extension file did not load')); });
-      return;
-    }
     if (entry.file) {
       const url = extFileUrl(entry.file, reg.meta.base);
       if (!url) return fail(new Error('extension file is outside this viewer'));
@@ -543,7 +517,6 @@ function mountFrame(el, body, entry, block, reg) {
       if (e.source === f.contentWindow && e.data && e.data.type === 'vdocmd-ext-height') setHeight(e.data.h);
     };
     window.addEventListener('message', onMsg);
-    const host = hostApi();
     let code = null;
     try {
       if (entry.installed) {
@@ -553,11 +526,6 @@ function mountFrame(el, body, entry, block, reg) {
         if (!u || typeof entry.code !== 'string') throw new Error('this viewer has no frame page for installed extensions');
         code = entry.code;
         f.src = u.href;
-      } else if (entry.source === 'local' && entry.code != null && host && host.frameUrl) {
-        // browser extension: its sandboxed page (manifest "sandbox"), whose
-        // CSP has no network; the code goes in with the render message
-        code = entry.code;
-        f.src = host.frameUrl;
       } else f.srcdoc = frameHtml(entry, reg);
     } catch (e) {
       return bad(e);

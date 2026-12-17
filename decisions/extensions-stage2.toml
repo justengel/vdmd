@@ -30,7 +30,7 @@ patch = "lite-single-file-viewer.only-a-full-viewer.patch"
 
 [[decision]]
 id = "local-extensions-stage-2"
-rule = "Local extensions are packed into one data file (vdocmd ext pack), added with vdocmd ext add or the browser extension's Options page, checked by SHA-256 before every use (W606 when changed), and always run in a sandboxed frame with no network. vdocmd open embeds only the extensions a document names, each allowed by its hash in the page CSP. Hosted viewers keep them off unless the person opts in; on the hosted viewer that opt-in is installing an extension in Settings (settings-installed-extensions)."
+rule = "Local extensions are packed into one data file (vdocmd ext pack), added with vdocmd ext add, checked by SHA-256 before every use (W606 when changed), and always run in a sandboxed frame with no network. vdocmd open embeds only the extensions a document names, each allowed by its hash in the page CSP. Hosted viewers keep them off unless the person opts in; on the hosted viewer that opt-in is installing an extension in Settings (settings-installed-extensions)."
 why = "Justin's decision (Dec 15, 2026, 7:04 PM ET): stage 2 of the V2 extensions proposal, with the opt-in rules as written."
 explain = "You can add your own extensions on your machine. They only run on your own pages and in a sealed box with no internet, and a changed file is refused."
 decided_by = "Justin"
@@ -53,29 +53,14 @@ impact = "high"
 test = "tests/viewer-install.test.js::is offered on the hosted viewer only, not on single-file pages or when local extensions are off"
 examples = [
   { chosen = "Settings > Extensions > Install extension > acme-chart.vdocmd-ext.json > warning dialog > Install", lang = "text" },
-  { before = "Hosted viewer: only built-in extensions; your own need vdocmd open or the browser extension." },
+  { before = "Hosted viewer: only built-in extensions; your own need vdocmd open." },
   { after = "Hosted viewer: ::: acme-chart renders in a sandboxed frame after you installed it in Settings." },
 ]
 
 [[decision.rejected]]
 value = "no-installed-extensions"
-why = "Keep the hosted viewer to built-in and operator extensions only; your own extensions need vdocmd open or the browser extension. (Installing from a document or a link was never an option: any page or file could then bring code.)"
+why = "Keep the hosted viewer to built-in and operator extensions only; your own extensions need vdocmd open. (Installing from a document or a link was never an option: any page or file could then bring code.)"
 patch = "settings-installed-extensions.no-installed-extensions.patch"
-
-[[decision]]
-id = "builtins-in-browser-extension"
-rule = "The browser extension packages the built-in extensions (vd-chart) as its own files with a registry, so their blocks render instead of the W601 placeholder. Nothing is submitted to the Chrome Web Store in this round; 0.1.1 stays in review."
-why = "Justin's decision (Dec 15, 2026, 7:04 PM ET)."
-explain = "Charts work in the browser extension too. The new version is ready to upload later; the one under review is left alone."
-decided_by = "Justin"
-impact = "medium"
-test = "tests/stage2.test.js::packages the built-in extensions as files with a registry"
-examples = [{ before = "vd-chart in the browser extension: W601 placeholder", after = "vd-chart renders; ext/vdocmd-ext-vd-chart.js is part of the extension" }]
-
-[[decision.rejected]]
-value = "submit-now-without-builtins"
-why = "Leave the built-in extensions out of the browser extension (W601 placeholder there)."
-patch = "builtins-in-browser-extension.submit-now-without-builtins.patch"
 
 [[decision]]
 id = "vd-chart-no-table-limit"

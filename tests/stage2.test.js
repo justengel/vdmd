@@ -1,5 +1,4 @@
-// V2 extensions stage 2: local extensions (CLI, launcher pages, browser
-// extension build), lazy Mermaid on hosted pages, the lite viewer, the
+// V2 extensions stage 2: local extensions (CLI, launcher pages), lazy Mermaid on hosted pages, the lite viewer, the
 // vd-chart table view, and the static self-description in built pages.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { readFileSync, writeFileSync, mkdtempSync, existsSync, appendFileSync, cpSync, rmSync } from 'node:fs';
@@ -9,7 +8,6 @@ import { createHash } from 'node:crypto';
 import { packExtension, addExtension, listExtensions, removeExtension, readInstalled, localPageParts, documentExtensionNames, checkPackage, extensionsDir, PACKAGE_FORMAT } from '../src/local-extensions-node.js';
 import { validateManifest } from '../src/extensions.js';
 import { buildViewer, buildDocumentPage } from '../scripts/build-viewer.js';
-import { buildExtension } from '../scripts/build-extension.js';
 
 const root = resolve(__dirname, '..');
 const FIX = join(root, 'tests', 'fixtures', 'extensions');
@@ -145,35 +143,6 @@ describe('Mermaid: lazy on hosted pages, left out of the lite viewer', () => {
   });
 });
 
-describe('browser extension build (stage 2)', () => {
-  // its own folder: extensions.test.js builds the extension in parallel
-  const out = mkdtempSync(join(tmpdir(), 'vdocmd-ext-stage2-'));
-  beforeAll(async () => { await buildExtension({ outDir: out }); }, 120000);
-  afterAll(() => rmSync(out, { recursive: true, force: true }));
-  it('packages the built-in extensions as files with a registry', () => {
-    const reg = readFileSync(join(out, 'ext-registry.js'), 'utf8');
-    expect(reg).toContain('ext/vdocmd-ext-vd-chart.js');
-    expect(existsSync(join(out, 'ext', 'vdocmd-ext-vd-chart.js'))).toBe(true);
-    expect(readFileSync(join(out, 'viewer.html'), 'utf8')).toContain('id="vdocmd-extensions"');
-  });
-  it('manifest: storage, options page, a sandbox page with no network', () => {
-    const m = JSON.parse(readFileSync(join(out, 'manifest.json'), 'utf8'));
-    expect(m.permissions).toEqual(['scripting', 'storage']);
-    expect(m.options_page).toBe('options.html');
-    expect(m.sandbox.pages).toEqual(['sandbox.html']);
-    expect(m.content_security_policy.sandbox).toMatch(/default-src 'none'/);
-    expect(m.content_security_policy.sandbox).not.toMatch(/connect-src|https?:/);
-    expect(m.content_scripts[0].js).toEqual(['viewer-body.js', 'ext-registry.js', 'host.js', 'content.js']);
-    expect(m.host_permissions).toEqual(['file:///*', 'https://raw.githubusercontent.com/*', 'https://gist.githubusercontent.com/*']);
-    for (const f of ['host.js', 'options.html', 'options.js', 'sandbox.html', 'sandbox-load.js', 'sandbox-boot.js']) expect(existsSync(join(out, f)), f).toBe(true);
-  });
-  it('the options page refuses vd- names and names that are already installed without asking', () => {
-    const o = readFileSync(join(out, 'options.js'), 'utf8');
-    expect(o).toMatch(/\^vd-/);
-    expect(o).toContain('already installed');
-  });
-});
-
 describe('decisions from Justin (Dec 15, 2026)', () => {
   it('vd-chart has no table-size limit or warning', async () => {
     const { lint } = await import('../src/index.js');
@@ -195,7 +164,7 @@ describe('decisions from Justin (Dec 15, 2026)', () => {
   it('the site URL is one constant (src/site.js)', async () => {
     const { readdirSync, statSync } = await import('node:fs');
     const walk = (d) => readdirSync(join(root, d)).flatMap((f) => (statSync(join(root, d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
-    const files = ['src', 'scripts', 'bin', 'viewer', 'extension', 'extensions'].flatMap(walk).filter((f) => /\.(js|html|json)$/.test(f));
+    const files = ['src', 'scripts', 'bin', 'viewer', 'extensions'].flatMap(walk).filter((f) => /\.(js|html|json)$/.test(f));
     const hits = files.filter((f) => readFileSync(join(root, f), 'utf8').includes('vdocmd.com'));
     expect(hits).toEqual([join('src', 'site.js')]);
   });
