@@ -535,7 +535,7 @@ The difference from the metrics block is layout only: cards don't enlarge the va
 
 | Tier | What | Loaded by | Safety |
 |---|---|---|---|
-| **Token theme** (V1.3, decided) | A theme file of token values (§9.2) | The CLI or build, from a file next to the document; the viewer (Settings → Import theme); the extension settings | Values are validated as colors, lengths, font names and enum words, and compile to `[data-vd-theme="NAME"]` variables. The contrast floor applies. |
+| **Token theme** (V1.3, decided) | A theme file of token values (§9.2), optionally with `callout-style` and allowlisted `styles` (§9.2) | The CLI or build, from a file next to the document; the viewer (Settings → Import theme); the extension settings | Values are validated as colors, lengths, font names and enum words, and compile to `[data-vd-theme="NAME"]` variables. The contrast floor applies. |
 | **CSS skin pack** (later, not V1.3) | A token theme plus `skin.css` | Only the build or a configured extension | Trusted like an npm package |
 
 ### 9.2 Token themes, and the simplest way to make one
@@ -553,6 +553,7 @@ The author's requirement: it must be easy for a person or an agent to create and
 | Semantic (callouts, warnings) | `info`, `tip`, `success`, `warning`, `danger`, `neutral`, each with a `-bg` pair |
 | Palette (span color words) | `red`, `green`, `yellow`, `blue`, `purple`, `gray`, each with a `-bg` pair |
 | Badge | `badge-shape`, `badge-style`, `badge-size`, `badge-weight`, `badge-case` (§7.2) |
+| Callout | `callout-style`: `stripe` (default, the 4px left bar), `outline` (a uniform 1px border, the same color on every side), `soft` (no border, tinted background only) |
 
 **The simplest path:**
 
@@ -572,6 +573,34 @@ The author's requirement: it must be easy for a person or an agent to create and
 - For agents: the whole format is the token table above, and `vdocmd lint --theme FILE` reports unknown tokens, bad values and contrast failures. Copy a sample theme such as `docs/samples/ocean.theme.json` to start your own.
 - Looking up `NAME.theme.json` is not a guess. It resolves a name the author wrote, the same way Quarto finds the `theme:` file named in its front matter.
 - Loading a theme from the document's folder is covered by the inclusion rules in §9.3.
+
+#### Style overrides in a theme file
+
+A theme file may restyle document blocks without raw CSS. Two optional keys do this, and both may also appear inside the `light` and `dark` sections (§9.4), where they apply only in that mode.
+
+- `callout-style`: `stripe`, `outline` or `soft`, as in the table above.
+- `styles`: a map from a selector to an object of properties:
+
+  ```json
+  {
+    "callout-style": "outline",
+    "styles": {
+      ".vd-callout[data-tone=\"danger\"] > .vd-title::before": { "content": "!!" },
+      ".vd-child": { "border-radius": "14px", "box-shadow": "0 2px 6px rgba(0,0,0,.15)" },
+      "blockquote": { "border-left": "none" }
+    }
+  }
+  ```
+
+**Nothing in `styles` is copied into the page as CSS.** Each selector and each value is parsed against a fixed grammar and written out again from the parsed parts. Anything that does not fit is dropped with W217, and **Settings > Import theme** refuses the whole file.
+
+- **Selectors** name document content only: document block classes (`.vd-callout`, `.vd-child`, `.vd-table`, `.vd-metric`, `.vd-tabs`, `.vd-badge`, theme class words `.vd-cw-NAME`, …), document elements (`h1`–`h6`, `p`, `a`, `blockquote`, `table`, `th`, `td`, `code`, `pre`, …), exact attribute matches (`[data-tone="danger"]`, `[data-block="cards"]`, `[open]`), `:first-child`, `:last-child`, `:hover`, `:focus`, `:nth-child(odd|even)`, and `::before` or `::after`. `.vd-doc` alone targets the document root. Combinators are descendants and `>`. Viewer chrome (toolbar, dialogs, settings, the external-document banner) and the in-document warning notices cannot be named.
+- **Scope.** Every compiled rule applies only inside the themed document, or inside a section that names the theme, and never inside a nested section that uses a different theme. It cannot reach the toolbar, dialogs or anything else outside `.vd-doc`.
+- **Properties** are visual only: `color`, `background`, `background-color`, `border` and its side, width, style and color parts, `border-radius`, `box-shadow`, `padding`, `margin`, `gap`, `font-family`, `font-size`, `font-weight`, `font-style`, `line-height`, `letter-spacing`, `text-transform`, `text-decoration`, `text-align` and `max-width`. `display` (`none`, `inline`, `inline-block`, `block`) and `content` (a plain string of at most 8 characters, written out as CSS escapes) are allowed only on `::before` or `::after`, for example to change or drop a callout icon.
+- **Values** are colors (`#rgb`, `#rrggbb`, `#rrggbbaa`, `rgb()`, `rgba()`, CSS color names, `transparent`, `currentcolor`), `var(--vd-NAME)` of a theme color token, `var(--tone)` or `var(--tone-bg)`, lengths within fixed limits, simple `linear-gradient()` or `radial-gradient()` of colors, and simple shadows. `var()` fallbacks, `calc()`, `color-mix()` and other functions are not accepted.
+- **Never allowed:** `url()`, `image-set()`, `@import` and other at-rules, `expression()`, `attr()`, escapes, comments, `;`, `{`, `}`, `position`, `z-index`, `inset`, `top`/`right`/`bottom`/`left`, `pointer-events`, `cursor`, `filter`, `transform`, `clip-path`, `opacity`, `visibility`, and writing custom properties. Text cannot be hidden: `display: none` works only on `::before`/`::after`, and `font-size` cannot go below 9px, 0.6em or 60%.
+- **Contrast.** The contrast floor still applies to token colors and class-word colors. Colors set in `styles` are not adjusted, so a theme author who sets custom colors there is responsible for keeping text readable.
+- Style overrides load exactly like the rest of a theme file: from a file next to the document, imported in Settings, or embedded by the build. An external document opened with `?src=` still never loads a theme file from another site.
 
 ### 9.3 Theme-defined class words and including a theme (decided in revision 6)
 

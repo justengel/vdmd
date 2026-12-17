@@ -177,7 +177,7 @@ export function describeFormat({ registry = null, themes = null, viewer = '' } =
 export function mdText(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/[\\`*_{}[\]#|~]/g, (c) => '\\' + c).replace(/\r?\n/g, ' ')
     // no automatic links from bare URLs, www. names or e-mail addresses
-    .replace(/:\/\//g, ':\u200b//').replace(/\bwww\./gi, (m) => m.slice(0, 3) + '\u200b.').replace(/@/g, '@\u200b');
+    .replace(/:\/\//g, ':\u200b//').replace(/\bwww\./gi, (m) => m.slice(0, 3) + '\u200b.').replace(/`/g, '`\u200b');
 }
 function fence(code) {
   const runs = String(code).match(/~{3,}/g) || [];
@@ -229,6 +229,7 @@ export function describeMarkdown(d) {
   L.push('## Themes', '');
   for (const t of d.themes) L.push('- ' + mdText(t.name) + (t.description ? ': ' + mdText(t.description) : ''));
   L.push('', 'Theme tokens: ' + mdText([...new Set(d.themes.flatMap((t) => t.tokens))].join(', ')) + '.', '');
+  L.push('Theme files may also set `callout-style` (`stripe`, `outline` or `soft`) and a `styles` map of allowlisted selectors to allowlisted visual properties. Selectors and values are parsed and written out again, never copied as CSS, and every rule is scoped inside the themed document. `url()`, `@import`, positioning and viewer chrome are never allowed. `light` and `dark` sections may set them too.', '');
   L.push('## Warning codes', '');
   for (const w of d.warnings) L.push('- ' + w.code + ': ' + w.meaning + (w.fix ? ' Fix: ' + w.fix + '.' : ''));
   L.push('', '## Developer extras (Node)', '', 'Optional command-line tools for people and agents with Node; the guide above is all a writer needs.', '');

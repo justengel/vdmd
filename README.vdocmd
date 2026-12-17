@@ -242,6 +242,8 @@ A document can name a theme; it can never supply CSS. A theme is a `NAME.theme.j
 ```
 
 - Tokens: page (`bg`, `surface`, `text`, `muted`, `accent`, `font`, `mono-font`, `radius`, `density`, `dark`), semantic (`info`, `tip`, `success`, `warning`, `danger`, `neutral`, each with `-bg`), palette (`red` … `gray`, each with `-bg`) and badge (`badge-shape`, `badge-style`, `badge-size`, `badge-weight`, `badge-case`). Optional `light` and `dark` sections; otherwise the other mode is derived.
+- `callout-style`: `stripe` (default), `outline` (uniform 1px border, no thick left bar) or `soft` (tinted background, no border).
+- `styles`: allowlisted visual overrides per document block, for example `{ "styles": { ".vd-child": { "border-radius": "14px" } } }`. Selectors and values are parsed and written out again, never copied as CSS, and apply only inside the themed document. No `url()`, `@import`, positioning or viewer chrome.
 - `classes` defines class words such as `.brand` (only `color`, `background`, `border`, `radius`, `icon`, `weight`).
 - Built-in themes: `clean`, `slate`, `warm`, `dark`. Unknown tokens, bad values, contrast problems and missing themes are reported as W217; a missing theme falls back to the default.
 - Cascade: built-in < document < section, unless you pick a theme in Settings; a 4.5:1 contrast floor applies. Appearance (Auto, Light, Dark) is separate and never replaces the theme.

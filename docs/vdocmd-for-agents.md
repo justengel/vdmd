@@ -377,6 +377,8 @@ Charts (bar, line, area, scatter, stacked bar, pie) from the first table in the 
 
 Theme tokens: bg, surface, surface-2, text, muted, border, accent, accent-soft, on-accent, info, info-bg, tip, tip-bg, success, success-bg, warning, warning-bg, danger, danger-bg, neutral, neutral-bg, dark.
 
+Theme files may also set `callout-style` (`stripe`, `outline` or `soft`) and a `styles` map of allowlisted selectors to allowlisted visual properties. Selectors and values are parsed and written out again, never copied as CSS, and every rule is scoped inside the themed document. `url()`, `@import`, positioning and viewer chrome are never allowed. `light` and `dark` sections may set them too.
+
 ## Warning codes
 
 - W101: Unclosed block; it runs to the parent's closer or the end of the file. Fix: add a ":::" line where the block ends.

@@ -4,7 +4,9 @@
 // "classes" object of theme-defined class words (§9.3). Documents only name a
 // theme; they never supply CSS. Every value is validated (colors, lengths,
 // font names, enum words) and compiled to CSS custom properties scoped to
-// [data-vd-theme="ID"]. There is no raw CSS anywhere in a theme.
+// [data-vd-theme="ID"]. There is no raw CSS anywhere in a theme. An optional
+// "styles" map adds allowlisted visual overrides, parsed and rebuilt, never
+// passed through (see "safe style overrides" below).
 //
 //   validateTheme(json)            -> { tokens, classes, warnings }
 //   compileThemeCss(id, theme)     -> css string (theme = validateTheme result)
@@ -190,7 +192,7 @@ export function validateTheme(json) {
   const warn = (m) => warnings.push(m);
   if (!json || typeof json !== 'object' || Array.isArray(json)) {
     warn('a theme file must be a JSON object of tokens');
-    return { tokens, classes, warnings };
+    return { tokens, classes, warnings, styles: [], calloutStyle: null };
   }
   const modes = {};
   for (const m of ['light', 'dark']) {
@@ -211,6 +213,7 @@ export function validateTheme(json) {
   for (const [k, raw] of Object.entries(json)) {
     if (META_KEYS.has(k)) continue;
     if (k === 'classes' || k === 'light' || (k === 'dark' && typeof raw !== 'boolean')) continue;
+    if (k === 'styles' || k === 'callout-style') continue;
     if (!TOKEN_NAMES.includes(k)) {
       warn(`unknown token "${k}" ignored`);
       continue;
@@ -284,6 +287,16 @@ export function validateTheme(json) {
       }
     }
   }
+  const styles = json.styles !== undefined ? validateStyles(json.styles, warn) : [];
+  let calloutStyle = null;
+  if (json['callout-style'] !== undefined) {
+    const cs = String(json['callout-style']).toLowerCase();
+    if (CALLOUT_STYLES.includes(cs)) calloutStyle = cs;
+    else warn(`token "callout-style": "${json['callout-style']}" must be one of ${CALLOUT_STYLES.join(', ')}; ignored`);
+  }
+  for (const m of ['light', 'dark']) {
+  }
+
   // Contrast floor (§9.1): foreground tokens against bg and surface; class
   // word colors against their own background, or the page background.
   const base = BUILTIN_THEMES[tokens.dark || (tokens.bg && lum(parseColor(tokens.bg)) < 0.5) ? 'dark' : 'clean'];
@@ -307,7 +320,11 @@ export function validateTheme(json) {
       d.color = fixed;
     }
   }
-  const result = { tokens, classes, warnings };
+  const result = { tokens, classes, warnings, styles, calloutStyle };
+  result.modeStyles = {
+    light: modes.light ? { styles: modes.light.styles || [], calloutStyle: modes.light.calloutStyle || null } : null,
+    dark: modes.dark ? { styles: modes.dark.styles || [], calloutStyle: modes.dark.calloutStyle || null } : null,
+  };
   result.modes = resolveModes(result, modes);
   return result;
 }
@@ -515,6 +532,62 @@ export function compileThemeCss(id, theme) {
   if (b['badge-style'] === 'solid') css += `${sel} .vd-badge{background:var(--vd-span-color);color:var(--vd-bg)}\n`;
   if (b['badge-style'] === 'outline') css += `${sel} .vd-badge{background:var(--vd-span-bg);border-color:var(--vd-span-color);color:var(--vd-span-color)}\n`;
   css += classWordCss(Object.keys(theme.classes || {}));
+  css += styleOverrideCss(id, theme);
+  return css;
+}
+
+// Scope: rules apply inside the themed document, or inside a section that names
+// this theme, but never inside a nested section that uses a different theme.
+function notOtherTheme(id) {
+  const other = `[data-vd-theme]:not([data-vd-theme="${id}"])`;
+  return `:not(:where(${other}),:where(${other} *))`;
+}
+function docScope(id) {
+  return `html[data-vd-theme="${id}"] .vd-doc`;
+}
+function sectionScope(id) {
+  return `.vd-doc [data-vd-theme="${id}"]`;
+}
+function withGuard(sel, guard) {
+  const m = /^(.*?)(::(?:before|after))$/.exec(sel);
+  return m ? m[1] + guard + m[2] : sel + guard;
+}
+
+function rulesCss(id, rules, prefix) {
+  const guard = notOtherTheme(id);
+  let css = '';
+  for (const r of rules || []) {
+    const sels = [];
+    for (const t of r.targets) {
+      if (t.root) {
+        sels.push(`${prefix}${docScope(id)}`, `${prefix}${sectionScope(id)}${guard}`);
+      } else {
+        sels.push(`${prefix}${docScope(id)} ${withGuard(t.sel, guard)}`, `${prefix}${sectionScope(id)} ${withGuard(t.sel, guard)}`);
+      }
+    }
+    css += `${sels.join(',')}{${r.decls.map(([k, v]) => `${k}:${v}`).join(';')}}\n`;
+  }
+  return css;
+}
+
+function calloutCss(id, kind, prefix) {
+  if (!kind || kind === 'stripe') return '';
+  const guard = notOtherTheme(id);
+  const sel = `${prefix}${docScope(id)} .vd-callout${guard},${prefix}${sectionScope(id)} .vd-callout${guard}`;
+  if (kind === 'outline') return `${sel}{border-left-width:1px;border-left-color:color-mix(in srgb, var(--tone) 25%, transparent)}\n`;
+  if (kind === 'soft') return `${sel}{border-color:transparent}\n`;
+  return '';
+}
+
+function styleOverrideCss(id, theme) {
+  let css = calloutCss(id, theme.calloutStyle, '') + rulesCss(id, theme.styles, '');
+  const ms = theme.modeStyles || {};
+  for (const mode of ['light', 'dark']) {
+    const m = ms[mode];
+    if (!m) continue;
+    const prefix = `:root[data-vd-scheme="${mode}"] `;
+    css += calloutCss(id, m.calloutStyle, prefix) + rulesCss(id, m.styles, prefix);
+  }
   return css;
 }
 
@@ -563,8 +636,426 @@ export function checkThemeImport(fileName, text) {
   const errors = v.warnings.filter((w) => !/contrast floor; adjusted/.test(w));
   if (errors.length) throw new Error(errors.join('; '));
   const modes = ['light', 'dark'].some((k) => json[k] && typeof json[k] === 'object');
-  if (!Object.keys(v.tokens).length && !Object.keys(v.classes).length && !modes) throw new Error('the theme has no tokens');
+  const hasStyles = (v.styles && v.styles.length) || v.calloutStyle || ['light', 'dark'].some((m) => v.modeStyles && v.modeStyles[m] && (v.modeStyles[m].styles.length || v.modeStyles[m].calloutStyle));
+  if (!Object.keys(v.tokens).length && !Object.keys(v.classes).length && !modes && !hasStyles) throw new Error('the theme has no tokens');
   return { name, json, warnings: v.warnings };
+}
+
+// ---- safe style overrides ("styles", "callout-style") -------------------------
+//
+// A theme may add a "styles" map: { "<selector>": { "<property>": "<value>" } }.
+// Nothing in it is passed through: every selector is parsed into a fixed
+// grammar and rebuilt, and every value is parsed into a fixed grammar for its
+// property and re-emitted from the parsed parts. Compiled rules are scoped to
+// the themed document (or the themed section) inside .vd-doc, so they can
+// never reach the toolbar, dialogs, banners outside the document, or anything
+// else outside .vd-doc. There are no URLs, no at-rules, no positioning, and
+// no way to hide document content (display:none only on ::before/::after).
+
+export const CALLOUT_STYLES = ['stripe', 'outline', 'soft'];
+
+const STYLE_LIMITS = { selectors: 100, selectorLen: 200, decls: 40, valueLen: 200 };
+
+// Classes that are document content. Viewer chrome (.vd-toolbar, .vd-dialog,
+// .vd-settings, .vd-external, ...) and in-document notices (.vd-banner,
+// .vd-unknown, .vd-ext-conflict, .vd-img-missing-box, .vd-src-btn) are not listed.
+const STYLE_CLASSES = new Set([
+  'vd-block', 'vd-section', 'vd-intro', 'vd-title', 'vd-body', 'vd-label', 'vd-child', 'vd-child-body', 'vd-items', 'vd-column',
+  'vd-callout', 'vd-cards', 'vd-metrics', 'vd-metric-grid', 'vd-metric', 'vd-metric-label', 'vd-metric-value', 'vd-metric-detail',
+  'vd-progress', 'vd-progress-list', 'vd-progress-item', 'vd-progress-label', 'vd-progress-value', 'vd-bar',
+  'vd-table', 'vd-table-scroll', 'vd-tabs', 'vd-tablist', 'vd-tab', 'vd-board', 'vd-compare', 'vd-timeline', 'vd-timeline-list',
+  'vd-event', 'vd-when', 'vd-what', 'vd-steps', 'vd-tree', 'vd-props', 'vd-prop', 'vd-details', 'vd-figure', 'vd-caption',
+  'vd-badge', 'vd-span', 'vd-highlight', 'vd-bold', 'vd-tip', 'vd-mermaid',
+]);
+const STYLE_TAGS = new Set(['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'a', 'strong', 'em', 'b', 'i', 'del', 'mark', 'code', 'pre', 'kbd',
+  'blockquote', 'hr', 'ul', 'ol', 'li', 'dl', 'dt', 'dd', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'img', 'figure', 'figcaption',
+  'details', 'summary', 'sup', 'sub']);
+// Exact-match attribute selectors only (never ^=, *=, $=, ~=, |=).
+const STYLE_ATTRS = {
+  'data-tone': ['note', 'info', 'tip', 'success', 'warning', 'danger'],
+  'data-block': null, // any lowercase word
+  'data-collapse': ['true', 'false'],
+  open: null,
+};
+const STYLE_PSEUDO_CLASSES = new Set(['first-child', 'last-child', 'only-child', 'hover', 'focus', 'focus-visible', 'nth-child(odd)', 'nth-child(even)']);
+
+const STYLE_VARS = new Set([
+  ...COLOR_TOKENS.map((k) => '--vd-' + k),
+  '--vd-shadow',
+  '--tone', '--tone-bg',
+]);
+const VAR_RE = /^var\((--[a-z0-9-]+)\)$/;
+
+function styleColor(v, { vars = true } = {}) {
+  const s = String(v).trim();
+  const low = s.toLowerCase();
+  if (low === 'transparent' || low === 'currentcolor') return low;
+  const m = VAR_RE.exec(low);
+  if (m) return vars && STYLE_VARS.has(m[1]) && m[1] !== '--vd-shadow' ? `var(${m[1]})` : null;
+  if (/^#[0-9a-f]{8}$/i.test(s) || /^#[0-9a-f]{4}$/i.test(s)) return low;
+  if (/^rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*(,\s*(0|1|0?\.\d{1,3}|\d{1,3}%)\s*)?\)$/i.test(s)) {
+    const nums = s.match(/\d{1,3}(?=[\s,)])/g).slice(0, 3);
+    if (nums.every((x) => +x <= 255)) return s.replace(/\s+/g, ' ');
+  }
+  const c = parseColor(s);
+  if (c) return hex(c);
+  if (CSS_NAMED_COLORS.has(low)) return low;
+  return null;
+}
+
+const STYLE_LENGTH_RE = /^(-?)(\d{1,4}(?:\.\d{1,3})?|\.\d{1,3})(px|em|rem|%|ch|vh|vw)?$/;
+function styleLength(v, { negative = false, max = 400, pct = true } = {}) {
+  const s = String(v).trim().toLowerCase();
+  if (s === 'auto' ) return null;
+  const m = STYLE_LENGTH_RE.exec(s);
+  if (!m) return null;
+  const n = parseFloat(m[2]);
+  const unit = m[3];
+  if (n !== 0 && !unit) return null;
+  if (m[1] && !negative) return null;
+  if (unit === '%' && !pct) return null;
+  const cap = unit === 'px' || !unit ? max : unit === '%' || unit === 'vw' || unit === 'vh' ? Math.min(100, max) : max / 16;
+  if (n > cap) return null;
+  return (m[1] ? '-' : '') + m[2] + (unit || '');
+}
+
+// Split a value on spaces outside parentheses.
+function splitTop(s) {
+  const out = [];
+  let depth = 0;
+  let cur = '';
+  for (const ch of s) {
+    if (ch === '(') depth++;
+    if (ch === ')') depth--;
+    if (depth < 0) return null;
+    if (/\s/.test(ch) && depth === 0) {
+      if (cur) out.push(cur);
+      cur = '';
+    } else cur += ch;
+  }
+  if (depth !== 0) return null;
+  if (cur) out.push(cur);
+  return out;
+}
+function splitCommas(s) {
+  const out = [];
+  let depth = 0;
+  let cur = '';
+  for (const ch of s) {
+    if (ch === '(') depth++;
+    if (ch === ')') depth--;
+    if (ch === ',' && depth === 0) {
+      out.push(cur.trim());
+      cur = '';
+    } else cur += ch;
+  }
+  out.push(cur.trim());
+  return out;
+}
+
+function gradient(s) {
+  const m = /^(linear|radial)-gradient\((.*)\)$/i.exec(s.trim());
+  if (!m) return null;
+  const args = splitCommas(m[2]);
+  if (args.length < 2 || args.length > 6 || args.some((a) => !a)) return null;
+  const out = [];
+  let i = 0;
+  if (m[1].toLowerCase() === 'linear' && /^(to (top|bottom|left|right)( (top|bottom|left|right))?|-?\d{1,3}(\.\d+)?deg)$/i.test(args[0])) {
+    out.push(args[0].toLowerCase().replace(/\s+/g, ' '));
+    i = 1;
+  }
+  if (args.length - i < 2) return null;
+  for (; i < args.length; i++) {
+    const parts = splitTop(args[i]);
+    if (!parts || parts.length > 2) return null;
+    const c = styleColor(parts[0]);
+    if (!c) return null;
+    let stop = '';
+    if (parts[1]) {
+      const l = styleLength(parts[1]);
+      if (l === null || !/%$/.test(l)) return null;
+      stop = ' ' + l;
+    }
+    out.push(c + stop);
+  }
+  return `${m[1].toLowerCase()}-gradient(${out.join(', ')})`;
+}
+
+function shadow(s) {
+  if (s.trim().toLowerCase() === 'none') return 'none';
+  if (/^var\(--vd-shadow\)$/i.test(s.trim())) return 'var(--vd-shadow)';
+  const list = splitCommas(s);
+  if (list.length > 3) return null;
+  const out = [];
+  for (const item of list) {
+    const parts = splitTop(item);
+    if (!parts) return null;
+    let inset = false;
+    if (parts[0] && parts[0].toLowerCase() === 'inset') {
+      inset = true;
+      parts.shift();
+    }
+    const color = parts.length ? styleColor(parts[parts.length - 1]) : null;
+    if (!color) return null;
+    const lens = parts.slice(0, -1);
+    if (lens.length < 2 || lens.length > 4) return null;
+    const ls = lens.map((l, k) => styleLength(l, { negative: k !== 2, max: 48, pct: false }));
+    if (ls.some((l) => l === null)) return null;
+    out.push((inset ? 'inset ' : '') + ls.join(' ') + ' ' + color);
+  }
+  return out.join(', ');
+}
+
+const BORDER_STYLES = ['solid', 'dashed', 'dotted', 'double', 'none'];
+function borderShort(s) {
+  const low = s.trim().toLowerCase();
+  if (low === 'none' || low === '0') return 'none';
+  const parts = splitTop(s);
+  if (!parts || parts.length > 3) return null;
+  let width = null;
+  let style = null;
+  let color = null;
+  for (const p of parts) {
+    const l = styleLength(p, { max: 16, pct: false });
+    if (l !== null && width === null) width = l;
+    else if (BORDER_STYLES.includes(p.toLowerCase()) && style === null) style = p.toLowerCase();
+    else if (styleColor(p) && color === null) color = styleColor(p);
+    else return null;
+  }
+  if (!width && !style && !color) return null;
+  return [width || '1px', style || 'solid', color || 'currentcolor'].join(' ');
+}
+
+function boxList(s, { negative = false, auto = false, max = 200 } = {}) {
+  const parts = splitTop(s);
+  if (!parts || !parts.length || parts.length > 4) return null;
+  const out = [];
+  for (const p of parts) {
+    if (auto && p.toLowerCase() === 'auto') {
+      out.push('auto');
+      continue;
+    }
+    const l = styleLength(p, { negative, max });
+    if (l === null) return null;
+    out.push(l);
+  }
+  return out.join(' ');
+}
+
+function keyword(list) {
+  return (s) => (list.includes(s.trim().toLowerCase()) ? s.trim().toLowerCase() : null);
+}
+
+// property -> { check(value, ctx) -> normalized | null, pseudoOnly? }
+const STYLE_PROPS = {
+  color: { check: (v) => styleColor(v) },
+  'background-color': { check: (v) => styleColor(v) },
+  background: { check: (v) => (v.trim().toLowerCase() === 'none' ? 'none' : styleColor(v) || gradient(v)) },
+  border: { check: borderShort },
+  'border-top': { check: borderShort },
+  'border-right': { check: borderShort },
+  'border-bottom': { check: borderShort },
+  'border-left': { check: borderShort },
+  'border-width': { check: (v) => boxList(v, { max: 16 }) },
+  'border-top-width': { check: (v) => styleLength(v, { max: 16, pct: false }) },
+  'border-right-width': { check: (v) => styleLength(v, { max: 16, pct: false }) },
+  'border-bottom-width': { check: (v) => styleLength(v, { max: 16, pct: false }) },
+  'border-left-width': { check: (v) => styleLength(v, { max: 16, pct: false }) },
+  'border-style': { check: (v) => { const p = splitTop(v); return p && p.length <= 4 && p.every((x) => BORDER_STYLES.includes(x.toLowerCase())) ? p.map((x) => x.toLowerCase()).join(' ') : null; } },
+  'border-color': { check: (v) => { const p = splitTop(v); const c = p && p.length <= 4 ? p.map((x) => styleColor(x)) : [null]; return c.every(Boolean) ? c.join(' ') : null; } },
+  'border-radius': { check: (v) => boxList(v, { max: 999 }) },
+  'box-shadow': { check: shadow },
+  padding: { check: (v) => boxList(v) },
+  margin: { check: (v) => boxList(v, { negative: true, auto: true, max: 160 }) },
+  gap: { check: (v) => boxList(v, { max: 160 }) },
+  'row-gap': { check: (v) => styleLength(v, { max: 160 }) },
+  'column-gap': { check: (v) => styleLength(v, { max: 160 }) },
+  'font-family': { check: (v) => parseFontList(v) },
+  'font-size': {
+    check: (v) => {
+      const k = keyword(['smaller', 'larger', 'small', 'medium', 'large'])(v);
+      if (k) return k;
+      const l = styleLength(v, { pct: true, max: 96 });
+      if (l === null) return null;
+      // never let a theme shrink text to nothing
+      const n = parseFloat(l);
+      const u = l.replace(/^[\d.]+/, '');
+      const min = u === 'px' ? 9 : u === '%' ? 60 : 0.6;
+      return n >= min ? l : null;
+    },
+  },
+  'font-weight': { check: (v) => parseWeight(v) },
+  'font-style': { check: keyword(['normal', 'italic']) },
+  'line-height': { check: (v) => (/^(normal|1(\.\d{1,2})?|2(\.0{1,2})?|[01]\.\d{1,2})$/.test(v.trim()) && parseFloat(v) >= 1 ? v.trim() : v.trim() === 'normal' ? 'normal' : null) },
+  'letter-spacing': { check: (v) => (v.trim().toLowerCase() === 'normal' ? 'normal' : styleLength(v, { negative: true, max: 8, pct: false })) },
+  'text-transform': { check: keyword(['none', 'uppercase', 'lowercase', 'capitalize']) },
+  'text-decoration': { check: keyword(['none', 'underline', 'line-through', 'underline dotted', 'underline dashed']) },
+  'text-align': { check: keyword(['left', 'right', 'center', 'justify', 'start', 'end']) },
+  'max-width': { check: (v) => (v.trim().toLowerCase() === 'none' ? 'none' : styleLength(v, { max: 2400 })) },
+  // display:none is allowed only on ::before / ::after (to drop a decoration such as an icon).
+  display: { check: (v, ctx) => { const k = v.trim().toLowerCase(); return ctx.pseudo ? (['none', 'inline', 'inline-block', 'block'].includes(k) ? k : null) : null; } },
+  // content: a short plain string (quotes optional in JSON), only on ::before / ::after. No attr(), url(), counters.
+  content: {
+    pseudoOnly: true,
+    check: (v, ctx) => {
+      if (!ctx.pseudo) return null;
+      let s = v.trim();
+      if (s.toLowerCase() === 'none' || s === '""' || s === "''") return s.toLowerCase() === 'none' ? 'none' : '""';
+      const q = /^"([^"]*)"$/.exec(s) || /^'([^']*)'$/.exec(s);
+      if (q) s = q[1];
+      if (!s || [...s].length > 8) return null;
+      // letters, digits, spaces, punctuation and symbols; never CSS syntax characters
+      if (!/^[\p{L}\p{N}\p{P}\p{S} ]+$/u.test(s) || /[\\"'<>{};@\/]/.test(s)) return null;
+      return cssString(s);
+    },
+  },
+};
+for (const side of ['top', 'right', 'bottom', 'left']) {
+  STYLE_PROPS['padding-' + side] = { check: (v) => styleLength(v, { max: 200 }) };
+  STYLE_PROPS['margin-' + side] = { check: (v) => (v.trim().toLowerCase() === 'auto' ? 'auto' : styleLength(v, { negative: true, max: 160 })) };
+}
+export const STYLE_PROPERTIES = Object.keys(STYLE_PROPS);
+
+// Parse one compound selector (e.g. .vd-callout[data-tone="danger"]) and rebuild it.
+function parseCompound(src) {
+  let s = src;
+  let out = '';
+  let pseudo = null;
+  const tag = /^[a-z][a-z0-9]*/.exec(s);
+  if (tag) {
+    if (!STYLE_TAGS.has(tag[0])) return { error: `element "${tag[0]}" is not a document element` };
+    out += tag[0];
+    s = s.slice(tag[0].length);
+  }
+  let any = !!tag;
+  while (s) {
+    let m;
+    if ((m = /^\.([A-Za-z][\w-]*)/.exec(s))) {
+      const c = m[1];
+      if (!STYLE_CLASSES.has(c) && !/^vd-cw-[a-z][a-z0-9-]{0,31}$/.test(c)) return { error: `class ".${c}" is not a document block class` };
+      out += '.' + c;
+    } else if ((m = /^\[([a-z-]+)(?:="([\w-]+)")?\]/.exec(s))) {
+      const name = m[1];
+      if (!(name in STYLE_ATTRS)) return { error: `attribute [${name}] is not allowed` };
+      const allowed = STYLE_ATTRS[name];
+      if (name === 'open') {
+        if (m[2] !== undefined) return { error: '[open] takes no value' };
+        out += '[open]';
+      } else {
+        if (m[2] === undefined) return { error: `[${name}] needs an exact value, [${name}="..."]` };
+        if (allowed ? !allowed.includes(m[2]) : !/^[a-z][a-z0-9-]{0,31}$/.test(m[2])) return { error: `[${name}="${m[2]}"] is not an allowed value` };
+        out += `[${name}="${m[2]}"]`;
+      }
+    } else if ((m = /^::(before|after)/.exec(s))) {
+      pseudo = m[1];
+      out += '::' + pseudo;
+      s = s.slice(m[0].length);
+      if (s) return { error: 'nothing may follow ::before or ::after' };
+      break;
+    } else if ((m = /^:([a-z-]+(?:\((?:odd|even)\))?)/.exec(s))) {
+      if (!STYLE_PSEUDO_CLASSES.has(m[1])) return { error: `pseudo-class ":${m[1]}" is not allowed` };
+      out += ':' + m[1];
+    } else {
+      return { error: `unexpected "${s.slice(0, 12)}"` };
+    }
+    any = true;
+    s = s.slice(m[0].length);
+  }
+  if (!any) return { error: 'empty selector' };
+  return { out, pseudo };
+}
+
+// Parse a selector list; returns rebuilt selectors with a flag for the root
+// (.vd-doc on its own) and whether the target is a pseudo-element.
+export function parseStyleSelector(sel) {
+  if (typeof sel !== 'string') return { error: 'selector must be a string' };
+  const s = sel.trim().replace(/\s+/g, ' ');
+  if (!s || s.length > STYLE_LIMITS.selectorLen) return { error: 'selector is empty or too long' };
+  if (/[^A-Za-z0-9 ._#>:,\[\]="()-]/.test(s)) return { error: 'selector has characters that are not allowed' };
+  const list = s.split(',').map((x) => x.trim());
+  if (list.length > 6 || list.some((x) => !x)) return { error: 'bad selector list' };
+  const out = [];
+  for (const one of list) {
+    if (one === '.vd-doc' || one === ':root') {
+      out.push({ root: true, sel: '', pseudo: null });
+      continue;
+    }
+    const pieces = one.replace(/\s*>\s*/g, ' > ').split(' ').filter((x) => x !== '');
+    const rebuilt = [];
+    let pseudo = null;
+    for (let i = 0; i < pieces.length; i++) {
+      const p = pieces[i];
+      if (p === '>' ) {
+        if (i === 0 || i === pieces.length - 1 || pieces[i - 1] === '>') return { error: 'bad child combinator' };
+        rebuilt.push('>');
+        continue;
+      }
+      if (p === '.vd-doc' && i === 0) continue; // ".vd-doc .x" is the same as ".x"
+      const c = parseCompound(p);
+      if (c.error) return { error: c.error };
+      if (c.pseudo && i !== pieces.length - 1) return { error: '::before/::after must be last' };
+      pseudo = c.pseudo;
+      rebuilt.push(c.out);
+    }
+    if (!rebuilt.length) return { error: 'empty selector' };
+    out.push({ root: false, sel: rebuilt.join(' '), pseudo });
+  }
+  const pseudo = out[0].pseudo;
+  if (out.some((o) => !!o.pseudo !== !!pseudo || o.root !== out[0].root)) return { error: 'a selector list must target the same kind of thing' };
+  return { list: out, pseudo: !!pseudo };
+}
+
+function validateStyles(raw, warn) {
+  const rules = [];
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    warn(`"styles" must be an object of selectors`);
+    return rules;
+  }
+  const entries = Object.entries(raw);
+  if (entries.length > STYLE_LIMITS.selectors) warn(`"styles": more than ${STYLE_LIMITS.selectors} selectors; the extra ones are ignored`);
+  for (const [sel, decls] of entries.slice(0, STYLE_LIMITS.selectors)) {
+    const p = parseStyleSelector(sel);
+    if (p.error) {
+      warn(`styles selector "${sel.slice(0, 80)}" ignored: ${p.error}`);
+      continue;
+    }
+    if (!decls || typeof decls !== 'object' || Array.isArray(decls)) {
+      warn(`styles "${sel}": must be an object of properties; ignored`);
+      continue;
+    }
+    const out = [];
+    const dentries = Object.entries(decls);
+    if (dentries.length > STYLE_LIMITS.decls) warn(`styles "${sel}": more than ${STYLE_LIMITS.decls} properties; the extra ones are ignored`);
+    for (const [prop, val] of dentries.slice(0, STYLE_LIMITS.decls)) {
+      const name = prop.toLowerCase();
+      const def = Object.prototype.hasOwnProperty.call(STYLE_PROPS, name) ? STYLE_PROPS[name] : null;
+      if (!def) {
+        warn(`styles "${sel}": property "${prop.slice(0, 40)}" is not allowed; ignored`);
+        continue;
+      }
+      if (typeof val !== 'string' && typeof val !== 'number') {
+        warn(`styles "${sel}": ${name} must be a string; ignored`);
+        continue;
+      }
+      const v = String(val);
+      if (v.length > STYLE_LIMITS.valueLen || /[;{}\\<>@]|\/\*|\*\/|url\s*\(|image|expression|attr\s*\(|element\s*\(|javascript/i.test(v)) {
+        warn(`styles "${sel}": ${name} "${v.slice(0, 60)}" is not allowed; ignored`);
+        continue;
+      }
+      if (name === 'content' && !p.list.every((o) => o.pseudo)) {
+        warn(`styles "${sel}": content is only allowed on ::before or ::after; ignored`);
+        continue;
+      }
+      const norm = p.list.every((o) => def.check(v, { pseudo: !!o.pseudo }) !== null) ? def.check(v, { pseudo: p.pseudo }) : null;
+      if (norm === null || norm === undefined) {
+        warn(`styles "${sel}": ${name} "${v.slice(0, 60)}" is not an allowed value${name === 'display' && !p.pseudo ? ' (display is only allowed on ::before or ::after)' : ''}; ignored`);
+        continue;
+      }
+      out.push([name, norm]);
+    }
+    if (out.length) rules.push({ selector: sel, targets: p.list, decls: out });
+  }
+  return rules;
 }
 
 // ---- resolution (§9.3) ---------------------------------------------------------
