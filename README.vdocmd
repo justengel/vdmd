@@ -265,7 +265,6 @@ npm install
 npm run build            # dist/: viewer, lite viewer, sample pages
 npm run bundle           # dist/: vdocmd-windows.zip, vdocmd-unix.tar.gz
 npm test                 # vitest
-pdt check                # decision records (decisions/)
 ```
 
 The hosted site is `node scripts/build-viewer.js --site-url https://vdocmd.com/ --local-extensions opt-in` (the Pages workflow), which adds the homepage (`pages/index.vdocmd`), the web app files and `ext/`. `--theme FILE` inlines a theme into every page. Pushing a `v*` tag attaches the bundles to a GitHub Release.
@@ -288,15 +287,14 @@ vdocmd ext pack DIR | ext add DIR-or-FILE [--replace] | ext list | ext remove NA
 
 ::: details
 ### Known limitations
-- The full single-file viewer (and `vdocmd open` pages) is about 5.9 MB, almost all inlined Mermaid.
+- On [vdocmd.com](https://vdocmd.com/) and the installed web app, `vdocmd-viewer.html` is about 393 KB (about 136 KB gzipped) and loads the 5.8 MB Mermaid bundle only when a document contains a diagram. The standalone offline viewer and `vdocmd open` pages are about 5.9 MB, because they inline Mermaid so one HTML file works with no network.
 - Local extensions: `vdocmd open` embeds them; the Windows fast launcher, `vdocmd.ps1` and `vdocmd.sh` don't yet.
 - Container queries need a 2023+ browser. No VS Code preview yet.
-- jsdom has no layout engine: DOM structure and behaviour are tested, visual layout and Mermaid drawing are not.
 :::
 
 ::: details
 ### Decisions, contributing, license
-[`decisions/`](decisions/) records the design rationale with [pinned-decision-tests](https://github.com/justengel/pinned-decision-tests) (`pdt`): the rule, why, and the rejected alternatives. Most are unconfirmed proposals (`decided_by = "agent"`). See [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md).
+[`decisions/`](decisions/) records the design rationale with [pinned-decision-tests](https://github.com/justengel/pinned-decision-tests) (`pdt`): the rule, why, and the rejected alternatives. `pdt check` verifies them. Most are unconfirmed proposals (`decided_by = "agent"`). See [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md).
 :::
 
 [MIT](LICENSE)
