@@ -255,7 +255,7 @@ Right column.
 :::
 ~~~
 
-Aliases: note = callout note; info = callout info; tip = callout tip; success = callout success; warning = callout warning; danger = callout danger; alert = callout; admonition = callout.
+Aliases: note = callout note; info = callout info; tip = callout tip; success = callout success; warning = callout warning; danger = callout danger; error = callout danger; critical = callout danger; alert = callout; admonition = callout.
 
 ## Hidden header
 
@@ -348,13 +348,13 @@ A ::: name with a hyphen is an extension block. Props are key=value on the opene
 
 ### vd-chart 0.3.0 (built-in)
 
-Charts (bar, line, area, scatter, stacked bar, pie) from the first table in the block, with a Chart / Table toggle. The table stays readable as plain Markdown.
+Charts (bar, line, area, scatter, stacked bar, pie) from the first table in the block, with a small Show table / Show chart button. The table stays readable as plain Markdown.
 
 - kind = bar \| line \| area \| scatter \| stacked \| pie; default bar: bar: one horizontal bar per row (grouped when y names several columns); line and area: one point per row; scatter: numeric x against y; stacked: one stacked bar per row; pie: x labels, first y column values
 - x (string): label column, or the number column for scatter (default: the first column)
 - y (string): one or more value columns, separated by commas (default: the first numeric column)
 - height (integer 120-600); default 220: line, area and scatter chart height in pixels
-- table (boolean); default true: Chart / Table toggle; table=false shows only the chart
+- table (boolean); default true: Show table / Show chart button; table=false shows only the chart
 
 ~~~text
 ::: vd-chart kind=line x=Month y=Revenue,Margin

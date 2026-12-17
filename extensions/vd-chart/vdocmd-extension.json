@@ -2,7 +2,7 @@
   "name": "vd-chart",
   "version": "0.3.0",
   "vdocmdApi": 2,
-  "description": "Charts (bar, line, area, scatter, stacked bar, pie) from the first table in the block, with a Chart / Table toggle. The table stays readable as plain Markdown.",
+  "description": "Charts (bar, line, area, scatter, stacked bar, pie) from the first table in the block, with a small Show table / Show chart button. The table stays readable as plain Markdown.",
   "example": "::: vd-chart kind=line x=Month y=Revenue,Margin\n### Revenue and margin\n\n| Month | Revenue | Margin |\n|---|---|---|\n| Jan | 120 | 30 |\n| Feb | 135 | 34 |\n| Mar | 150 | 41 |\n:::",
   "entry": "vd-chart.js",
   "style": "vd-chart.css",
@@ -42,7 +42,7 @@
     "table": {
       "type": "boolean",
       "default": true,
-      "description": "Chart / Table toggle; table=false shows only the chart"
+      "description": "Show table / Show chart button; table=false shows only the chart"
     }
   },
   "body": [

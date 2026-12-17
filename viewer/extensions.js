@@ -542,10 +542,11 @@ function mountFrame(el, body, entry, block, reg) {
 
 // Mounts every ready extension block of a rendered document. blocks is
 // render().extensions (plain data). onWarn(w) reports W602.
-// Chart / Table toggle (manifest tableView, SPEC `14.7): the block's own
+// Table view (manifest tableView, SPEC `14.7): the block's own
 // sanitized body (a copy taken before the extension ran) becomes a table view
 // that the viewer makes searchable and sortable. Nothing from the extension
-// goes into it.
+// goes into it. One small "Show table" / "Show chart" button in the top-right
+// corner of the block switches between the two (Justin's decision, Dec 17, 2026).
 let viewSeq = 0;
 function addTableView(el, body, saved, enhanceTable) {
   const wrap = document.createElement('div');
@@ -556,34 +557,34 @@ function addTableView(el, body, saved, enhanceTable) {
   t.setAttribute('data-search', 'true');
   for (const n of saved) t.appendChild(n);
   wrap.appendChild(t);
-  const bar = document.createElement('div');
-  bar.className = 'vd-ext-views';
-  bar.setAttribute('role', 'group');
-  bar.setAttribute('aria-label', 'View');
   const id = 'vd-ext-view-' + ++viewSeq;
   wrap.id = id;
   const chartParts = Array.from(body.childNodes);
-  const mk = (label, on) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'vd-ext-view';
-    b.textContent = label;
-    b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    b.setAttribute('aria-controls', id);
-    return b;
+  // a copy of the title (or of the chart's own text, when untitled) names the
+  // button, so several charts on one page stay apart for screen readers
+  const nameSrc = el.querySelector(':scope > .vd-ext-title') || body;
+  const name = String(nameSrc.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'vd-ext-view';
+  btn.setAttribute('aria-pressed', 'false');
+  btn.setAttribute('aria-controls', id);
+  let table = false;
+  const show = (t) => {
+    table = t;
+    const label = t ? 'Show chart' : 'Show table';
+    btn.textContent = label;
+    if (name) btn.setAttribute('aria-label', label + ': ' + name);
+    btn.setAttribute('aria-pressed', String(t));
+    wrap.hidden = !t;
+    for (const n of chartParts) if (n.nodeType === 1) n.hidden = t;
+    el.setAttribute('data-ext-view', t ? 'table' : 'chart');
   };
-  const bc = mk('Chart', true);
-  const bt = mk('Table', false);
-  const show = (table) => {
-    bc.setAttribute('aria-pressed', String(!table));
-    bt.setAttribute('aria-pressed', String(table));
-    wrap.hidden = !table;
-    for (const n of chartParts) if (n.nodeType === 1) n.hidden = table;
-  };
-  bc.addEventListener('click', () => show(false));
-  bt.addEventListener('click', () => show(true));
-  bar.append(bc, bt);
-  body.insertBefore(bar, body.firstChild);
+  btn.addEventListener('click', () => show(!table));
+  show(false);
+  // top-right corner of the block: in the title row when there is a title,
+  // else in a slim strip kept clear above the chart or table
+  el.insertBefore(btn, el.firstChild);
   body.appendChild(wrap);
   try { if (enhanceTable) enhanceTable(wrap); } catch { /* the plain table still shows */ }
   el.setAttribute('data-ext-views', 'chart table');

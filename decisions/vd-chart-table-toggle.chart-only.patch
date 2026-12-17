@@ -8,6 +8,6 @@ index ecf5f02..f00a593 100644
        "type": "boolean",
 -      "default": true,
 +      "default": false,
-       "description": "Chart / Table toggle; table=false shows only the chart"
+       "description": "Show table / Show chart button; table=false shows only the chart"
      }
    },

@@ -418,6 +418,6 @@ Full control; needs one more on-call engineer.
 | Q3 | 1.4 | 15 |
 :::
 
-Kinds: bar, line, area, scatter, stacked, pie. y= takes one or more columns; the block gets a Chart / Table toggle unless you write table=false.
+Kinds: bar, line, area, scatter, stacked, pie. y= takes one or more columns; the block gets a small Show table / Show chart button in its top-right corner unless you write table=false.
 
 [^1]: Measured over the last 30 days on the production primary.

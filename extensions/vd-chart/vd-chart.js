@@ -10,7 +10,7 @@
 // (pie uses the first). It reads only the parsed table it is given and builds
 // its output with ui.h() and ui.svg(); the vdocmd core sanitizes that output and
 // puts it in the block's closed shadow root. No DOM access, no network, no
-// storage, no globals. The core adds the Chart / Table toggle (prop table).
+// storage, no globals. The core adds the Show table / Show chart button (prop table).
 
 const NUM_RE = /^[^\d.+-]*([+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|[+-]?\.\d+)/;
 

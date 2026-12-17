@@ -809,11 +809,21 @@ body { line-height: var(--vd-lh); }
 }
 .vd-img-missing-box strong { color: var(--vd-text); }
 .vd-img-missing-box span { font-size: .9em; overflow-wrap: anywhere; }
-/* Chart / Table toggle on extension blocks with a table view (SPEC §14.7) */
-.vd-ext-views { display: inline-flex; gap: 0; margin: 0 0 8px; border: 1px solid var(--vd-border); border-radius: var(--vd-radius, 6px); overflow: hidden; }
-.vd-ext-view { font: inherit; font-size: .85em; padding: 4px 12px; min-height: 32px; border: 0; background: transparent; color: var(--vd-muted); cursor: pointer; }
-.vd-ext-view + .vd-ext-view { border-left: 1px solid var(--vd-border); }
-.vd-ext-view[aria-pressed="true"] { background: var(--vd-accent-soft, var(--vd-surface-2)); color: var(--vd-text); font-weight: 600; }
+/* Small "Show table" / "Show chart" button in the top-right corner of extension
+   blocks with a table view (SPEC §14.7). With a title it sits in the title row;
+   without one a slim strip above the chart or table keeps it clear of them. */
+.vd-ext:has(> .vd-ext-view) { position: relative; }
+.vd-ext > .vd-ext-view {
+  position: absolute; top: 8px; right: 10px; z-index: 1;
+  font: inherit; font-size: .75rem; line-height: 1.3; padding: 2px 8px; min-height: 24px;
+  border: 1px solid var(--vd-border); border-radius: 6px; background: var(--vd-bg);
+  color: var(--vd-muted); cursor: pointer; white-space: nowrap;
+}
+.vd-ext > .vd-ext-view:hover { color: var(--vd-text); border-color: var(--vd-muted); }
+.vd-ext > .vd-ext-view:focus-visible { outline: 2px solid var(--vd-accent); outline-offset: 1px; }
+.vd-ext:has(> .vd-ext-view) > .vd-ext-title { padding-right: 6.5rem; min-height: 24px; }
+.vd-ext:has(> .vd-ext-view):not(:has(> .vd-ext-title)) { padding-top: 36px; }
+@media (pointer: coarse) { .vd-ext > .vd-ext-view { min-height: 28px; padding: 3px 10px; } }
 .vd-ext-tableview[hidden], .vd-ext [hidden] { display: none !important; }
 
 .vd-ext-conflict{margin:.5rem 0 .25rem;padding:.5rem .75rem;border:1px solid var(--vd-warning,#9a6700);border-left-width:4px;border-radius:6px;background:color-mix(in srgb,var(--vd-warning,#9a6700) 10%,transparent);font-size:.9em}

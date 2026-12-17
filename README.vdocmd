@@ -174,7 +174,7 @@ The viewer opens `.md` files as well, and any `:::` blocks or spans inside them 
 | A block | Structure | `::: cards cols=2` … `:::`. Options are `key=value`; the first bare word is the block (`::: cards` = `::: block=cards`). Only flags (`search`, `collapse`, `open`) and a callout tone may be bare. |
 | A title | Structure | A heading on the first body line (`### Freeze window`). Nothing on the opener is ever rendered. |
 | Children (cards, tabs, compare, board) | Structure | Each heading at the level of the first heading starts a child, or `+++ Label` lines (then every heading is content). Content before the first child is an intro. |
-| Callout | Blocks | `::: callout warning` (tones: note, info, tip, success, warning, danger). No tone is a plain note. `::: warning` is an alias. |
+| Callout | Blocks | `::: callout warning` (tones: note, info, tip, success, warning, danger). No tone is a plain note. `::: warning` is an alias. `::: error` and `::: critical` are aliases of `::: callout danger`. |
 | Metrics | Blocks | `- Label: value [delta]{…} vs Q3`, or `+++ Label` tiles: value line, then one detail row per line |
 | Properties | Blocks | `::: props` with `- Key: value` items. A `Key: Value` paragraph elsewhere is just text. |
 | Chart | Blocks | `::: vd-chart kind=bar\|line\|area\|scatter\|stacked\|pie x=Col y=Col,Col` around a Markdown table |
@@ -250,7 +250,7 @@ A document can name a theme; it can never supply CSS. A theme is a `NAME.theme.j
 
 ::: details
 ### Extensions
-An extension block is a `:::` block whose name has a hyphen. The built-in `vd-chart` draws bar, line, area, scatter, stacked bar and pie charts from a Markdown table, with a Chart / Table toggle ([extensions/vd-chart](extensions/vd-chart/README.md)):
+An extension block is a `:::` block whose name has a hyphen. The built-in `vd-chart` draws bar, line, area, scatter, stacked bar and pie charts from a Markdown table, with a small **Show table** / **Show chart** button in the top-right corner ([extensions/vd-chart](extensions/vd-chart/README.md)):
 
 ~~~
 ::: vd-chart kind=line x=Month y=Revenue,Margin

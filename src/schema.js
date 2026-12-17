@@ -16,7 +16,8 @@ export const CHILD_BLOCKS = new Set(['cards', 'tabs', 'compare', 'board']);
 // Callout tones (§6). No tone = a plain note.
 export const TONES = ['note', 'info', 'tip', 'success', 'warning', 'danger'];
 
-// ::: note|info|tip|success|warning|danger = callout X; alert|admonition = callout.
+// ::: note|info|tip|success|warning|danger = callout X; alert|admonition = callout;
+// error|critical = callout danger (Justin's decision, Dec 17, 2026).
 export const ALIASES = {
   note: 'note',
   info: 'info',
@@ -24,6 +25,8 @@ export const ALIASES = {
   success: 'success',
   warning: 'warning',
   danger: 'danger',
+  error: 'danger',
+  critical: 'danger',
   alert: null,
   admonition: null,
 };
@@ -110,6 +113,11 @@ export function spacingOf(b) {
   if (b.childBlock) return 'children';
   return 'compact';
 }
+
+// Tone words that mean another tone: error and critical are danger.
+export const TONE_ALIASES = { error: 'danger', critical: 'danger' };
+const canonTone = (v) => (Object.hasOwn(TONE_ALIASES, v) ? TONE_ALIASES[v] : v);
+const isToneWord = (v) => TONES.includes(v) || Object.hasOwn(TONE_ALIASES, v);
 
 export function blockType(name) {
   if (BLOCKS[name]) return { type: name, aliasTone: null, known: true, alias: false };
@@ -272,7 +280,7 @@ export function classifyTokens(type, known, toks) {
       continue;
     }
     if (flags.has(lw)) opts.push({ key: lw, value: true, flag: true });
-    else if (type === 'callout' && TONES.includes(lw)) opts.push({ key: 'tone', value: lw, flag: false, bareTone: true });
+    else if (type === 'callout' && isToneWord(lw)) opts.push({ key: 'tone', value: canonTone(lw), flag: false, bareTone: true });
     else {
       const keys = optionsAccepting(type, w);
       if (keys.length) bareValues.push({ word: w, keys });
@@ -329,7 +337,9 @@ export function validateOptions(type, known, aliasTone, opts, warn) {
         break;
       }
       case 'enum': {
-        const v = String(raw).toLowerCase();
+        let v = String(raw).toLowerCase();
+        // tone=error and tone=critical mean danger
+        if (type === 'callout' && o.key === 'tone') v = canonTone(v);
         if (spec.values.includes(v)) resolved[o.key] = v;
         else warn('W204', `invalid value "${raw}" for ${o.key} (expected ${spec.values.join('|')}); default used`);
         // the callout tone is canonical as a bare word right after the name

@@ -258,7 +258,7 @@ Known overlaps outside GFM: Hugo uses `+++` lines to fence TOML front matter at 
 ## 6. Callouts
 
 - The name is `callout`. `alert` and `admonition` are accepted, and `fmt` rewrites them.
-- **The tone is optional.** `::: callout warning` is **canonical**. `::: callout tone=warning` also works, and `::: warning` is an alias. With **no tone**, the callout is a plain note in neutral colors with no tone icon.
+- **The tone is optional.** `::: callout warning` is **canonical**. `::: callout tone=warning` also works, and `::: warning` is an alias. `error` and `critical` are aliases of `danger` (`::: error`, `::: critical`, `::: callout error`, `::: callout critical`, `tone=error`, `tone=critical`); `fmt` writes `::: callout danger`. With **no tone**, the callout is a plain note in neutral colors with no tone icon.
 - The tones are `note`, `info`, `tip`, `success`, `warning` and `danger`. This set matches GitHub alerts plus Docusaurus and VitePress.
 - The title is a heading on the first body line, or `+++ Title`, the same as Quarto callouts. With no title, the callout shows only the body.
 - `collapse` makes the title a click-to-expand summary. With no title, the summary is the tone name, or "Note" if there is no tone.
@@ -832,7 +832,7 @@ section   cols=auto|1-4 theme=NAME density=compact|comfortable|spacious style=NA
                                                              cols= puts direct children side by side (title spans)
 PHONES   cards and metrics: cols= is a maximum, at most 2 per row; mobile=scroll = one swipeable row;
          section cols= stacks to one column
-ALIASES  ::: note|info|tip|success|warning|danger = callout X; alert|admonition = callout
+ALIASES  ::: note|info|tip|success|warning|danger = callout X; error|critical = callout danger; alert|admonition = callout
 BADGE    [Done]{.badge .green}   [Draft]{.badge}    its own line, no "Status:" label; look = theme tokens
 COLOR    [text]{.red}   COLOR = any CSS named color; core red|green|yellow|blue|purple|gray = theme tokens (amber = yellow)
 BUILTIN  badge, the color names, bold, highlight, up, down, flat (plus theme-defined class words)
@@ -941,7 +941,7 @@ An extension never replaces a built-in or another installed extension with the s
 
 ### 14.9 Table view
 
-A manifest may name a boolean prop in `tableView` (vd-chart: `table`, default `true`). A block whose body has a table then gets a **Chart / Table** toggle; the table view is the viewer's own filterable table built from the body, never from extension output. `table=false` shows only the extension's output.
+A manifest may name a boolean prop in `tableView` (vd-chart: `table`, default `true`). A block whose body has a table then gets a small **Show table** button in its top-right corner, which becomes **Show chart** while the table is shown; the table view is the viewer's own filterable table built from the body, never from extension output. `table=false` shows only the extension's output.
 
 ### 14.10 Hidden header (decided by Justin, Dec 15, 2026)
 
