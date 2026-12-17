@@ -20,5 +20,5 @@
       "accept": { "text/x-vdocmd": [".vdocmd"] }
     }
   ],
-  "launch_handler": { "client_mode": "navigate-existing" }
+  "launch_handler": { "client_mode": "navigate-new" }
 }

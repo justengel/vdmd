@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { buildViewer } from '../scripts/build-viewer.js';
 import { createHash } from 'node:crypto';
-import { siblingReferences, handleLaunch, openHandle, createWatcher } from '../viewer/pwa.js';
+import { siblingReferences, handleLaunch, openHandle, createWatcher, initPwa, LS_INSTALL_DISMISSED } from '../viewer/pwa.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 // own output folder: other test files rebuild dist/ in parallel
@@ -41,7 +41,8 @@ describe('hosted web app manifest', () => {
   });
   it('registers .vdocmd files with the viewer (file_handlers, MIME key)', () => {
     expect(manifest().file_handlers).toEqual([{ action: './vdocmd-viewer.html', accept: { 'text/x-vdocmd': ['.vdocmd'] } }]);
-    expect(['navigate-existing', 'focus-existing']).toContain(manifest().launch_handler.client_mode);
+    // each double-clicked file opens its own tab/view instead of replacing the open document
+    expect(manifest().launch_handler.client_mode).toBe('navigate-new');
   });
   it('ships 192 and 512 icons, including maskable', () => {
     const icons = manifest().icons;
@@ -223,5 +224,86 @@ describe('live reload watcher', () => {
     await w.check();
     expect(changes).toEqual([2]);
     w.stop();
+  });
+});
+
+
+// Fake hosted page for initPwa: records window listeners and the launchQueue consumer.
+function fakeHostedPage(stored = {}) {
+  const listeners = {};
+  const store = { ...stored };
+  const hint = { hidden: true, querySelector: () => null };
+  const doc = {
+    visibilityState: 'visible',
+    querySelector: (sel) => (sel === 'link[rel="manifest"]' ? { getAttribute: () => 'manifest.webmanifest' } : null),
+    getElementById: (id) => (id === 'vd-install-hint' ? hint : null),
+    addEventListener: () => {},
+  };
+  let consumer = null;
+  const win = {
+    location: { protocol: 'https:', href: 'https://vdocmd.com/vdocmd-viewer.html' },
+    navigator: {},
+    addEventListener: (t, f) => { (listeners[t] ||= []).push(f); },
+    launchQueue: { setConsumer: (fn) => { consumer = fn; } },
+    matchMedia: () => ({ matches: false }),
+    setInterval: () => 1,
+    clearInterval: () => {},
+  };
+  const shown = [];
+  initPwa({
+    showFile: async (file) => { shown.push(file.name); },
+    lsGet: (k) => (k in store ? store[k] : null),
+    lsSet: (k, v) => { if (v === null) delete store[k]; else store[k] = v; },
+    doc, win,
+  });
+  const fire = (t, e = {}) => { for (const f of listeners[t] || []) f(e); };
+  const offerInstall = () => fire('beforeinstallprompt', { preventDefault() {} });
+  return { hint, store, shown, fire, offerInstall, launch: (params) => consumer(params) };
+}
+
+describe('install hint stays hidden once the web app is installed', () => {
+  const handle = { kind: 'file', name: 'todo.vdocmd', getFile: async () => ({ name: 'todo.vdocmd', lastModified: 5 }) };
+  const tick = () => new Promise((r) => setTimeout(r, 0));
+
+  it('shows the hint when the browser offers installation and nothing is remembered', () => {
+    const p = fakeHostedPage();
+    p.offerInstall();
+    expect(p.hint.hidden).toBe(false);
+  });
+  it('remembers appinstalled in localStorage, so a later offer (e.g. in browser-tab mode) does not show the hint', () => {
+    const p = fakeHostedPage();
+    p.offerInstall();
+    p.fire('appinstalled');
+    expect(p.hint.hidden).toBe(true);
+    expect(p.store[LS_INSTALL_DISMISSED]).toBe('1');
+    p.offerInstall();
+    expect(p.hint.hidden).toBe(true);
+    const again = fakeHostedPage(p.store);
+    again.offerInstall();
+    expect(again.hint.hidden).toBe(true);
+  });
+  it('treats a file launched through launchQueue as installed: hides the hint and remembers it', async () => {
+    const p = fakeHostedPage();
+    p.offerInstall();
+    expect(p.hint.hidden).toBe(false);
+    await p.launch({ files: [handle] });
+    await tick();
+    expect(p.shown).toEqual(['todo.vdocmd']);
+    expect(p.hint.hidden).toBe(true);
+    expect(p.store[LS_INSTALL_DISMISSED]).toBe('1');
+    // browser-tab mode: the browser offers installation again later
+    p.offerInstall();
+    expect(p.hint.hidden).toBe(true);
+    const again = fakeHostedPage(p.store);
+    again.offerInstall();
+    expect(again.hint.hidden).toBe(true);
+  });
+  it('does not remember a launch without files', async () => {
+    const p = fakeHostedPage();
+    await p.launch({ files: [] });
+    await p.launch({});
+    expect(p.store[LS_INSTALL_DISMISSED]).toBeUndefined();
+    p.offerInstall();
+    expect(p.hint.hidden).toBe(false);
   });
 });

@@ -147,11 +147,24 @@ export function initPwa({ showFile, lsGet, lsSet, doc = document, win = window }
     else watcher.stop();
   }
 
-  // double-click / "Open with" through the installed web app
+  // Remember that the web app is installed, so the install hint never comes
+  // back. Switching the installed app to open in browser tabs can make the
+  // browser offer installation again, and then the hint would reappear.
+  function markInstalled() {
+    lsSet(LS_INSTALL_DISMISSED, '1');
+    const h = doc.getElementById('vd-install-hint');
+    if (h) h.hidden = true;
+  }
+
+  // double-click / "Open with" through the installed web app. A launched file
+  // means the app is installed, even when it opens in a browser tab.
   if (win.launchQueue && typeof win.launchQueue.setConsumer === 'function') {
-    win.launchQueue.setConsumer((params) => handleLaunch(params, async (file, handle) => {
-      await showFile(file, handle, file.name, { launched: true });
-    }).catch(() => showNotice('Could not read the file that was opened.')));
+    win.launchQueue.setConsumer((params) => {
+      if (params && params.files && params.files.length) markInstalled();
+      return handleLaunch(params, async (file, handle) => {
+        await showFile(file, handle, file.name, { launched: true });
+      }).catch(() => showNotice('Could not read the file that was opened.'));
+    });
   }
 
   // Open button: keep a handle when the browser supports it
@@ -201,7 +214,7 @@ export function initPwa({ showFile, lsGet, lsSet, doc = document, win = window }
     if (!hint || isStandalone(win) || lsGet(LS_INSTALL_DISMISSED)) return;
     hint.hidden = false;
   });
-  win.addEventListener('appinstalled', () => { deferred = null; if (hint) hint.hidden = true; });
+  win.addEventListener('appinstalled', () => { deferred = null; markInstalled(); });
   if (hint) {
     const installBtn = hint.querySelector('[data-vd-install]');
     const closeBtn = hint.querySelector('[data-vd-install-dismiss]');

@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+
+- Installed web app: each `.vdocmd` file opened by double-click now opens in its own tab or view (`launch_handler` `client_mode: "navigate-new"`) instead of replacing the document already open. The install hint no longer comes back after the app is installed, including when the app is set to open in browser tabs: installing it, or opening a file through it, is remembered in the browser. The Install docs explain how to switch the app from a separate window to browser tabs.
+
 ## [0.3.0] - 2026-12-17
 
 ### Added

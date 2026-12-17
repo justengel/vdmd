@@ -68,6 +68,8 @@ This becomes a kanban board, a horizontal sprint timeline and a bar chart, as in
 2. Click **Install** in the address bar.
 3. Double-click any `.vdocmd` file. The first time, allow the app to open files (Windows may ask which app to use: pick **vdoc Markdown**).
 
+Prefer regular browser tabs over a separate window? Open `brave://apps` (or `chrome://apps`), right-click **vdoc Markdown**, and uncheck **Open as window**.
+
 Files are read locally and never uploaded, pages re-render when you save, and it works offline after the first visit. On phones and tablets, add it to the home screen and use **+ Open**. In Firefox or Safari, use **+ Open** or drag and drop.
 
 ## Share a document
