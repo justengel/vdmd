@@ -12,7 +12,7 @@ Plain text in, rich UI out. **vdoc Markdown** is a lightweight Markdown extensio
 
 [vdocmd.com](https://vdocmd.com/) · [Showcase](https://vdocmd.com/showcase.html) · [Cheat sheet](https://vdocmd.com/cheat-sheet.html) · [Viewer](https://vdocmd.com/vdocmd-viewer.html) · [Install](#install) · [Syntax](#syntax-at-a-glance) · [Sharing](#share-a-document)
 
-![The q4-launch sample: the .vdocmd source on the left, the same file rendered in the viewer on the right](docs/images/source-and-rendered.png)
+![The Mobile checkout sprint 14 document: the .vdocmd source on the left, the same file rendered in the viewer on the right as a callout, a kanban board, a timeline, a bar chart and a tree](docs/images/source-and-rendered.png)
 
 ## Why vdoc Markdown
 
@@ -23,21 +23,38 @@ Plain text in, rich UI out. **vdoc Markdown** is a lightweight Markdown extensio
 - **Safe by design.** Documents never run code: raw HTML shows as text and all output is sanitized.
 
 ```text
-::: metrics
-- Revenue: $1.25M [+8%]{.up .green} vs Q3
-- Churn: 2.1% [-0.4%]{.down .green} vs Q3
+::: board
+### To do
+- Receipt email copy
+- Tax rounding tests
+
+### Doing
+- Guest checkout flow [At risk]{.badge .yellow}
+- Apple Pay sheet
+
+### Done
+- Address autocomplete
+- Cart persistence
 :::
 
-::: cards cols=2
-### Build
-[Done]{.badge .green}
+::: timeline dir=across
+### Sprint calendar
+- 2026-12-08: Sprint start
+- 2026-12-16: Code freeze
+- 2026-12-19: Demo
+:::
 
-### QA
-[Blocked]{.badge .red}
+::: vd-chart kind=bar x=Week y=Web,iOS
+### Guest checkout orders by week
+
+| Week | Web | iOS |
+|---|---|---|
+| W3 | 1510 | 790 |
+| W4 | 1760 | 980 |
 :::
 ```
 
-This becomes two metric tiles with green arrows and two cards with **Done** and **Blocked** badges, as in the picture above.
+This becomes a kanban board, a horizontal sprint timeline and a bar chart, as in the picture above.
 
 ## Install
 
