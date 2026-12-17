@@ -19,7 +19,7 @@ why = "Keep Lock my theme. It explains why a choice did not apply, but it needs 
 
 [[decision]]
 id = "viewer-settings-menu-and-density"
-rule = "The toolbar keeps the file name, Open, the warnings count and Settings. Settings holds Appearance, Theme, Import theme (with the imported themes listed, each with Remove), Extensions (hosted viewer: Install extension and the installed list), Density (Compact, Comfortable, Spacious), Text size (Small, Medium, Large), Show source toggles, and \"About: vdocmd vX.Y.Z\" from package.json. Density and text size are reader preferences remembered by the browser; a section's own density= still applies inside that section. Generated pages carry <meta name=\"generator\" content=\"vdocmd X.Y.Z\">."
+rule = "The toolbar keeps the file name, Open, Share, the warnings count and Settings. Settings holds Appearance, Theme, Import theme (with the imported themes listed, each with Remove), Extensions (hosted viewer: Install extension and the installed list), Density (Compact, Comfortable, Spacious), Text size (Small, Medium, Large), Show source toggles, and \"About: vdocmd vX.Y.Z\" from package.json. Density and text size are reader preferences remembered by the browser; a section's own density= still applies inside that section. Generated pages carry <meta name=\"generator\" content=\"vdocmd X.Y.Z\">."
 why = "The toolbar was crowded, especially on phones, and the density options from the design notes were missing. Settings is one place for reader preferences and shows which version is running."
 decided_by = "agent"
 explain = "The toolbar only shows the file name, Open, warnings and Settings. Settings has appearance, theme, density, text size, source toggles and the vdocmd version."

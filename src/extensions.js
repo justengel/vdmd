@@ -1,4 +1,4 @@
-// vdocmd extensions, V2 stage 1 (docs/proposals/extensions-v2.md).
+// vdocmd extensions, V2 stage 1 (SPEC.md §14).
 // Browser-safe: names, manifests, prop schemas and the registry. Nothing in this
 // file loads or runs extension code; the viewer does that, and only for code
 // the page's own build put there (an operator or built-in extension).

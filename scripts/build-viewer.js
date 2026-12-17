@@ -235,7 +235,8 @@ if (toDisk && existsSync(join(root, 'docs/samples/images'))) cpSync(join(root, '
   // <link rel="help"> to the hosted guide and the base description as JSON.
   const { describeFormat } = await import('../src/describe.js');
   const describeRegistry = createRegistry(ext.list.map((e) => ({ manifest: e.manifest, source: e.source, enabled: e.enabled })), {});
-  const describeTag = '<link rel="help" href="' + (hosted ? siteUrl + 'vdocmd-for-agents.md' : GUIDE_URL) + '">\n<script type="application/json" id="vdocmd-describe">' +
+  // hosted builds name their site, so Share links point at it (others use src/site.js)
+  const describeTag = (hosted ? '<meta name="vdocmd-site-url" content="' + siteUrl + '">\n' : '') + '<link rel="help" href="' + (hosted ? siteUrl + 'vdocmd-for-agents.md' : GUIDE_URL) + '">\n<script type="application/json" id="vdocmd-describe">' +
     escapeEmbedded(JSON.stringify(describeFormat({ registry: describeRegistry, viewer: 'vdocmd ' + VERSION })).replace(/</g, '\\u003c')) + '</script>';
   const makeShell = (withMermaid) => strictCsp(template
       .replace('</head>', () => ext.headTags(hosted ? siteUrl : null, hosted) + '\n' + describeTag + '\n</head>')

@@ -1,4 +1,5 @@
-// ?src= allow-list: same origin, inside the viewer's folder, refused before any fetch.
+// ?src= same-origin rule: inside the viewer's folder, refused before any fetch
+// (links to other sites: tests/external-src.test.js).
 import { describe, it, expect, beforeAll } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -78,15 +79,26 @@ describe('viewer page: ?src= outside the site', () => {
   }
   const settle = () => new Promise((r) => setTimeout(r, 200));
 
-  it('refuses another site with a message and makes no request', async () => {
+  it('asks before loading another site and makes no request until Load document', async () => {
     const { dom, calls } = boot('?src=' + encodeURIComponent('https://evil.example/x.vdocmd'));
     await settle();
-    const msg = dom.window.document.getElementById('vd-message');
+    const card = dom.window.document.getElementById('vd-src-confirm');
     expect(calls).toEqual([]);
-    expect(msg.hidden).toBe(false);
-    expect(msg.textContent).toMatch(/only opens documents from its own site/);
-    expect(msg.textContent).toContain('https://evil.example/x.vdocmd');
+    expect(card.textContent).toContain('Open external document from evil.example?');
+    expect(card.textContent).toContain('https://evil.example/x.vdocmd');
     expect(dom.window.document.getElementById('vd-doc').textContent).not.toContain('Fetched doc');
+  });
+
+  it('refuses a same-site path outside the viewer folder and other schemes with a message', async () => {
+    for (const src of ['/a/..%2fother/x.vdocmd', 'http://evil.example/x.vdocmd']) {
+      const { dom, calls } = boot('?src=' + encodeURIComponent(src));
+      await settle();
+      const msg = dom.window.document.getElementById('vd-message');
+      expect(calls).toEqual([]);
+      expect(msg.hidden).toBe(false);
+      expect(msg.textContent).toMatch(/This link was not opened/);
+      expect(msg.textContent).toContain(src);
+    }
   });
 
   it('loads a document inside the site folder', async () => {

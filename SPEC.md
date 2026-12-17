@@ -877,7 +877,7 @@ Dropped: W207 (`exclude=`; now plain W202), W210 (unknown metric key; there are 
 
 ## 14. Extension blocks (V2, stages 1 and 2)
 
-Implemented in stages 1 and 2 of [the V2 extensions proposal](docs/proposals/extensions-v2.md). Stage 2 adds local extensions (`vdocmd ext` and `vdocmd open`, always in frame mode), the table view (14.9) and the name rule (14.8, W607).
+Implemented in stages 1 and 2. Stage 2 adds local extensions (`vdocmd ext` and `vdocmd open`, always in frame mode), the table view (14.9) and the name rule (14.8, W607).
 
 ### 14.1 Names
 

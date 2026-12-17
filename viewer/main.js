@@ -1,7 +1,7 @@
 // vdocmd single-file viewer (browser entry, bundled by scripts/build-viewer.js).
 //
-// Load order: embedded <script type="text/vdocmd" id="vdocmd-src"> > ?src= (fetch)
-// > drag-and-drop / Open file. Documents are rendered with markdown-it
+// Load order: ?src= (fetch; see src/src-param.js) > embedded
+// <script type="text/vdocmd" id="vdocmd-src"> > drag-and-drop / Open file. Documents are rendered with markdown-it
 // (html:false) + the vdocmd plugin and passed through DOMPurify; everything
 // interactive below is added by this script AFTER sanitising, so a document can
 // never inject scripts, styles or controls of its own.
@@ -9,7 +9,9 @@
 import DOMPurify from 'dompurify';
 import { render, makeSanitizer } from '../src/render.js';
 import { resolveThemeRef, validateTheme, compileThemeCss, themeIdOf, builtinThemeName, checkThemeImport } from '../src/themes.js';
-import { allowedSrcUrl } from '../src/src-param.js';
+import { classifySrc, shareLink } from '../src/src-param.js';
+import { safeUrl } from '../src/render.js';
+import { SITE_URL } from '../src/site.js';
 import { pageExtensions, pageSettings, mountExtensions, refreshExtensionTheme, installSupported, installedExtensions, checkInstall, installExtension, setInstalledEnabled, removeInstalled } from './extensions.js';
 import { describeFormat, describeMarkdown } from '../src/describe.js';
 import { initPwa, siblingReferences } from './pwa.js';
@@ -43,6 +45,10 @@ const state = {
   warnings: [],
   notes: [],
   srcUrl: null,
+  // where the shown document came from: { kind: 'embedded' | 'src' | 'external'
+  // | 'file' | 'guide', info, bases } (bases: external documents only, for
+  // relative images and links). Kept across re-renders of the same document.
+  context: { kind: null },
   // token themes from files (§9.2, §9.3): key (bare name or ./path) -> JSON.
   // Sources: embedded in the page by the build, added with "Add theme" or by
   // dropping NAME.theme.json (stored in this browser), or fetched next to a
@@ -1324,6 +1330,7 @@ export function showDocument(src, name) {
   refreshThemeCss();
   const doc = $('#vd-doc');
   doc.innerHTML = res.html;
+  resolveRelativeUrls(doc, state.context.bases);
   markMissingImages(doc);
   enhance(doc);
   $('#vd-empty').hidden = true;
@@ -1359,6 +1366,377 @@ export function showDocument(src, name) {
   syncDemoSource();
   document.documentElement.setAttribute('data-vd-ready', 'true');
   return Promise.all([drawn, exts]);
+}
+
+// ---------------------------------------------------------------------------
+// external documents (?src= to GitHub, gists or another https:// address)
+
+// Relative images and links in an external document resolve against where it
+// came from: images against the fetched raw file, links against its source
+// page (for GitHub, the github.com page). The results go through the same
+// safeUrl allow-list as every document URL; anything else is removed.
+function resolveRelativeUrls(root, bases) {
+  if (!bases) return;
+  const fix = (el, attr, base, image) => {
+    const v = (el.getAttribute(attr) || '').trim();
+    if (!v || v.startsWith('#') || /^[a-z][a-z0-9+.-]*:/i.test(v) || v.startsWith('//')) return;
+    let out = null;
+    try {
+      out = new URL(v, base).href;
+    } catch {
+      /* not resolvable: removed below */
+    }
+    if (out && /^https:/i.test(out) && safeUrl(out, image)) el.setAttribute(attr, out);
+    else el.removeAttribute(attr);
+  };
+  for (const img of $$('img[src]', root)) fix(img, 'src', bases.image, true);
+  for (const a of $$('a[href]', root)) fix(a, 'href', bases.link, false);
+}
+
+// The site that shared links point at: the hosted build's --site-url, or the
+// one constant in src/site.js (single-file and local builds).
+export function siteUrl() {
+  const m = document.querySelector('meta[name="vdocmd-site-url"]');
+  const v = m && m.getAttribute('content');
+  return v && /^https?:\/\/[^\s"'<>]+\/$/.test(v) ? v : SITE_URL;
+}
+const siteHost = () => {
+  try {
+    return new URL(siteUrl()).host;
+  } catch {
+    return new URL(SITE_URL).host;
+  }
+};
+
+// Where the shown document came from; the banner and Share follow it.
+function setContext(ctx) {
+  state.context = ctx && ctx.kind ? ctx : { kind: null };
+  if (state.context.kind !== 'src' && state.context.kind !== 'external') state.srcUrl = null;
+  const card = document.getElementById('vd-src-confirm');
+  if (card) card.remove();
+  const old = document.getElementById('vd-external');
+  if (old) old.remove();
+  if (state.context.kind !== 'external') return;
+  const info = state.context.info;
+  const bar = document.createElement('div');
+  bar.id = 'vd-external';
+  bar.className = 'vd-external';
+  bar.setAttribute('role', 'note');
+  const strong = document.createElement('strong');
+  strong.textContent = 'External document';
+  const a = document.createElement('a');
+  a.href = info.source;
+  a.target = '_blank';
+  a.rel = 'noopener noreferrer';
+  a.textContent = info.label;
+  a.title = info.source;
+  bar.append(strong, ' from ', a, ' \u2014 not hosted by ' + siteHost() + '. ');
+  const hint = document.createElement('span');
+  hint.className = 'vd-external-hint';
+  hint.textContent = 'Shown as text only: no scripts or HTML run.';
+  bar.append(hint);
+  const doc = $('#vd-doc');
+  doc.parentNode.insertBefore(bar, doc);
+}
+
+function blockedMessage(src, reason) {
+  const p = document.createElement('div');
+  const strong = document.createElement('strong');
+  strong.textContent = 'This link was not opened. ';
+  p.append(strong, `“${src}” can’t be loaded: ${reason}. Nothing was fetched. Download the file and drag it onto this page, or use Open.`);
+  return p;
+}
+
+function loadFailedMessage(src, e) {
+  const p = document.createElement('div');
+  const strong = document.createElement('strong');
+  strong.textContent = `Couldn’t load “${src}”. `;
+  p.append(strong);
+  p.append(
+    window.location.protocol === 'file:' && !/^https:/.test(String(src))
+      ? 'Browsers such as Chrome block fetch() for pages opened from your disk (file://). Drag the file onto this page or use Open instead.'
+      : `(${e.message}). Drag the file onto this page or use Open instead.`,
+  );
+  return p;
+}
+
+const MAX_EXTERNAL_CHARS = 5 * 1024 * 1024;
+const docName = (href) => {
+  try {
+    return decodeURIComponent(new URL(href).pathname.split('/').filter(Boolean).pop() || 'document.vdocmd');
+  } catch {
+    return 'document.vdocmd';
+  }
+};
+
+// Fetches and shows an external document (trusted host, or after the
+// confirmation click). No cookies are sent; a redirect into a blocked address
+// is refused; web pages (text/html) are refused as not a document.
+export async function loadExternal(info) {
+  showMessage(null);
+  try {
+    const res = await fetch(info.url, { credentials: 'omit', referrerPolicy: 'no-referrer' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (res.redirected && res.url && classifySrc(res.url, null).kind === 'blocked') throw new Error('it redirected to an address that is not allowed');
+    const type = res.headers && typeof res.headers.get === 'function' ? res.headers.get('content-type') || '' : '';
+    if (/text\/html|application\/xhtml/i.test(type)) throw new Error('the address returned a web page, not a .vdocmd or .md file');
+    const text = await res.text();
+    if (text.length > MAX_EXTERNAL_CHARS) throw new Error('the file is larger than 5 MB');
+    setContext({ kind: 'external', info, bases: { image: info.url, link: info.source } });
+    state.srcUrl = info.url;
+    await showDocument(text, docName(info.source));
+    return true;
+  } catch (e) {
+    setContext(null);
+    showMessage(loadFailedMessage(info.input || info.source, e));
+    $('#vd-empty').hidden = !$('#vd-doc').hidden;
+    return false;
+  }
+}
+
+// Any other https:// address: nothing is fetched until the reader clicks.
+function showConfirmCard(info) {
+  const card = document.createElement('section');
+  card.id = 'vd-src-confirm';
+  card.className = 'vd-confirm';
+  card.setAttribute('aria-labelledby', 'vd-src-confirm-title');
+  const h = document.createElement('h2');
+  h.id = 'vd-src-confirm-title';
+  h.textContent = `Open external document from ${info.hostname}?`;
+  const url = document.createElement('p');
+  url.className = 'vd-confirm-url';
+  const code = document.createElement('code');
+  code.textContent = info.url;
+  url.append(code);
+  const note = document.createElement('p');
+  note.className = 'vd-muted';
+  note.textContent = `This file is not hosted by ${siteHost()}. Your browser downloads it and shows it as a document: nothing is uploaded, and scripts and HTML in it stay disabled.`;
+  const actions = document.createElement('div');
+  actions.className = 'vd-dialog-actions';
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'vd-btn vd-btn-primary';
+  btn.id = 'vd-src-load';
+  btn.textContent = 'Load document';
+  btn.addEventListener('click', async () => {
+    btn.disabled = true;
+    card.remove();
+    await loadExternal(info);
+  });
+  actions.append(btn);
+  card.append(h, url, note, actions);
+  const doc = $('#vd-doc');
+  doc.parentNode.insertBefore(card, doc);
+  $('#vd-empty').hidden = true;
+  try {
+    btn.focus();
+  } catch { /* not focusable yet */ }
+}
+
+// ?src=: decided before any request (src/src-param.js classifySrc).
+async function openSrcParam(src) {
+  const info = classifySrc(src, window.location.href);
+  if (info.kind === 'blocked') {
+    showMessage(blockedMessage(src, info.reason));
+    return false;
+  }
+  if (info.kind === 'confirm') {
+    showConfirmCard(info);
+    updateWarnings();
+    return true;
+  }
+  if (info.kind === 'trusted') return loadExternal(info);
+  try {
+    const res = await fetch(info.url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const text = await res.text();
+    setContext({ kind: 'src', info });
+    state.srcUrl = info.url;
+    const name = docName(info.url);
+    await showDocument(text, name);
+    if (await fetchMissingThemes(state.lastRender || {})) await showDocument(text, name);
+    return true;
+  } catch (e) {
+    showMessage(loadFailedMessage(src, e));
+    return false;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Share (toolbar): a link to a document that is already on the web, or, for a
+// file from this computer, how to share it without uploading anything, plus a
+// link builder for a public copy (GitHub or any https:// address).
+
+export function shareTarget() {
+  const c = state.context || {};
+  const shown = !!state.src && !$('#vd-doc').hidden;
+  if (shown && c.kind === 'external') return { mode: 'link', url: shareLink(siteUrl(), c.info.source) };
+  if (!shown || c.kind === 'guide' || !c.kind) return { mode: 'empty' };
+  if (c.kind === 'file') return { mode: 'local' };
+  // the hosted homepage, a sample page or a same-site ?src= document
+  if (/^https?:$/.test(window.location.protocol)) {
+    const u = new URL(window.location.href);
+    u.hash = '';
+    if (/\/index\.html$/.test(u.pathname)) u.pathname = u.pathname.replace(/index\.html$/, '');
+    const site = siteUrl();
+    return { mode: 'link', url: u.href === new URL(site).href.replace(/\/$/, '/') ? site : u.href };
+  }
+  return { mode: 'local' };
+}
+
+// The ?src= link for a pasted file link, or the reason it can't be shared.
+export function buildShareLink(value) {
+  const v = String(value || '').trim();
+  if (!v) return { url: '', error: '' };
+  const info = classifySrc(v, null);
+  if (info.kind === 'blocked') return { url: '', error: `Can’t make a link: ${info.reason}.` };
+  return { url: shareLink(siteUrl(), info.source), info };
+}
+
+async function copyText(text, field) {
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch { /* denied: fall back to selecting the field */ }
+  try {
+    if (field) {
+      field.focus();
+      field.select();
+    }
+    return typeof document.execCommand === 'function' && document.execCommand('copy') === true;
+  } catch {
+    return false;
+  }
+}
+
+// A link row: read-only field, Copy link (with "Copied!") and Share... (only
+// where navigator.share exists).
+function wireLinkRow(prefix) {
+  const field = $('#' + prefix + '-url');
+  const copy = $('#' + prefix + '-copy');
+  const native = $('#' + prefix + '-native');
+  const status = $('#' + prefix + '-status');
+  const canShare = typeof navigator.share === 'function';
+  let timer = null;
+  copy.addEventListener('click', async () => {
+    if (!field.value) return;
+    const ok = await copyText(field.value, field);
+    copy.textContent = ok ? 'Copied!' : 'Copy link';
+    if (status) status.textContent = ok ? 'Link copied.' : 'Select the link and copy it (Ctrl+C or ⌘C).';
+    if (!ok) {
+      field.focus();
+      field.select();
+    }
+    clearTimeout(timer);
+    timer = setTimeout(() => { copy.textContent = 'Copy link'; }, 1600);
+  });
+  native.addEventListener('click', async () => {
+    if (!field.value || !canShare) return;
+    try {
+      await navigator.share({ title: document.title, url: field.value });
+    } catch { /* cancelled */ }
+  });
+  return (url) => {
+    field.value = url || '';
+    copy.disabled = !url;
+    copy.textContent = 'Copy link';
+    native.hidden = !canShare;
+    native.disabled = !url;
+  };
+}
+
+// The dialog is built here rather than in the page template, so the small
+// per-document page of the fast launcher stays small. Constant markup only.
+const SHARE_DIALOG = `  <div class="vd-share-head"><h2 id="vd-share-title">Share</h2><button type="button" class="vd-btn vd-mini-btn" id="vd-share-close">Close</button></div>
+  <div id="vd-share-online" hidden>
+    <p class="vd-share-lead">Anyone with this link sees this document in vdoc Markdown.</p>
+    <div class="vd-share-row">
+      <input type="text" class="vd-search vd-share-url" id="vd-share-url" readonly aria-label="Link to this document">
+      <button type="button" class="vd-btn" id="vd-share-copy">Copy link</button>
+      <button type="button" class="vd-btn" id="vd-share-native" hidden>Share…</button>
+    </div>
+    <p class="vd-share-status" id="vd-share-status" aria-live="polite"></p>
+  </div>
+  <div id="vd-share-local" hidden>
+    <p class="vd-share-lead"><strong>This file stays on this device.</strong> vdoc Markdown never uploads it, so there is no link to it.</p>
+    <ol class="vd-share-steps">
+      <li><strong>Send the file itself</strong> (email, chat, shared drive). The recipient double-clicks it if vdoc Markdown is installed, or opens or drops it at <span data-vd-site-host></span>.</li>
+      <li><strong>Link to a public copy.</strong> See below.</li>
+    </ol>
+  </div>
+  <div class="vd-share-builder" id="vd-share-builder">
+    <label for="vd-share-input" id="vd-share-builder-intro">Paste the link to a .vdocmd or .md file on GitHub or any public https:// address:</label>
+    <input type="url" class="vd-search vd-share-input" id="vd-share-input" placeholder="https://github.com/owner/repo/blob/main/doc.vdocmd" autocomplete="off" spellcheck="false" inputmode="url">
+    <div class="vd-share-row">
+      <input type="text" class="vd-search vd-share-url" id="vd-share-built-url" readonly aria-label="vdoc Markdown link for that file">
+      <button type="button" class="vd-btn" id="vd-share-built-copy" disabled>Copy link</button>
+      <button type="button" class="vd-btn" id="vd-share-built-native" hidden>Share…</button>
+    </div>
+    <p class="vd-share-status" id="vd-share-built-status" aria-live="polite"></p>
+  </div>
+`;
+
+function initShare() {
+  const btn = $('#vd-share');
+  if (!btn) return;
+  const dlg = document.createElement('dialog');
+  dlg.className = 'vd-dialog vd-share-dialog';
+  dlg.id = 'vd-share-dialog';
+  dlg.setAttribute('aria-labelledby', 'vd-share-title');
+  dlg.innerHTML = SHARE_DIALOG;
+  document.body.append(dlg);
+  const setLink = wireLinkRow('vd-share');
+  const setBuilt = wireLinkRow('vd-share-built');
+  const input = $('#vd-share-input');
+  const builtStatus = $('#vd-share-built-status');
+  for (const el of $$('[data-vd-site-host]', dlg)) el.textContent = siteHost();
+  const update = () => {
+    const r = buildShareLink(input.value);
+    setBuilt(r.url);
+    builtStatus.textContent = r.error || (r.url ? (r.info.kind === 'confirm' ? `Readers confirm once before a file from ${r.info.hostname} loads.` : '') : '');
+    builtStatus.classList.toggle('vd-share-error', !!r.error);
+  };
+  input.addEventListener('input', update);
+  const close = () => {
+    if (typeof dlg.close === 'function' && dlg.open) dlg.close();
+    dlg.removeAttribute('open');
+  };
+  dlg.addEventListener('close', () => btn.focus());
+  dlg.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      close();
+      btn.focus();
+    }
+  });
+  $('#vd-share-close').addEventListener('click', close);
+  btn.addEventListener('click', () => {
+    const t = shareTarget();
+    dlg.setAttribute('data-mode', t.mode);
+    $('#vd-share-online').hidden = t.mode !== 'link';
+    $('#vd-share-local').hidden = t.mode !== 'local';
+    $('#vd-share-builder-intro').textContent = t.mode === 'local'
+      ? 'If this file is also on GitHub or another public https:// address, paste that link:'
+      : t.mode === 'link'
+        ? 'Or share another file that is on GitHub or a public https:// address:'
+        : 'Paste the link to a .vdocmd or .md file on GitHub or any public https:// address:';
+    setLink(t.mode === 'link' ? t.url : '');
+    for (const s of $$('.vd-share-status', dlg)) s.textContent = '';
+    update();
+    if (typeof dlg.showModal === 'function') {
+      try {
+        dlg.showModal();
+      } catch {
+        dlg.setAttribute('open', '');
+      }
+    } else dlg.setAttribute('open', '');
+    const first = t.mode === 'link' ? $('#vd-share-copy') : input;
+    try {
+      first.focus();
+    } catch { /* jsdom */ }
+  });
 }
 
 // Whole-page "View source" button for the hosted demo pages only: the build
@@ -1656,6 +2034,7 @@ async function readFile(file) {
   }
   const text = await file.text();
   showMessage(null);
+  setContext({ kind: 'file' });
   await showDocument(text, file.name);
   const handle = pwa && pwa.takeDropHandle ? await pwa.takeDropHandle(file.name) : null;
   localFileShown(file.name, text, handle);
@@ -1693,6 +2072,7 @@ async function showHandleFile(file, handle, name, opts = {}) {
   const text = await file.text();
   if (opts.reload && text === state.src && file.name === state.name) return;
   showMessage(null);
+  setContext({ kind: 'file' });
   await showDocument(text, file.name);
   localFileShown(file.name, text, handle, opts);
 }
@@ -1932,6 +2312,7 @@ function currentDescription() {
   return describeFormat({ registry: pageExtensions(), themes, viewer: gen ? gen.getAttribute('content') : '' });
 }
 export function showGuide() {
+  setContext({ kind: 'guide' });
   return showDocument(describeMarkdown(currentDescription()), 'vdoc Markdown format guide');
 }
 export function helpRequested(loc = window.location) {
@@ -1957,44 +2338,20 @@ async function boot() {
   initSettings();
   initExtensionSettings();
   initDescribe();
+  initShare();
   initAutoHideToolbar(window);
   applyTheme();
   if (helpRequested()) return showGuide();
-  const embedded = document.getElementById('vdocmd-src');
-  if (embedded && embedded.textContent.trim()) {
-    return showDocument(unescapeEmbedded(embedded.textContent).replace(/^\n/, ''), embedded.getAttribute('data-name') || '');
-  }
+  // ?src= wins over the page's own document, so SITE/?src=...
+  // works on the homepage as well as on vdocmd-viewer.html
   const src = new URLSearchParams(window.location.search).get('src');
-  const srcUrl = src ? allowedSrcUrl(src, window.location.href) : null;
-  if (src && !srcUrl) {
-    // refused before any request: only documents from this viewer's own site folder
-    const p = document.createElement('div');
-    const strong = document.createElement('strong');
-    strong.textContent = 'This viewer only opens documents from its own site. ';
-    p.append(strong);
-    p.append(`“${src}” is outside it, so it was not loaded. Download the file and drag it onto this page, or use Open.`);
-    showMessage(p);
-  } else if (srcUrl) {
-    try {
-      const res = await fetch(srcUrl.href);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      state.srcUrl = srcUrl.href;
-      const text = await res.text();
-      const name = decodeURIComponent(srcUrl.pathname.split('/').pop() || 'document.vdocmd');
-      await showDocument(text, name);
-      if (await fetchMissingThemes(state.lastRender || {})) await showDocument(text, name);
-      return;
-    } catch (e) {
-      const p = document.createElement('div');
-      const strong = document.createElement('strong');
-      strong.textContent = `Couldn’t load “${src}”. `;
-      p.append(strong);
-      p.append(
-        window.location.protocol === 'file:'
-          ? 'Browsers such as Chrome block fetch() for pages opened from your disk (file://). Drag the file onto this page or use Open instead.'
-          : `(${e.message}). Drag the file onto this page or use Open instead.`,
-      );
-      showMessage(p);
+  if (src !== null) {
+    if (await openSrcParam(src)) return;
+  } else {
+    const embedded = document.getElementById('vdocmd-src');
+    if (embedded && embedded.textContent.trim()) {
+      setContext({ kind: 'embedded' });
+      return showDocument(unescapeEmbedded(embedded.textContent).replace(/^\n/, ''), embedded.getAttribute('data-name') || '');
     }
   }
   // a file launched by the installed web app may already be shown

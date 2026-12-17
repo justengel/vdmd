@@ -77,14 +77,15 @@ describe('viewer: every V1.3 component (dist/showcase.html)', () => {
       '.vd-span[data-dir="up"] .vd-arrow[aria-hidden="true"]',
       '.vd-tip[tabindex="0"]',
       'sup.footnote-ref a',
-      '.vd-section[data-vd-theme="ocean"]',
+      '.vd-section[data-vd-theme="warm"]',
       'figure.vd-figure figcaption',
     ])
       has(sel);
   });
 
-  it('section theme CSS from ocean.theme.json is applied', () => {
-    expect(ctx.doc.head.innerHTML).toContain('[data-vd-theme="ocean"]');
+  it('the section theme is built in, so the sample needs no theme file next to it (no W217 anywhere)', () => {
+    expect(ctx.doc.querySelector('.vd-section[data-vd-theme="warm"]')).not.toBeNull();
+    expect(pages['showcase.html']).not.toContain('data-vd-theme-ref="ocean"');
   });
 });
 

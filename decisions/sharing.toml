@@ -1,0 +1,37 @@
+[[decision]]
+id = "src-external-links"
+rule = "?src= also opens documents on other sites, decided before any request (src/src-param.js classifySrc). A document in the viewer's own folder loads as before. A file on a public code host loads at once: github.com/OWNER/REPO/blob/REF/PATH (also without https://) is fetched from raw.githubusercontent.com/OWNER/REPO/REF/PATH, and raw.githubusercontent.com, gist.github.com/USER/ID (fetched from gist.githubusercontent.com/USER/ID/raw) and gist.githubusercontent.com links are accepted. External documents show a banner above the document, \"External document from github.com/OWNER/REPO — not hosted by vdocmd.com\", linking to the clean source URL; they are fetched without cookies and resolve relative images against the fetched file and relative links against the source page, through the same safeUrl allow-list. Refused with the reason and no request: any scheme but https:, user:pass@, localhost and *.localhost, .local and single-label names, and private, loopback, link-local, unique-local, IPv4-mapped and other reserved addresses, including the numeric, hex and octal IPv4 forms the URL parser normalizes into them. ?src= wins over the page's own embedded document, so https://vdocmd.com/?src=... works on the homepage. External documents never load extension code and never fetch theme files."
+why = "The person asked for shareable links to documents that live on GitHub or elsewhere on the web (Dec 16, 2026). Same-origin-only ?src= made the viewer useless for sharing a README or a file in a repository. Classifying before any request keeps the guarantees that mattered: no requests to the reader's own network, no credentials, no document scripts and no extension code from a link; the banner makes clear the content is not vdocmd.com's."
+decided_by = "agent"
+explain = "A link like vdocmd.com/?src=github.com/you/repo/blob/main/plan.vdocmd opens that file in the viewer, with a banner saying it comes from GitHub and not from vdocmd.com. Links to your own computer or private network are refused."
+impact = "high"
+examples = [
+  { chosen = "https://vdocmd.com/?src=github.com/justengel/vdocmd/blob/main/README.md -> fetches raw.githubusercontent.com/justengel/vdocmd/main/README.md; banner: External document from github.com/justengel/vdocmd — not hosted by vdocmd.com" },
+  { alt = "?src= only opens documents from the viewer's own site; a GitHub link is refused" },
+  { before = "?src=github.com/owner/repo/blob/main/doc.vdocmd: \"This viewer only opens documents from its own site.\"" },
+  { after = "The document renders under an external-document banner; ?src=https://192.168.1.1/x is refused: it points to a private or local network address." },
+]
+test = "tests/external-src.test.js::a github.com blob link fetches raw.githubusercontent.com and shows the clean GitHub link"
+
+[[decision.rejected]]
+value = "same-origin-only"
+patch = "src-external-links.same-origin-only.patch"
+why = "Keep ?src= to the viewer's own folder. Safest, but no document on GitHub or the web can be shared as a link."
+
+[[decision]]
+id = "src-confirm-other-hosts"
+rule = "A ?src= link to any other public https:// address (not the viewer's folder and not a GitHub or gist file) shows a confirmation card before anything is fetched: \"Open external document from HOST?\", the full URL, a note that nothing is uploaded and scripts and HTML stay disabled, and a Load document button. Only that click fetches it; it then renders under the same external-document banner. A response that is a web page (text/html), larger than 5 MB or redirected to a refused address is not shown."
+why = "Code hosts serve raw text and are well known, so a click there adds nothing. An arbitrary address is the one case where the reader should see where the request goes before the browser makes it (it reveals the reader's IP to that host)."
+decided_by = "agent"
+explain = "Links to files on GitHub open straight away; links to any other website first ask you to confirm the address."
+impact = "medium"
+examples = [
+  { chosen = "?src=https://example.com/plan.vdocmd -> card: Open external document from example.com? [Load document]" },
+  { alt = "Fetch any https:// address as soon as the page opens" },
+]
+test = "tests/external-src.test.js::shows a confirmation card and fetches nothing until Load document"
+
+[[decision.rejected]]
+value = "load-any-https-at-once"
+patch = "src-confirm-other-hosts.load-any-https-at-once.patch"
+why = "Load every public https:// address without asking. One click fewer, but a link alone makes the reader's browser contact an arbitrary host."

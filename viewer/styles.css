@@ -819,6 +819,40 @@ body { line-height: var(--vd-lh); }
 .vd-ext-conflict{margin:.5rem 0 .25rem;padding:.5rem .75rem;border:1px solid var(--vd-warning,#9a6700);border-left-width:4px;border-radius:6px;background:color-mix(in srgb,var(--vd-warning,#9a6700) 10%,transparent);font-size:.9em}
 .vd-ext-conflict strong{margin-right:.25rem}
 
+/* ---------- external documents and Share ---------- */
+.vd-external {
+  margin-bottom: 20px; padding: 10px 14px; font-size: 14px; line-height: 1.5;
+  background: var(--vd-info-bg); color: var(--vd-text);
+  border: 1px solid var(--vd-info); border-left-width: 4px; border-radius: var(--vd-radius);
+  overflow-wrap: anywhere;
+}
+.vd-external a { color: var(--vd-accent); font-weight: 600; }
+.vd-external-hint { color: var(--vd-muted); }
+.vd-confirm {
+  padding: 20px 22px; border: 1px solid var(--vd-border); border-radius: var(--vd-radius);
+  background: var(--vd-surface); box-shadow: var(--vd-shadow);
+}
+.vd-confirm h2 { margin: 0 0 10px; font-size: 19px; }
+.vd-confirm-url { margin: 0 0 10px; overflow-wrap: anywhere; }
+.vd-btn-primary { background: var(--vd-accent); border-color: var(--vd-accent); color: var(--vd-on-accent); font-weight: 600; }
+.vd-btn-primary:hover { background: var(--vd-accent); filter: brightness(1.08); }
+.vd-btn:disabled { opacity: .55; cursor: default; }
+.vd-share { display: inline-flex; align-items: center; gap: 6px; }
+.vd-share-icon { flex: none; }
+.vd-share-dialog { width: min(520px, calc(100vw - 32px)); font-size: 14px; line-height: 1.5; }
+.vd-share-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.vd-share-head h2 { margin: 0; }
+.vd-share-lead { margin: 0 0 10px; }
+.vd-share-steps { margin: 0 0 12px; padding-left: 20px; }
+.vd-share-steps li { margin-bottom: 4px; }
+.vd-share-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.vd-share-url, .vd-share-input { flex: 1 1 220px; min-width: 0; font-size: 13px; }
+.vd-share-input { display: block; width: 100%; box-sizing: border-box; margin: 6px 0 8px; }
+.vd-share-builder { border-top: 1px solid var(--vd-border); padding-top: 12px; margin-top: 4px; }
+.vd-share-dialog[data-mode="empty"] .vd-share-builder { border-top: 0; padding-top: 0; margin-top: 0; }
+.vd-share-status { min-height: 1.5em; margin: 6px 0 0; font-size: 13px; color: var(--vd-muted); }
+.vd-share-status.vd-share-error { color: var(--vd-danger); }
+
 /* ---- toolbar on phones (after the base toolbar, button and Settings rules) ---- */
 /* Phones: always one compact row. The filename shrinks first (ellipsis);
    View source, the warning count, Show all source and Settings get short
@@ -837,6 +871,9 @@ body { line-height: var(--vd-lh); }
   #vd-settings > summary::before { content: "\2699\FE0E"; font-size: 17px; line-height: 1; }
   #vd-settings > summary::after { content: none; }
   #vd-source-all-wrap > span::before { content: "All"; }
+  /* Share: icon only (the accessible name stays "Share") */
+  #vd-share .vd-share-label { display: none; }
+  #vd-share { padding: 3px 7px; }
 }
 @media (max-width: 360px) {
   .vd-toolbar { gap: 4px; padding: 6px 8px; }

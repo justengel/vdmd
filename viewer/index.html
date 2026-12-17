@@ -16,6 +16,7 @@
   <span class="vd-filename" id="vd-filename"></span>
   <span class="vd-spacer"></span>
   <button type="button" class="vd-btn" id="vd-open" title="Open a .vdocmd or .md file from this computer">+ Open</button>
+  <button type="button" class="vd-btn vd-share" id="vd-share" aria-haspopup="dialog" aria-controls="vd-share-dialog" aria-label="Share" title="Share a link to this document"><svg class="vd-share-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M8 1.5v8M5 4.5l3-3 3 3M3.5 7.5v6h9v-6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="vd-share-label">Share</span></button>
   <input type="file" id="vd-file" accept=".vdocmd,.md,.markdown,.json,text/markdown,text/plain" multiple hidden>
   <input type="file" id="vd-theme-file" accept=".json,application/json" multiple hidden>
   <button type="button" class="vd-btn" id="vd-view-source" aria-pressed="false" title="Show the plain .vdocmd text of this page" hidden>View source</button>
@@ -89,6 +90,7 @@
     <h1>vdoc Markdown viewer</h1>
     <p>Drop a <code>.vdocmd</code> or <code>.md</code> file anywhere on this page, or use <strong>Open</strong>.</p>
     <p class="vd-muted">Everything runs locally in this file. Nothing is uploaded.</p>
+    <p class="vd-muted">Is the file on GitHub or the web? Use <strong>Share</strong> to make a link that opens it here.</p>
   </section>
 </main>
 <div class="vd-install-hint" id="vd-install-hint" role="note" hidden><span>Install vdoc Markdown to open .vdocmd files with a double-click.</span> <button type="button" class="vd-btn" data-vd-install>Install</button> <button type="button" class="vd-btn vd-install-close" data-vd-install-dismiss aria-label="Dismiss">&#x2715;</button></div>

@@ -4,6 +4,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- Shareable links to documents on other sites: `https://vdocmd.com/?src=github.com/OWNER/REPO/blob/BRANCH/FILE` (with or without `https://`) is fetched from `raw.githubusercontent.com`; `raw.githubusercontent.com`, `gist.github.com/USER/ID` and `gist.githubusercontent.com` links also load at once. Any other public `https://` address shows a confirmation card ("Open external document from HOST?", **Load document**) before anything is fetched. External documents show an "External document from … — not hosted by vdocmd.com" banner with a link to the source, are fetched without cookies, and resolve relative images against the fetched file (relative links against the source page). `http:` and other schemes, credentials, `localhost`, `.local` and single-label names, and private, loopback, link-local and reserved IPv4/IPv6 addresses (including numeric and IPv4-mapped forms) are refused with the reason and no request. Extension code is never loaded from a link (decision `src-external-links`).
+- `?src=` now wins over the page's own document, so it works on the homepage (`https://vdocmd.com/?src=...`) as well as on `vdocmd-viewer.html`.
+- A **Share** button in the viewer toolbar (icon only on phones): copies the `?src=` or page link, with **Share…** where the device supports it. For a file opened from this computer it explains that the file is never uploaded, suggests sending the file itself, and builds a `?src=` link from a pasted GitHub or public `https://` address (same rules as above). The empty viewer offers the same link builder. Works offline in the single-file viewers.
+
+### Fixed
+
+- `docs/samples/showcase.vdocmd` used `::: section theme=ocean`, a theme file next to the sample: opened on its own (drop, **+ Open**, the web app or `?src=`) it showed W217. The section now uses the built-in `warm` theme; a test checks that no sample or page produces W217 and that hosted pages embed every theme file they name.
+
 ### Changed
 
 - Installed web app: the manifest `start_url` is now `./vdocmd-viewer.html`, so opening the installed vdoc Markdown app goes straight to the clean viewer (**+ Open** or drop a file) instead of the homepage. `id` and `scope` stay `./`. The service worker now precaches only the lean viewer assets (the viewer, the extension frame page, the built-in chart extension, the manifest and the icons); the homepage, the sample pages, `llms.txt` and `vdocmd-for-agents.md` load from the network as usual. Mermaid is still cached on first use. The cache name changes with the build, so older installs drop the previously cached pages.

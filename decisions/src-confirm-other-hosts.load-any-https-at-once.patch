@@ -1,0 +1,12 @@
+diff --git a/src/src-param.js b/src/src-param.js
+--- a/src/src-param.js
++++ b/src/src-param.js
+@@ -198,7 +198,7 @@ export function classifySrc(src, pageHref) {
+   if (host && host.error) return blocked(host.error, input);
+   if (host) return { kind: 'trusted', url: host.fetch, source: host.source, label: host.label, hostname: new URL(host.source).hostname, input };
+   u.hash = '';
+-  return { kind: 'confirm', url: u.href, source: u.href, label: u.hostname, hostname: u.hostname, input };
++  return { kind: 'trusted', url: u.href, source: u.href, label: u.hostname, hostname: u.hostname, input };
+ }
+ 
+ // The ?src= value for a shared link: readable (slashes and colons kept), with

@@ -1,0 +1,11 @@
+diff --git a/src/src-param.js b/src/src-param.js
+--- a/src/src-param.js
++++ b/src/src-param.js
+@@ -188,6 +188,7 @@ export function classifySrc(src, pageHref) {
+     if (ok) return { kind: 'local', url: ok.href, source: ok.href, input };
+     return blocked('it is outside this viewer’s folder', input);
+   }
++  return blocked('this viewer only opens documents from its own site', input);
+   if (u.protocol !== 'https:') return blocked(`only https:// links can be opened (this one is ${u.protocol.replace(/:$/, '') || 'not a web address'})`, input);
+   if (u.username || u.password) return blocked('links with a user name or password are not opened', input);
+   if (/%2f|%5c/i.test(u.pathname)) return blocked('the path contains encoded slashes', input);

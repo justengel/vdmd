@@ -132,8 +132,8 @@ Documents are script-free so they are safe to open from anywhere.
 Figure 1. The system at a glance: an image or diagram with a caption.
 :::
 
-::: section theme=ocean density=compact
-This part of the page uses the ocean theme.
+::: section theme=warm density=compact
+This part of the page uses the built-in warm theme, so it looks the same wherever the file is opened.
 
 :::
 
