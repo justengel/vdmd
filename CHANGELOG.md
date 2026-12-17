@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+
+- Installed web app: the manifest `start_url` is now `./vdocmd-viewer.html`, so opening the installed vdoc Markdown app goes straight to the clean viewer (**+ Open** or drop a file) instead of the homepage. `id` and `scope` stay `./`. The service worker now precaches only the lean viewer assets (the viewer, the extension frame page, the built-in chart extension, the manifest and the icons); the homepage, the sample pages, `llms.txt` and `vdocmd-for-agents.md` load from the network as usual. Mermaid is still cached on first use. The cache name changes with the build, so older installs drop the previously cached pages.
+
 ### Added
 
 - vdocmd.com as an installable web app: a manifest with `file_handlers` for `.vdocmd`, icons, and a service worker for offline use. Double-clicking a `.vdocmd` file can open it in the vdocmd.com viewer through the installed app; the file is read locally and nothing is uploaded. Files opened by launch, **+ Open** (`showOpenFilePicker`) or drag and drop are re-read when they change, and the tab title is the file name. A dismissible install hint appears when the browser offers installation. The local opener is unchanged.

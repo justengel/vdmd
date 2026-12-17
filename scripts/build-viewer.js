@@ -336,8 +336,10 @@ function writePwa() {
     cpSync(join(root, 'assets/pwa', basename(rel)), join(dist, rel));
     icons.push(rel);
   }
-  const pages = ['index.html', 'vdocmd-viewer.html', ...SAMPLES.map(([n]) => n), USER_FRAME_FILE];
-  const precache = [...pages, 'manifest.webmanifest', ...icons, ...readdirSafe(join(dist, 'ext')).map((f) => 'ext/' + f)];
+  // Lean precache: only the clean viewer and what it needs. The marketing homepage
+  // (index.html), the sample pages, llms.txt and vdocmd-for-agents.md are not
+  // precached; the service worker leaves them to the network.
+  const precache = ['vdocmd-viewer.html', USER_FRAME_FILE, 'manifest.webmanifest', ...icons, ...readdirSafe(join(dist, 'ext')).map((f) => 'ext/' + f)];
   const hash = createHash('sha256');
   for (const p of precache) {
     hash.update(p + '\0');

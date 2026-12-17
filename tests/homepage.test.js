@@ -108,9 +108,10 @@ describe('dist/index.html (hosted build)', () => {
     for (const f of SAMPLES) expect(existsSync(join(dist, f)), f).toBe(true);
     for (const f of ['vdocmd-for-agents.md', 'llms.txt']) expect(hrefs, f).toContain(f);
   });
-  it('the service worker precaches the homepage', () => {
+  it('the service worker does not precache the homepage', () => {
     const sw = readFileSync(join(dist, 'sw.js'), 'utf8');
-    expect(sw).toMatch(/const PRECACHE = \[[^\]]*"index\.html"/);
+    expect(sw).toMatch(/const PRECACHE = \[/);
+    expect(sw).not.toMatch(/const PRECACHE = \[[^\]]*"index\.html"/);
   });
   it('What you write / what you get: a 2-column section, the code on the left, its rendered result on the right', () => {
     const doc = view();

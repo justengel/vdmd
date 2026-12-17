@@ -33,7 +33,8 @@ describe('hosted web app manifest', () => {
     const m = manifest();
     expect(m.name).toBe('vdoc Markdown');
     expect(m.short_name).toBe('vdoc md');
-    expect(m.start_url).toBe('./');
+    expect(m.start_url).toBe('./vdocmd-viewer.html');
+    expect(m.id).toBe('./');
     expect(m.scope).toBe('./');
     expect(m.display).toBe('standalone');
     expect(m.theme_color).toMatch(/^#[0-9a-f]{6}$/i);
@@ -119,6 +120,32 @@ describe('hosted service worker', () => {
     expect(names[0]).toMatch(/^vdocmd-site-0\.2\.0-[0-9a-f]{12}$/);
     const keys = [...sw.stores.get(names[0]).keys()].map((u) => new URL(u).pathname);
     expect(keys).toEqual(expect.arrayContaining(['/vdocmd-viewer.html', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png']));
+  });
+  it('precaches only the lean viewer assets, not the homepage, samples or agent docs', async () => {
+    const sw = await loadSw();
+    await sw.lifecycle('install');
+    const [name] = [...sw.stores.keys()];
+    const keys = [...sw.stores.get(name).keys()].map((u) => new URL(u).pathname.slice(1)).sort();
+    expect(keys).toEqual([
+      'ext/vdocmd-ext-vd-chart.js',
+      'icons/icon-192.png',
+      'icons/icon-512.png',
+      'icons/icon-maskable-192.png',
+      'icons/icon-maskable-512.png',
+      'manifest.webmanifest',
+      'vdocmd-ext-frame.html',
+      'vdocmd-viewer.html',
+    ]);
+    const text = readFileSync(join(dist, 'sw.js'), 'utf8');
+    expect(text).toMatch(/const LAZY = \["vdocmd-mermaid\.js"\];/);
+    expect(keys).not.toContain('vdocmd-mermaid.js');
+  });
+  it('leaves the homepage, sample pages and agent docs to the network', async () => {
+    const sw = await loadSw();
+    await sw.lifecycle('install');
+    for (const f of ['', 'index.html', 'design-review.html', 'sloppy-ai.html', 'showcase.html', 'cheat-sheet.html', 'extensions.html', 'llms.txt', 'vdocmd-for-agents.md']) {
+      expect(sw.dispatch(sw.request('https://vdocmd.com/' + f, { mode: f.endsWith('.txt') || f.endsWith('.md') ? 'cors' : 'navigate' })), f).toBeNull();
+    }
   });
   it('removes old vdocmd caches on activate', async () => {
     const sw = await loadSw();
