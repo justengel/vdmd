@@ -198,8 +198,8 @@ const core = (s) => String(s).replace(/\|/g, '\\|');
 
 export function describeMarkdown(d) {
   const L = [];
-  L.push('# vdocmd format guide', '');
-  L.push('vdocmd ' + mdText(d.formatVersion) + ' (files end in .vdocmd)' + (d.viewer ? '; viewer ' + mdText(d.viewer) : '') + '. Every block, option, extension and warning code, with a tiny example each. Short enough to paste into a prompt.', '');
+  L.push('# vdoc Markdown format guide', '');
+  L.push('vdoc Markdown ' + mdText(d.formatVersion) + ' (files end in .vdocmd)' + (d.viewer ? '; viewer ' + mdText(d.viewer) : '') + '. Every block, option, extension and warning code, with a tiny example each. Short enough to paste into a prompt.', '');
   L.push('## Rules', '');
   for (const r of d.rules) L.push('- ' + r);
   L.push('', '## Blocks', '');
@@ -296,7 +296,7 @@ export function agentsSection(guideUrl) {
     AGENTS_START,
     '## Writing .vdocmd documents',
     '',
-    'Decision and review documents in this project are vdocmd files (.vdocmd): GitHub Markdown plus ::: blocks. Full guide: ' + guideUrl,
+    'Decision and review documents in this project are vdoc Markdown files (.vdocmd): GitHub Markdown plus ::: blocks. Full guide: ' + guideUrl,
     '',
     '- Open a block with "::: NAME key=value flag" on one line and close it with ":::" alone.',
     '- Blocks: callout (note|info|tip|success|warning|danger), cards, tabs, compare, board, metrics, progress, timeline, props, steps, tree, table, details, figure, section.',

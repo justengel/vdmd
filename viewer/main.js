@@ -1329,7 +1329,7 @@ export function showDocument(src, name) {
   $('#vd-empty').hidden = true;
   doc.hidden = false;
   const h1 = $('h1', doc);
-  document.title = (h1 ? h1.textContent.trim() : name) || 'vdocmd viewer';
+  document.title = (h1 ? h1.textContent.trim() : name) || 'vdoc Markdown viewer';
   const fn = $('#vd-filename');
   if (fn) fn.textContent = name || '';
   applyTheme();
@@ -1674,7 +1674,7 @@ function localFileShown(name, text, handle = null, opts = {}) {
     note.id = 'vd-local-note';
     note.className = 'vd-local-note';
     note.setAttribute('role', 'note');
-    note.textContent = 'This document refers to files next to it (' + refs.slice(0, 3).join(', ') + (refs.length > 3 ? ', …' : '') + '). A browser page can’t read that folder, so they don’t load here; the local vdocmd opener shows them.';
+    note.textContent = 'This document refers to files next to it (' + refs.slice(0, 3).join(', ') + (refs.length > 3 ? ', …' : '') + '). A browser page can’t read that folder, so they don’t load here; the local vdoc Markdown opener shows them.';
     const doc = $('#vd-doc');
     doc.parentNode.insertBefore(note, doc);
   }
@@ -1932,7 +1932,7 @@ function currentDescription() {
   return describeFormat({ registry: pageExtensions(), themes, viewer: gen ? gen.getAttribute('content') : '' });
 }
 export function showGuide() {
-  return showDocument(describeMarkdown(currentDescription()), 'vdocmd format guide');
+  return showDocument(describeMarkdown(currentDescription()), 'vdoc Markdown format guide');
 }
 export function helpRequested(loc = window.location) {
   return new URLSearchParams(loc.search).has('help') || loc.hash === '#help';

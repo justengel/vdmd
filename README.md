@@ -1,8 +1,8 @@
-# vdocmd
+# vdoc Markdown
 
 **Stop reading walls of raw Markdown.**
 
-Plain text in, rich UI out. **vdocmd** is a lightweight Markdown extension that's easy for AI and humans to write and effortless to read—turning simple .vdocmd files into real browser UI like cards, tabs, collapsibles, trees, and charts. Install it once in a single click, then double-click any .vdocmd file to view it instantly. No servers, no setup, nothing uploaded: everything stays fast, offline-ready, and completely local.
+Plain text in, rich UI out. **vdoc Markdown** is a lightweight Markdown extension that's easy for AI and humans to write and effortless to read—turning simple .vdocmd files into real browser UI like cards, tabs, collapsibles, trees, and charts. Install it once in a single click, then double-click any .vdocmd file to view it instantly. No servers, no setup, nothing uploaded: everything stays fast, offline-ready, and completely local.
 
 [![CI](https://github.com/justengel/vdocmd/actions/workflows/ci.yml/badge.svg)](https://github.com/justengel/vdocmd/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/justengel/vdocmd)](https://github.com/justengel/vdocmd/releases/latest)
@@ -14,7 +14,7 @@ Plain text in, rich UI out. **vdocmd** is a lightweight Markdown extension that'
 
 ## For AI agents
 
-Agents write vdocmd from one page: the [format guide](https://vdocmd.com/vdocmd-for-agents.md) (also at [/llms.txt](https://vdocmd.com/llms.txt)). It lists every block, option, extension (vd-chart with all its kinds) and warning code with a tiny example each, and is short enough to paste into a prompt. It is generated from the parser's own schema and warning list ([docs/vdocmd-for-agents.md](docs/vdocmd-for-agents.md)), so it can't drift.
+Agents write vdoc Markdown from one page: the [format guide](https://vdocmd.com/vdocmd-for-agents.md) (also at [/llms.txt](https://vdocmd.com/llms.txt)). It lists every block, option, extension (vd-chart with all its kinds) and warning code with a tiny example each, and is short enough to paste into a prompt. It is generated from the parser's own schema and warning list ([docs/vdocmd-for-agents.md](docs/vdocmd-for-agents.md)), so it can't drift.
 
 A document may start with one hidden line that points the next reader to the guide:
 
@@ -26,9 +26,9 @@ Only this exact HTML comment on line 1 is read, as metadata. GitHub and the view
 
 The viewer describes itself too: **Settings > Format guide** (or `?help` / `#help` in the address) shows the guide for what that viewer has installed, `window.vdocmd.describe()` returns it as JSON, and every built page carries a static copy in `<script type="application/json" id="vdocmd-describe">` with `<link rel="help">` to the hosted guide, for tools that only download the file.
 
-Developer extras (Node): `vdocmd check FILE [--json]` (warnings with code, line and a one-line fix; exit 1 on errors), `vdocmd help [--json]` (the guide, with the themes and extensions on this machine) and `vdocmd init` (adds or updates a short vdocmd section in the project's AGENTS.md, keeping everything else). They need Node; the launchers don't include a checker.
+Developer extras (Node): `vdocmd check FILE [--json]` (warnings with code, line and a one-line fix; exit 1 on errors), `vdocmd help [--json]` (the guide, with the themes and extensions on this machine) and `vdocmd init` (adds or updates a short vdoc Markdown section in the project's AGENTS.md, keeping everything else). They need Node; the launchers don't include a checker.
 
-## Why vdocmd
+## Why vdoc Markdown
 
 - **Written like Markdown.** Blocks are fenced with `:::` lines and spans use `[text]{.word}`, so a `.vdocmd` file is easy for people and AI agents to write, read and diff.
 - **Renders as real UI.** The viewer turns those blocks into standard browser components: cards, tabs, metric tiles, callouts, badges, filterable tables and more.
@@ -80,7 +80,7 @@ curl -fsSL https://github.com/justengel/vdocmd/releases/latest/download/install.
 2. **Or use the browser extension** for Chrome, Brave or Edge, which also renders `.vdocmd` files opened from GitHub or a gist. See [Viewing .vdocmd files](#viewing-vdocmd-files).
 3. **Or try it online:** drop a file onto the [hosted viewer](https://vdocmd.com/vdocmd-viewer.html).
 
-**vdocmd** is GitHub-Flavored Markdown plus a small set of blocks: cards, tabs, metrics, filter tables, timelines and more. Files end in `.vdocmd`. A file reads cleanly as plain text and on GitHub. In the viewer it renders as standard browser UI with no document scripts. The library, package, CLI and file extension are all called `vdocmd`.
+**vdoc Markdown** is GitHub-Flavored Markdown plus a small set of blocks: cards, tabs, metrics, filter tables, timelines and more. Files end in `.vdocmd`. A file reads cleanly as plain text and on GitHub. In the viewer it renders as standard browser UI with no document scripts. The library, package, CLI and file extension are all called `vdocmd`.
 
 ![The showcase sample in the viewer, in dark mode](docs/images/showcase-dark.png)
 
@@ -166,7 +166,7 @@ Download `vdocmd-windows.zip` from the [Releases](https://github.com/justengel/v
 - **Double-click:** run `install.cmd` once. It associates `.vdocmd` with this folder for your user account only (`HKCU\Software\Classes`, no admin). After that, double-clicking a `.vdocmd` file opens it rendered. install.cmd compiles a small launcher, `vdocmd-open.exe`, from `vdocmd-open.cs` with the C# compiler built into Windows (only the source ships). A double-click runs it directly, with no console window: it writes a page of a few KB that loads the viewer files from this folder, skips unchanged pages and images, and does not open a second tab if you double-click the same file again within a few seconds. If the compiler is missing, opening falls back to `wscript.exe` and a `vdocmd-open.vbs` shim that starts PowerShell hidden. Pages from `vdocmd file.vdocmd --out page.html` are still one self-contained file. `uninstall.cmd` undoes it and restores any earlier association.
 - **Optional:** `install.cmd --path` also adds the folder to your user PATH, so `vdocmd file.vdocmd` works from any terminal opened afterwards. `uninstall.cmd` removes it again.
 - Keep the folder where it is. If you move it, run `install.cmd` again.
-- If Windows keeps opening `.vdocmd` with another app, right-click the file, choose **Open with > Choose another app > vdocmd document > Always**.
+- If Windows keeps opening `.vdocmd` with another app, right-click the file, choose **Open with > Choose another app > vdoc Markdown document > Always**.
 
 The launcher embeds the document in the viewer (safely: text such as `</script>` inside a document cannot break out of the page), adds the theme files the document names from its folder, and copies local images next to the page.
 
@@ -206,11 +206,11 @@ The hosted pages are about 0.3 MB each: the diagram library (`vdocmd-mermaid.js`
 
 ### Open .vdocmd files from vdocmd.com
 
-[https://vdocmd.com/vdocmd-viewer.html](https://vdocmd.com/vdocmd-viewer.html) is an installable web app. In Brave, Chrome or Edge on a computer, open that page and click the **Install** icon in the address bar (or the browser menu's install item for vdocmd). The browser adds vdocmd as an app and registers it to open `.vdocmd` files. After that, double-clicking a `.vdocmd` file can open it in a vdocmd.com window. The first time, the browser asks for permission to let the app open files, and Windows may ask which app to use; pick **vdocmd**.
+[https://vdocmd.com/vdocmd-viewer.html](https://vdocmd.com/vdocmd-viewer.html) is an installable web app. In Brave, Chrome or Edge on a computer, open that page and click the **Install** icon in the address bar (or the browser menu's install item for vdoc Markdown). The browser adds vdoc Markdown as an app and registers it to open `.vdocmd` files. After that, double-clicking a `.vdocmd` file can open it in a vdocmd.com window. The first time, the browser asks for permission to let the app open files, and Windows may ask which app to use; pick **vdoc Markdown**.
 
 - The file is read by the page in your browser. Nothing is uploaded, and the site has no server code that receives documents.
 - After the first visit, the viewer works offline.
-- On a phone or tablet, the layout adapts to the smaller screen. Add vdocmd to your home screen from the browser menu to install it as an app that works offline; open files with **+ Open** or by dropping them onto the page.
+- On a phone or tablet, the layout adapts to the smaller screen. Add vdoc Markdown to your home screen from the browser menu to install it as an app that works offline; open files with **+ Open** or by dropping them onto the page.
 - While the page is open, it checks the file about once a second (only while the tab is visible) and re-renders when the file changes, keeping your scroll position. Files opened with **+ Open** or dropped onto the page in these browsers get the same live reload.
 - Limits: opening files by double-click through the web app works in Chromium browsers on desktop (Brave, Chrome, Edge), not Firefox or Safari. There, use **+ Open**, drag and drop, or the local opener. Images and theme files stored next to the document can't be read by the web page; the page says so, and the local opener shows them. The local opener (in the per-user install folder) stays installed as the fallback.
 
@@ -249,7 +249,7 @@ The viewer picks its document in this order:
 2. `?src=path/to/file.vdocmd`. This uses `fetch`, so it only works over http(s). Only documents on the viewer's own origin and inside the viewer's folder are loaded (for example `?src=docs/samples/showcase.vdocmd`); anything else shows a message and nothing is fetched. A theme the document names is fetched from the same folder, same origin only.
 3. Drag-and-drop, or the **Open** button.
 
-The toolbar has the file name, **Open**, a **warnings** count that opens the lint panel, and **Settings**. Everything else is in **Settings**: Appearance (Auto, Light or Dark), the Theme menu (**Document theme** follows the document; any other choice applies at once, even when the document names a theme), **Add theme file**, Density (Compact, Comfortable, Spacious), Text size (Small, Medium, Large), **Show source toggles**, and an About line with the vdocmd version. Every choice is remembered by the browser. An unclosed block runs to its parent's closer or the end of the file, and a banner at the top of the page links to it.
+The toolbar has the file name, **Open**, a **warnings** count that opens the lint panel, and **Settings**. Everything else is in **Settings**: Appearance (Auto, Light or Dark), the Theme menu (**Document theme** follows the document; any other choice applies at once, even when the document names a theme), **Add theme file**, Density (Compact, Comfortable, Spacious), Text size (Small, Medium, Large), **Show source toggles**, and an About line with the vdoc Markdown version. Every choice is remembered by the browser. An unclosed block runs to its parent's closer or the end of the file, and a banner at the top of the page links to it.
 
 `node scripts/build-viewer.js --theme ./ocean.theme.json` inlines a theme file into every page, so the theme travels with the HTML.
 
@@ -334,7 +334,7 @@ Each block is a CSS container, so it adapts to its own width. Content is never d
 
 ## Extensions
 
-An extension block is a `:::` block whose name has a hyphen, such as `::: vd-chart`. vdocmd ships one built-in extension, `vd-chart`: bar, line, area, scatter, stacked bar and pie charts from a Markdown table, with a Chart / Table toggle (see [extensions/vd-chart](extensions/vd-chart/README.md)):
+An extension block is a `:::` block whose name has a hyphen, such as `::: vd-chart`. vdoc Markdown ships one built-in extension, `vd-chart`: bar, line, area, scatter, stacked bar and pie charts from a Markdown table, with a Chart / Table toggle (see [extensions/vd-chart](extensions/vd-chart/README.md)):
 
 ~~~text
 ::: vd-chart kind=line x=Month y=Revenue,Margin
@@ -355,11 +355,11 @@ Documents only name extensions. Code never comes from a document, a link, `?src=
 node scripts/build-viewer.js --extension ./my-extensions/acme-chart --local-extensions off
 ```
 
-**Local extensions** (stage 2): pack a folder into one data file with `vdocmd ext pack DIR` and add it with `vdocmd ext add`; `vdocmd open` then embeds the extensions a document names, each allowed by its SHA-256 in the page CSP and run in a sandboxed frame with no network. A changed file is left out (W606). They live in `%LOCALAPPDATA%\vdocmd-extensions` or `~/.local/share/vdocmd-extensions` (or `VDOCMD_EXTENSIONS_DIR`), so reinstalling vdocmd keeps them. The browser extension takes the same package file in its Options page. The rules, security model and lint codes are in [SPEC §14](SPEC.md#14-extension-blocks-v2-stages-1-and-2) and [the V2 proposal](docs/proposals/extensions-v2.md).
+**Local extensions** (stage 2): pack a folder into one data file with `vdocmd ext pack DIR` and add it with `vdocmd ext add`; `vdocmd open` then embeds the extensions a document names, each allowed by its SHA-256 in the page CSP and run in a sandboxed frame with no network. A changed file is left out (W606). They live in `%LOCALAPPDATA%\vdocmd-extensions` or `~/.local/share/vdocmd-extensions` (or `VDOCMD_EXTENSIONS_DIR`), so reinstalling vdoc Markdown keeps them. The browser extension takes the same package file in its Options page. The rules, security model and lint codes are in [SPEC §14](SPEC.md#14-extension-blocks-v2-stages-1-and-2) and [the V2 proposal](docs/proposals/extensions-v2.md).
 
-**Install extension** (hosted viewer and the installed web app): open **Settings > Extensions > Install extension** and pick a package file made by `vdocmd ext pack` (`NAME.vdocmd-ext.json`). vdocmd checks it with the same package check as `vdocmd ext add` (it never runs it to check it) and then asks before saving anything:
+**Install extension** (hosted viewer and the installed web app): open **Settings > Extensions > Install extension** and pick a package file made by `vdocmd ext pack` (`NAME.vdocmd-ext.json`). vdoc Markdown checks it with the same package check as `vdocmd ext add` (it never runs it to check it) and then asks before saving anything:
 
-> **Extensions can run JavaScript code.** vdocmd runs them in a sandboxed frame that cannot read your files or this page, but only install extensions you wrote yourself or fully trust.
+> **Extensions can run JavaScript code.** vdoc Markdown runs them in a sandboxed frame that cannot read your files or this page, but only install extensions you wrote yourself or fully trust.
 
 The dialog names the extension and the blocks it adds (`::: NAME`). Only **Install** saves it; **Cancel** saves nothing. A name the viewer already has (a built-in, the site's own, or one you installed) is refused at once with W607, and `vd-` names are reserved. Installed extensions are kept in this browser with their SHA-256 (checked again before each use; a changed one does not run, W606), can be turned off and on or removed in Settings, and always run in `vdocmd-ext-frame.html`, a sandboxed frame page with its own CSP and no network. The viewer page's CSP only gains `frame-src` for that one URL. Documents, links, `?src=`, URL parameters, dropped files and **+ Open** never install or load extension code; a dropped package is refused with a note. Single-file pages (`vdocmd-viewer.html` from the zip, `vdocmd open`) don't offer it; use local extensions there.
 
@@ -386,7 +386,7 @@ GitHub doesn't know `:::`, so openers, closers and `+++` lines show as text, and
 
 ## Viewer extras
 
-- **Settings:** open **Settings** in the toolbar. **Appearance** switches Auto, Light and Dark with one click, and the choice is remembered. **Import theme** adds your own theme files and **Extensions** (hosted viewer) installs your own extensions; see [Themes](#themes) and [Extensions](#extensions). **Density** and **Text size** change spacing and text size for you, not for the document. The menu ends with `About: vdocmd vX.Y.Z`, and generated pages carry `<meta name="generator" content="vdocmd X.Y.Z">`.
+- **Settings:** open **Settings** in the toolbar. **Appearance** switches Auto, Light and Dark with one click, and the choice is remembered. **Import theme** adds your own theme files and **Extensions** (hosted viewer) installs your own extensions; see [Themes](#themes) and [Extensions](#extensions). **Density** and **Text size** change spacing and text size for you, not for the document. The menu ends with `About: vdoc Markdown vX.Y.Z`, and generated pages carry `<meta name="generator" content="vdocmd X.Y.Z">`.
 - **Source view:** the viewer's **Settings** menu has a **Show source toggles** switch (off by default, remembered by the browser). With it on, each block and section gets a **Source** button that shows its original `.vdocmd` lines, and the toolbar gets **Show all source**. Adding `?source` or `#source` to the address turns the toggles on for that visit.
 
 ## Decisions

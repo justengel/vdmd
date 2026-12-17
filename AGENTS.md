@@ -9,7 +9,7 @@ Notes for coding agents working in this repository.
 <!-- vdocmd:start (managed by vdocmd init; edits inside are replaced) -->
 ## Writing .vdocmd documents
 
-Decision and review documents in this project are vdocmd files (.vdocmd): GitHub Markdown plus ::: blocks. Full guide: https://vdocmd.com/vdocmd-for-agents.md
+Decision and review documents in this project are vdoc Markdown files (.vdocmd): GitHub Markdown plus ::: blocks. Full guide: https://vdocmd.com/vdocmd-for-agents.md
 
 - Open a block with "::: NAME key=value flag" on one line and close it with ":::" alone.
 - Blocks: callout (note|info|tip|success|warning|danger), cards, tabs, compare, board, metrics, progress, timeline, props, steps, tree, table, details, figure, section.

@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src * data: blob:; connect-src 'self' *; font-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="generator" content="vdocmd <!--VDOCMD_VERSION-->">
-<title>vdocmd viewer</title>
+<title>vdoc Markdown viewer</title>
 <style>
 /*VDOCMD_CSS*/
 </style>
 </head>
 <body>
 <header class="vd-toolbar">
-  <span class="vd-brand">vdocmd</span>
+  <span class="vd-brand">vdoc md</span>
   <span class="vd-filename" id="vd-filename"></span>
   <span class="vd-spacer"></span>
   <button type="button" class="vd-btn" id="vd-open" title="Open a .vdocmd or .md file from this computer">+ Open</button>
@@ -74,7 +74,7 @@
       <div class="vd-set-row">
         <button type="button" class="vd-btn" id="vd-guide" title="Every block, option, extension and warning code in this viewer (also ?help)">Format guide</button>
       </div>
-      <p class="vd-about" id="vd-about">About: vdocmd v<!--VDOCMD_VERSION--></p>
+      <p class="vd-about" id="vd-about">About: vdoc Markdown v<!--VDOCMD_VERSION--></p>
     </div>
   </details>
 </header>
@@ -86,16 +86,16 @@
   <div class="vd-message" id="vd-message" role="status" hidden></div>
   <article class="vd-doc" id="vd-doc" hidden></article>
   <section class="vd-empty" id="vd-empty" hidden>
-    <h1>vdocmd viewer</h1>
+    <h1>vdoc Markdown viewer</h1>
     <p>Drop a <code>.vdocmd</code> or <code>.md</code> file anywhere on this page, or use <strong>Open</strong>.</p>
     <p class="vd-muted">Everything runs locally in this file. Nothing is uploaded.</p>
   </section>
 </main>
-<div class="vd-install-hint" id="vd-install-hint" role="note" hidden><span>Install vdocmd to open .vdocmd files with a double-click.</span> <button type="button" class="vd-btn" data-vd-install>Install</button> <button type="button" class="vd-btn vd-install-close" data-vd-install-dismiss aria-label="Dismiss">&#x2715;</button></div>
+<div class="vd-install-hint" id="vd-install-hint" role="note" hidden><span>Install vdoc Markdown to open .vdocmd files with a double-click.</span> <button type="button" class="vd-btn" data-vd-install>Install</button> <button type="button" class="vd-btn vd-install-close" data-vd-install-dismiss aria-label="Dismiss">&#x2715;</button></div>
 <div class="vd-drop" aria-hidden="true"><div>Drop to open</div></div>
 <dialog class="vd-dialog" id="vd-ext-confirm" aria-labelledby="vd-ext-confirm-title">
   <h2 id="vd-ext-confirm-title">Install extension?</h2>
-  <p class="vd-dialog-warn" role="alert"><strong>Extensions can run JavaScript code.</strong> vdocmd runs them in a sandboxed frame that cannot read your files or this page, but only install extensions you wrote yourself or fully trust.</p>
+  <p class="vd-dialog-warn" role="alert"><strong>Extensions can run JavaScript code.</strong> vdoc Markdown runs them in a sandboxed frame that cannot read your files or this page, but only install extensions you wrote yourself or fully trust.</p>
   <dl class="vd-dialog-facts">
     <dt>Extension</dt><dd id="vd-ext-confirm-name"></dd>
     <dt>Blocks it adds</dt><dd id="vd-ext-confirm-blocks"></dd>

@@ -1,6 +1,6 @@
 {
-  "name": "vdocmd",
-  "short_name": "vdocmd",
+  "name": "vdoc Markdown",
+  "short_name": "vdoc md",
   "description": "View .vdocmd documents. Files are read locally in your browser; nothing is uploaded.",
   "id": "./",
   "start_url": "./",

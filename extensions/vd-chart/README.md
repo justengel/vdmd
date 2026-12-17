@@ -1,7 +1,7 @@
 # vd-chart (built-in extension)
 
 Charts from the first Markdown table in the block: bar, line, area, scatter,
-stacked bar and pie. Without vdocmd (GitHub, plain Markdown viewers) the table
+stacked bar and pie. Without vdoc Markdown (GitHub, plain Markdown viewers) the table
 is shown as it is. In the viewer each chart has a **Chart / Table** toggle;
 the table view is the viewer's own filterable table (search and sort).
 

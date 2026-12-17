@@ -2,7 +2,7 @@
 
 # Stop reading walls of raw Markdown.
 
-Plain text in, rich UI out. **vdocmd** is a lightweight Markdown extension that's easy for AI and humans to write and effortless to read—turning simple .vdocmd files into real browser UI like cards, tabs, collapsibles, trees, and charts. Install it once in a single click, then double-click any .vdocmd file to view it instantly. No servers, no setup, nothing uploaded: everything stays fast, offline-ready, and completely local.
+Plain text in, rich UI out. **vdoc Markdown** is a lightweight Markdown extension that's easy for AI and humans to write and effortless to read—turning simple .vdocmd files into real browser UI like cards, tabs, collapsibles, trees, and charts. Install it once in a single click, then double-click any .vdocmd file to view it instantly. No servers, no setup, nothing uploaded: everything stays fast, offline-ready, and completely local.
 
 **[Open Viewer](vdocmd-viewer.html)** · [GitHub](https://github.com/justengel/vdocmd)
 
@@ -58,7 +58,7 @@ Write plain text, or let your AI agent write it. Read it as a real page.
 Cards, tabs, collapsibles, trees, metrics, filterable tables and charts from short `:::` blocks that still read well as text.
 
 ### 1-click install, double-click to open
-Install vdocmd as an app and it opens `.vdocmd` files straight from your desktop. Pages reload live when you save.
+Install vdoc Markdown as an app and it opens `.vdocmd` files straight from your desktop. Pages reload live when you save.
 
 ### 100% local and offline
 Files are read in your browser and never uploaded. Once installed, the viewer works with Wi-Fi off, on a computer, phone or tablet.
@@ -169,11 +169,11 @@ Open or drop any `.vdocmd` or `.md` file from your computer. Nothing is uploaded
 ::: details
 ### Install on desktop, phone or tablet
 1. In Brave, Chrome or Edge, click **Install** in the hint at the top of the page, or the Install icon in the address bar.
-2. Double-click any `.vdocmd` file to open it in vdocmd.
+2. Double-click any `.vdocmd` file to open it in vdoc Markdown.
 
-The installed app works offline. On a phone or tablet, pages adapt to the smaller screen; use **Add to Home Screen** in the browser menu to install vdocmd, then open files with **+ Open**. The installed app works offline there too.
+The installed app works offline. On a phone or tablet, pages adapt to the smaller screen; use **Add to Home Screen** in the browser menu to install vdoc Markdown, then open files with **+ Open**. The installed app works offline there too.
 :::
 
 ---
 
-vdocmd · MIT license · [Format guide for AI agents](vdocmd-for-agents.md) · [llms.txt](llms.txt) · [GitHub](https://github.com/justengel/vdocmd)
+vdoc Markdown · MIT license · [Format guide for AI agents](vdocmd-for-agents.md) · [llms.txt](llms.txt) · [GitHub](https://github.com/justengel/vdocmd)

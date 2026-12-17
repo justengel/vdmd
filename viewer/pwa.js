@@ -163,7 +163,7 @@ export function initPwa({ showFile, lsGet, lsSet, doc = document, win = window }
       try {
         const [h] = await win.showOpenFilePicker({
           multiple: false,
-          types: [{ description: 'vdocmd document', accept: { 'text/plain': ['.vdocmd', '.md', '.markdown', '.txt'] } }],
+          types: [{ description: 'vdoc Markdown document', accept: { 'text/plain': ['.vdocmd', '.md', '.markdown', '.txt'] } }],
         });
         if (h) await openHandle(h, showFile);
       } catch (err) {

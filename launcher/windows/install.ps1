@@ -50,7 +50,7 @@ else { $previous = $null }
 
 $icon = Join-Path $Here 'vdocmd.ico'
 $classes = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey($ClassesRoot)
-$k = $classes.CreateSubKey($ProgId); $k.SetValue('', 'vdocmd document'); $k.Close()
+$k = $classes.CreateSubKey($ProgId); $k.SetValue('', 'vdoc Markdown document'); $k.Close()
 if (Test-Path -LiteralPath $icon) { $k = $classes.CreateSubKey($ProgId + '\DefaultIcon'); $k.SetValue('', $icon + ',0'); $k.Close() }
 # Fast path: compile vdocmd-open.exe from vdocmd-open.cs with the C# compiler that
 # ships with the .NET Framework on Windows 10/11. A double-click then runs one
@@ -102,4 +102,4 @@ try {
 
 Write-Host 'Done: double-clicking a .vdocmd file now opens it rendered in your default browser.'
 if ($previous) { Write-Host "(.vdocmd was previously associated with '$previous'; uninstall.cmd restores that.)" }
-Write-Host 'If Windows still opens .vdocmd with another app, right-click a .vdocmd > Open with > Choose another app > vdocmd document > Always.'
+Write-Host 'If Windows still opens .vdocmd with another app, right-click a .vdocmd > Open with > Choose another app > vdoc Markdown document > Always.'

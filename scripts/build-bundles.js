@@ -62,7 +62,7 @@ function folderEntries(dir, prefix, modes = {}) {
 }
 
 const WINDOWS_README = [
-  'vdocmd for Windows - view .vdocmd files in your browser',
+  'vdoc Markdown for Windows - view .vdocmd files in your browser',
   '=====================================================',
   '',
   'No install, no Node, no server. Everything here uses the Windows PowerShell 5.1',
@@ -87,7 +87,7 @@ const WINDOWS_README = [
   '  a second with no console window. If that compiler is missing, a wscript shim is used.',
   '  Keep this folder where it is; if you move it, run install.cmd again.',
   '  If Windows still opens .vdocmd with another app: right-click the file >',
-  '  Open with > Choose another app > vdocmd document > Always.',
+  '  Open with > Choose another app > vdoc Markdown document > Always.',
   '',
   'Type "vdocmd file.vdocmd" from any folder (optional)',
   '  Run:  install.cmd --path',
@@ -103,7 +103,7 @@ const WINDOWS_README = [
 ].join('\r\n');
 
 const UNIX_README = [
-  'vdocmd for macOS and Linux - view .vdocmd files in your browser',
+  'vdoc Markdown for macOS and Linux - view .vdocmd files in your browser',
   '=============================================================',
   '',
   'No install, no Node, no server. Needs sh and awk, which macOS and Linux have.',

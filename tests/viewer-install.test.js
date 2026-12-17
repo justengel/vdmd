@@ -20,7 +20,7 @@ import { FRAME_LOADER, FRAME_BOOT, USER_FRAME_FILE } from '../src/ext-frame.js';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const FX = join(root, 'tests', 'fixtures', 'extensions');
 const SITE = 'http://localhost/';
-const WARNING = 'Extensions can run JavaScript code. vdocmd runs them in a sandboxed frame that cannot read your files or this page, but only install extensions you wrote yourself or fully trust.';
+const WARNING = 'Extensions can run JavaScript code. vdoc Markdown runs them in a sandboxed frame that cannot read your files or this page, but only install extensions you wrote yourself or fully trust.';
 const ocean = readFileSync(join(root, 'docs', 'samples', 'ocean.theme.json'), 'utf8');
 const sha = (t) => 'sha256-' + createHash('sha256').update(t, 'utf8').digest('base64');
 

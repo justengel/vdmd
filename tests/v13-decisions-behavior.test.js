@@ -317,8 +317,8 @@ describe('Decided (rev 3): a metrics block on spans, with no change=, trend= or 
 
 describe('Decided (rev 3): the format is called vdocmd; files keep .vdocmd', () => {
   it('SPEC.md and README.md use the new name', () => {
-    expect(readFileSync(join(root, 'SPEC.md'), 'utf8')).toMatch(/^# vdocmd V1\.3/);
-    expect(readFileSync(join(root, 'README.md'), 'utf8')).toMatch(/^# vdocmd/);
+    expect(readFileSync(join(root, 'SPEC.md'), 'utf8')).toMatch(/^# vdoc Markdown V1\.3/);
+    expect(readFileSync(join(root, 'README.md'), 'utf8')).toMatch(/^# vdoc Markdown/);
   });
   it('samples keep the .vdocmd extension', () => {
     expect(readdirSync(join(root, 'docs', 'samples')).filter((f) => f.endsWith('.vdocmd')).length).toBeGreaterThan(0);

@@ -1,6 +1,6 @@
 # Extensions
 
-Extension blocks are `:::` blocks whose name has a hyphen. This page uses the built-in **vd-chart** extension. Without vdocmd (on GitHub, or in a viewer without the extension) each block shows its table as plain Markdown. In the viewer, each chart has a **Chart / Table** toggle; the table view has search and sort.
+Extension blocks are `:::` blocks whose name has a hyphen. This page uses the built-in **vd-chart** extension. Without vdoc Markdown (on GitHub, or in a viewer without the extension) each block shows its table as plain Markdown. In the viewer, each chart has a **Chart / Table** toggle; the table view has search and sort.
 
 ::: vd-chart y=Revenue,Margin
 ### Revenue ($M) and margin (%) by quarter

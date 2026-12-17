@@ -18,7 +18,7 @@ import { createRegistry } from '../src/extensions.js';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = 'https://vdocmd.com/';
 const HEADLINE = 'Stop reading walls of raw Markdown.';
-const INTRO_MD = "Plain text in, rich UI out. **vdocmd** is a lightweight Markdown extension that's easy for AI and humans to write and effortless to read—turning simple .vdocmd files into real browser UI like cards, tabs, collapsibles, trees, and charts. Install it once in a single click, then double-click any .vdocmd file to view it instantly. No servers, no setup, nothing uploaded: everything stays fast, offline-ready, and completely local.";
+const INTRO_MD = "Plain text in, rich UI out. **vdoc Markdown** is a lightweight Markdown extension that's easy for AI and humans to write and effortless to read—turning simple .vdocmd files into real browser UI like cards, tabs, collapsibles, trees, and charts. Install it once in a single click, then double-click any .vdocmd file to view it instantly. No servers, no setup, nothing uploaded: everything stays fast, offline-ready, and completely local.";
 const INTRO = INTRO_MD.replace(/\*\*/g, '');
 const SAMPLES = ['cheat-sheet.html', 'showcase.html', 'extensions.html', 'design-review.html', 'sloppy-ai.html', 'vdocmd-viewer.html'];
 const src = readFileSync(join(root, 'pages', 'index.vdocmd'), 'utf8');
@@ -96,7 +96,7 @@ describe('dist/index.html (hosted build)', () => {
     expect(doc.title).toBe(HEADLINE);
     const intro = [...doc.querySelectorAll('p')].find((p) => p.textContent.startsWith('Plain text in, rich UI out.'));
     expect(intro.textContent).toBe(INTRO);
-    expect(intro.querySelector('strong').textContent).toBe('vdocmd');
+    expect(intro.querySelector('strong').textContent).toBe('vdoc Markdown');
   });
   it('links Open Viewer, GitHub and every hosted sample, and each one exists', () => {
     const doc = view();

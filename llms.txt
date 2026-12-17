@@ -1,13 +1,13 @@
-# vdocmd
+# vdoc Markdown
 
-> vdocmd (files end in .vdocmd) is GitHub Markdown plus ::: blocks (cards, tabs, metrics, tables with filters, charts and more) that render as a rich page in the browser and still read well as plain text. This file follows the llms.txt convention.
+> vdoc Markdown (files end in .vdocmd) is GitHub Markdown plus ::: blocks (cards, tabs, metrics, tables with filters, charts and more) that render as a rich page in the browser and still read well as plain text. This file follows the llms.txt convention.
 
 To write a .vdocmd document, read the format guide first. A document may start with the hidden line <!-- vdocmd: https://vdocmd.com/vdocmd-for-agents.md --> so the next reader finds the guide too.
 
 ## Docs
 
 - [Format guide for agents](https://vdocmd.com/vdocmd-for-agents.md): every block, option, extension and warning code with a tiny example each; short enough to paste into a prompt
-- [Specification](https://github.com/justengel/vdocmd/blob/main/SPEC.md): the full vdocmd specification
+- [Specification](https://github.com/justengel/vdocmd/blob/main/SPEC.md): the full vdoc Markdown specification
 - [README](https://github.com/justengel/vdocmd/blob/main/README.md): install, launchers, viewer and browser extension
 
 ## Examples

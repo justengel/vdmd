@@ -15,6 +15,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 
+- Display name: the project is now shown as "vdoc Markdown" in prose, headings, page titles and the web app name, and as "vdoc md" in tight UI (the viewer top bar and the web app short name). Technical names stay "vdocmd": the ".vdocmd" extension, the "vdocmd" command, the npm package, the repository and vdocmd.com.
+
 - **Add theme file** in Settings is now **Import theme**, with the stricter check above.
 - The package check for extensions (`checkPackage`) moved to the browser-safe `src/extensions.js`, shared by `vdocmd ext add` and the viewer.
 

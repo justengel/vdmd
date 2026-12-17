@@ -1,6 +1,6 @@
-# vdocmd V1.3 specification
+# vdoc Markdown V1.3 specification
 
-**vdocmd** (**vdocmd** for short) is GitHub-Flavored Markdown plus a small set of blocks for standard browser UI components: cards, tabs, callouts, metrics, filter tables, timelines and more. Files use the `.vdocmd` extension. The folder, package and CLI are called `vdocmd`.
+**vdoc Markdown** (**vdoc md** for short) is GitHub-Flavored Markdown plus a small set of blocks for standard browser UI components: cards, tabs, callouts, metrics, filter tables, timelines and more. Files use the `.vdocmd` extension. The folder, package and CLI are called `vdocmd`.
 
 This document specifies version 1.3 of the format: the syntax, how each construct renders, the canonical spacing written by `vdocmd fmt`, lint codes, themes and named styles. Section 1 lists the implicit behaviours of the first version and what V1.3 does with each; the rules themselves are in sections 2 to 13. How V1.3 changed between design revisions is recorded in [CHANGELOG.md](CHANGELOG.md). The design decisions behind the rules, with their rationale and rejected alternatives, are recorded in [`decisions/`](decisions/).
 
@@ -8,7 +8,7 @@ This document specifies version 1.3 of the format: the syntax, how each construc
 
 ## The design test
 
-The author's goal: *"Easy text based formatting for normal standard UI browser components."* vdocmd *"should be a general use case tool that extends markdown and makes markdown more readable in a browser."*
+The author's goal: *"Easy text based formatting for normal standard UI browser components."* vdoc Markdown *"should be a general use case tool that extends markdown and makes markdown more readable in a browser."*
 
 **Every feature, existing or proposed, must pass all five checks.**
 
@@ -163,9 +163,9 @@ Don't deploy on Friday. The billing freeze starts Dec 18.
 | GFM table after a paragraph | **No in GFM or markdown-it.** markdown-it 15's `table` rule lists `paragraph` in its alt chain, so a table interrupts a paragraph. Some renderers (Pandoc's table extensions) expect a blank line, so we keep one for portability. | GFM spec §4.10; `node_modules/markdown-it` |
 | A line after a GFM table | **Yes, on GitHub.** A table ends only at a blank line or at another block start. A plain line straight after it, such as `:::`, becomes an extra row. | GFM spec §4.10 ("broken at the first empty line…") |
 | Fenced code after a paragraph | No | CommonMark §4.5 |
-| vdocmd opener, closer, `+++` | **No in vdocmd.** The scanner is line-based. Openers interrupt paragraphs, lists and blockquotes (`src/plugin.js:431`), and each block's body is tokenized only within its own lines (`tokenizeRange`), so a closer right after a paragraph or list is never swallowed. | `src/scan.js`, `src/plugin.js` |
+| vdoc Markdown opener, closer, `+++` | **No in vdoc Markdown.** The scanner is line-based. Openers interrupt paragraphs, lists and blockquotes (`src/plugin.js:431`), and each block's body is tokenized only within its own lines (`tokenizeRange`), so a closer right after a paragraph or list is never swallowed. | `src/scan.js`, `src/plugin.js` |
 
-One cost to know about: plain GitHub doesn't know `:::`. In the compact form GitHub shows the closer as trailing ` :::` text at the end of the last paragraph. The raw file reads exactly as written, and the vdocmd viewer renders it correctly. We accept this, because the raw text is the primary surface (T1).
+One cost to know about: plain GitHub doesn't know `:::`. In the compact form GitHub shows the closer as trailing ` :::` text at the end of the last paragraph. The raw file reads exactly as written, and the vdoc Markdown viewer renders it correctly. We accept this, because the raw text is the primary surface (T1).
 
 **Canonical spacing that `vdocmd fmt` writes:**
 
@@ -184,7 +184,7 @@ One cost to know about: plain GitHub doesn't know `:::`. In the compact form Git
 
 **Rules for `fmt`:**
 
-- `fmt` only adds or removes blank lines **next to vdocmd syntax lines**: openers, closers, `+++` and title headings. It never touches blank lines between ordinary Markdown blocks.
+- `fmt` only adds or removes blank lines **next to vdoc Markdown syntax lines**: openers, closers, `+++` and title headings. It never touches blank lines between ordinary Markdown blocks.
 - It applies a spacing change only if the rendered HTML is unchanged. Otherwise it leaves that spot alone and reports a lint.
 - Spacing is never required for **meaning** beyond what CommonMark already requires. Compact and spaced input render the same, and `fmt` only normalizes the style.
 
@@ -210,14 +210,14 @@ One cost to know about: plain GitHub doesn't know `:::`. In the compact form Git
 
 | Tool | How tabs or panels get their titles |
 |---|---|
-| **Quarto** `::: {.panel-tabset}` | Each heading inside the div becomes a tab (the docs show `##`). This is the closest match to vdocmd: a fenced div plus headings. |
+| **Quarto** `::: {.panel-tabset}` | Each heading inside the div becomes a tab (the docs show `##`). This is the closest match to vdoc Markdown: a fenced div plus headings. |
 | **R Markdown** `## Results {.tabset}` | The subheadings one level down become tabs. |
 | **Pandoc** slides | The slide level is inferred from the document's headings. |
 | **MkDocs Material** content tabs | An explicit marker line: `=== "Tab 1"`. This is the precedent for `+++ Label`. |
 | **MyST / sphinx-design** | An explicit directive: `:::{tab-item} Label`. |
 | **Docusaurus** | A JSX attribute: `<TabItem value="a" label="A">`. |
 
-Making children from headings is therefore established in the Pandoc/Quarto family. An explicit marker (`+++`) is established in MkDocs Material. vdocmd supports both, and they never mix within one block. We still recommend `###` for child titles.
+Making children from headings is therefore established in the Pandoc/Quarto family. An explicit marker (`+++`) is established in MkDocs Material. vdoc Markdown supports both, and they never mix within one block. We still recommend `###` for child titles.
 
 The "first heading" rule (rather than "largest heading") stays, for this reason. In the author's Build/QA/`## sub heading` example, the "largest heading" rule would give one card titled "sub heading". The "first heading" rule gives the two cards he meant. One caveat: Quarto's docs show the heading-based form, but we have not confirmed that Quarto uses exactly the "first heading level" rule. Ours is documented and pinned by a test (D3).
 
@@ -251,7 +251,7 @@ V1.3 follows CommonMark's rule for unclosed fences, which markdown-it-container 
 
 Revision 1 compared the candidates (`++`, `===`, `@@`, `>>>`, `%%%`, `::`). `+++ Label` collides with no GFM construct. It reads as a label on GitHub, and it matches MkDocs Material's explicit `=== "Tab"` marker in spirit. The rejected candidates collide with a setext H1 (`===`), with nested blockquotes (`>>>`), with Obsidian and Mermaid comments (`%%`), with diff hunk headers (`@@`), or with a one-character typo of `:::` (`::`). A bare `+++` is an untitled child. A `+++` line is recognized whether or not blank lines surround it, the same as openers and closers. `fmt` writes the spacing from §3.1.
 
-Known overlaps outside GFM: Hugo uses `+++` lines to fence TOML front matter at the top of a file, and MyST uses `+++` as a notebook block break. vdocmd reads `+++` only inside a `:::` block, so neither meaning applies there.
+Known overlaps outside GFM: Hugo uses `+++` lines to fence TOML front matter at the top of a file, and MyST uses `+++` as a notebook block break. vdoc Markdown reads `+++` only inside a `:::` block, so neither meaning applies there.
 
 ---
 
@@ -276,12 +276,12 @@ Precedent for the bare tone: Docusaurus `:::warning`, VitePress `::: warning`, M
 | `[Done]{.badge .green}` (bracketed span) | **Pandoc** `bracketed_spans`, **Djot**, **Quarto** (`[x]{.mark}`, Bootstrap badge classes), markdown-it-attrs / markdown-it-bracketed-spans, MyST `attrs_inline`; kramdown has a similar IAL | Good: the text is in brackets, the formatting after it | GitHub shows it literally, but it is still legible | **Chosen** |
 | `` {bdg-success}`Done` `` | MyST / sphinx-design badges | Fair | Tied to one ecosystem; role syntax plus backticks | Reject (cited as prior art) |
 | `==Done==` | Obsidian, Typora, iA Writer, markdown-it-mark, Pandoc `+mark`; Djot uses `{=x=}` | Very good | Highlight only: no color, not a badge. Not GFM; GitHub shows it literally. | Reject (revision 6) |
-| `[[Done]]` (the author's idea) | It is a **wiki-link** in Obsidian, Foam, Logseq, MediaWiki and GitLab wikis | Good | Means "link to page Done" in the tools vdocmd users also use | Reject |
+| `[[Done]]` (the author's idea) | It is a **wiki-link** in Obsidian, Foam, Logseq, MediaWiki and GitLab wikis | Good | Means "link to page Done" in the tools vdoc Markdown users also use | Reject |
 | `$$$Done$$$` (the author's idea) | `$`/`$$` is **math** on GitHub, GitLab, Obsidian, Pandoc, MyST and Quarto | Fair | The math renderer would consume it | Reject |
 | `:::badge text=Done style=green:::` (the author's idea) | Nobody uses it inline | Poor | `:::` is a block fence; the text sits on the opener; 30 characters of syntax per word | Reject |
 | `$\color{green}{\text{Done}}$` | GitHub and GitLab math | Poor | Misuses math, so it fails T1 and T3 | Reject |
 | `` `#00FF00` `` color chips | GitLab (shows a swatch next to inline-code colors) | Good | Implicit: it guesses from code content (T5) | Reject |
-| `![status](https://img.shields.io/…)` | shields.io in READMEs | Poor | Needs the network (vdocmd makes no requests), and the "text" is a URL | Reject |
+| `![status](https://img.shields.io/…)` | shields.io in READMEs | Poor | Needs the network (vdoc Markdown makes no requests), and the "text" is a URL | Reject |
 | `🟢 Done` (Unicode emoji) | Everywhere | Very good | Not a styled pill | **Already works**; no syntax needed |
 | `[.green]#Done#` | AsciiDoc roles | Fair | Not Markdown | Prior art only |
 | ANSI color escapes | Terminals | Unreadable | | Reject |
@@ -337,7 +337,7 @@ The author asked: "I'm assuming .badge means the rounded outline?" Yes. The buil
 
 **Named styles.** A span may also name a style defined under `styles:` in front matter: `[Blocked]{.status}` is an explicit lookup of the span's text in the style `status` (exact, case-sensitive) and applies the class words listed for that value. If the style has no entry for that text, the span stays plain and lint W216 reports it. A name that is also a built-in word (`badge`, a color, a direction, `highlight`) is never read as a style name. See §10.2.
 
-**These are vdocmd words, not CSS classes.** Only the built-in class words, CSS color names, theme-defined class words and names of defined styles have any effect. Any other word, `#id` or `key=value` is ignored with lint **W209**. The output uses `vd-`-prefixed classes after sanitizing, so the "no CSS from documents" rule (§9) still holds.
+**These are vdoc Markdown words, not CSS classes.** Only the built-in class words, CSS color names, theme-defined class words and names of defined styles have any effect. Any other word, `#id` or `key=value` is ignored with lint **W209**. The output uses `vd-`-prefixed classes after sanitizing, so the "no CSS from documents" rule (§9) still holds.
 - **Why this one:** it is the only inline-attribute syntax shared across several Markdown ecosystems (Pandoc, Djot, Quarto, markdown-it plugins, MyST). It keeps the visible text first and in brackets (T1). It uses one mechanism for badges, colors and highlights (T3). And nothing happens unless the author writes the braces (T5).
 - **Cost:** on GitHub the braces show literally. They read as annotation after the bracketed text, which is acceptable.
 
@@ -401,7 +401,7 @@ The author asked: "Is there a metrics standard we should follow that exists alre
 
 **Which fields are common and which are rare:**
 
-| Field | How common | vdocmd form |
+| Field | How common | vdoc Markdown form |
 |---|---|---|
 | Label | Every tool | `- Label:` or `+++ Label` |
 | Value | Every tool. Most tools format numbers; we show the value as written. | The value text, verbatim |
@@ -415,7 +415,7 @@ The author asked: "Is there a metrics standard we should follow that exists alre
 | Tile color | Quarto (explicit), Grafana (computed from thresholds) | A color word on a value span. Thresholds are computation, so they are a non-goal. |
 | Sparkline | Evidence, Streamlit, Grafana, Tremor | Not in V1.3. It needs a data series; a later `sparkline` line with numbers is possible. |
 
-**Is there a standard? No.** CommonMark, GFM, Pandoc, Djot, MyST and Markdoc have no KPI element, and each dashboard tool has its own component or API. What the tools share is a **data model**: label, value, optional delta, explicit direction or good/bad switch, optional comparison text. The nearest thing to a *text* convention is the two-part README badge, and that is an image URL. So there is no syntax to copy. vdocmd follows the shared model and reuses syntax it already has: a block, list items, `+++` children and bracketed spans.
+**Is there a standard? No.** CommonMark, GFM, Pandoc, Djot, MyST and Markdoc have no KPI element, and each dashboard tool has its own component or API. What the tools share is a **data model**: label, value, optional delta, explicit direction or good/bad switch, optional comparison text. The nearest thing to a *text* convention is the two-part README badge, and that is an image URL. So there is no syntax to copy. vdoc Markdown follows the shared model and reuses syntax it already has: a block, list items, `+++` children and bracketed spans.
 
 ### 8.2 The delta is a span
 
@@ -773,9 +773,9 @@ Constraints: no raw HTML (`html: false`); DOMPurify on all output; no network ex
 
 ---
 
-## 12. How vdocmd is built
+## 12. How vdoc Markdown is built
 
-- **Our own small library.** It is not a fork of Markdeep, MyST or Quarto. The format is called vdocmd; the folder, package and CLI use the name `vdocmd`.
+- **Our own small library.** It is not a fork of Markdeep, MyST or Quarto. The format is called vdoc Markdown; the folder, package and CLI use the name `vdocmd`.
 - **Core:** markdown-it (`html: false`, `linkify: true`, `typographer: false`), markdown-it-footnote, and our plugin (`src/scan.js`, `src/plugin.js`) and the span rule (`src/spans.js`). DOMPurify sanitizes everything, and Mermaid renders ` ```mermaid ` fences.
 - **Delivery:** esbuild builds one self-contained HTML viewer (`dist/vdocmd-viewer.html`). A page can embed its document in `<script type="text/vdocmd">`.
 - **Viewing, without Node:** the Windows bundle (`vdocmd.cmd`, `vdocmd.ps1`), `vdocmd.sh` on macOS and Linux, and the browser extension (`extension/`) for Chrome, Brave and Edge. See the README.
@@ -881,7 +881,7 @@ Implemented in stages 1 and 2 of [the V2 extensions proposal](docs/proposals/ext
 
 ### 14.1 Names
 
-A `:::` block whose name contains a hyphen is an **extension block**: the name matches `[a-z][a-z0-9]*(-[a-z0-9]+)+`, like an HTML custom element. A name without a hyphen that isn't a built-in block is still W201. The first segment is the namespace; `vd-` and `vdocmd-` are reserved for extensions in the vdocmd repo.
+A `:::` block whose name contains a hyphen is an **extension block**: the name matches `[a-z][a-z0-9]*(-[a-z0-9]+)+`, like an HTML custom element. A name without a hyphen that isn't a built-in block is still W201. The first segment is the namespace; `vd-` and `vdocmd-` are reserved for extensions in the vdoc Markdown repo.
 
 ```text
 ::: vd-chart kind=line y=Margin
@@ -925,7 +925,7 @@ W602 comes from the viewer at render time; the others come from `vdocmd lint` as
 ### 14.6 Where code comes from, and how it runs
 
 - **Never from a document**, a link, a URL parameter (`?src=` or any other) or an upload (dropped or opened file). A document only names a block.
-- **Installed by the person** (hosted viewer only, decided by Justin, Dec 16, 2026): **Settings > Extensions > Install extension** takes a package file (`NAME.vdocmd-ext.json`, from `vdocmd ext pack`), checks it like `vdocmd ext add`, and stores it in the site's localStorage with its SHA-256 only after a dialog that warns "Extensions can run JavaScript code. vdocmd runs them in a sandboxed frame that cannot read your files or this page, but only install extensions you wrote yourself or fully trust." and names the extension and its blocks. A name the viewer already has is refused with W607. Installed extensions always run in frame mode inside `vdocmd-ext-frame.html`, a static page of the viewer's folder with its own CSP (no network; loader and bootstrap by hash; `unsafe-eval` only there), framed with `sandbox="allow-scripts"`; the code arrives with the render message. The hash is checked before each use (W606). The viewer page's CSP only gains `frame-src` for that one URL. They can be turned off, on or removed in Settings.
+- **Installed by the person** (hosted viewer only, decided by Justin, Dec 16, 2026): **Settings > Extensions > Install extension** takes a package file (`NAME.vdocmd-ext.json`, from `vdocmd ext pack`), checks it like `vdocmd ext add`, and stores it in the site's localStorage with its SHA-256 only after a dialog that warns "Extensions can run JavaScript code. vdoc Markdown runs them in a sandboxed frame that cannot read your files or this page, but only install extensions you wrote yourself or fully trust." and names the extension and its blocks. A name the viewer already has is refused with W607. Installed extensions always run in frame mode inside `vdocmd-ext-frame.html`, a static page of the viewer's folder with its own CSP (no network; loader and bootstrap by hash; `unsafe-eval` only there), framed with `sandbox="allow-scripts"`; the code arrives with the render message. The hash is checked before each use (W606). The viewer page's CSP only gains `frame-src` for that one URL. They can be turned off, on or removed in Settings.
 - **Built-ins** (`extensions/*` in this repo, currently `vd-chart`) and **operator extensions** (`node scripts/build-viewer.js --extension DIR`) are bundled at build time. The single-file viewer stores each as inert text whose SHA-256 is in the page CSP. Hosted builds (`--site-url URL`) and the split viewer use `ext/vdocmd-ext-NAME.js` in the viewer's own folder, allowed by exact URL with Subresource Integrity (hosted) or `file:` (split). Code is evaluated only when a document contains its block.
 - **Shadow mode** (default): output built with `ui.h()` and `ui.svg()` (in an inert document) is sanitized in place by DOMPurify and placed in a closed shadow root. Extension CSS applies only inside it and may not load anything.
 - **Frame mode** (`"isolation": "frame"`): an `<iframe sandbox="allow-scripts">` with an opaque origin and its own CSP (`default-src 'none'`, so no network). Data goes in once by `postMessage`; only a clamped height comes back.
@@ -933,7 +933,7 @@ W602 comes from the viewer at render time; the others come from `vdocmd lint` as
 
 ### 14.7 Operator settings
 
-`--local-themes on|off` and `--local-extensions opt-in|off|on` (or `allowLocalThemes` and `allowLocalExtensions` in `--config vdocmd.config.json`) write `<meta name="vdocmd-local-themes">` and `<meta name="vdocmd-local-extensions">` into the page head. With local themes off, *Import theme* is hidden and themes stored in the browser are ignored. Without a setting, pages opened from disk behave as `on` and hosted pages as `opt-in`; vdocmd's own Pages site is built with `opt-in`. On hosted pages, installing an extension in Settings is the opt-in for that extension; with `off`, Install extension is hidden and installed extensions don't run.
+`--local-themes on|off` and `--local-extensions opt-in|off|on` (or `allowLocalThemes` and `allowLocalExtensions` in `--config vdocmd.config.json`) write `<meta name="vdocmd-local-themes">` and `<meta name="vdocmd-local-extensions">` into the page head. With local themes off, *Import theme* is hidden and themes stored in the browser are ignored. Without a setting, pages opened from disk behave as `on` and hosted pages as `opt-in`; vdoc Markdown's own Pages site is built with `opt-in`. On hosted pages, installing an extension in Settings is the opt-in for that extension; with `off`, Install extension is hidden and installed extensions don't run.
 
 ### 14.8 One name, one syntax (decided by Justin, Dec 15, 2026)
 

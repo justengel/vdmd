@@ -41,7 +41,7 @@ describe('generated agent docs', () => {
   });
   it('llms.txt links to the guide and SPEC.md; AGENTS.md has the managed section', () => {
     const l = read('llms.txt');
-    expect(l.startsWith('# vdocmd\n\n> ')).toBe(true);
+    expect(l.startsWith('# vdoc Markdown\n\n> ')).toBe(true);
     expect(l).toContain('(' + GUIDE_URL + ')');
     expect(l).toContain('SPEC.md');
     expect(read('AGENTS.md')).toContain(agentsSection(GUIDE_URL));
@@ -137,7 +137,7 @@ describe('vdocmd init / help / check', () => {
   it('vdocmd help prints the guide; --json the data', () => {
     const env = { ...process.env, VDOCMD_EXTENSIONS_DIR: join(tmpdir(), 'vdocmd-none-' + Date.now()) };
     const t = execFileSync(process.execPath, [BIN, 'help'], { env, encoding: 'utf8' });
-    expect(t).toContain('# vdocmd format guide');
+    expect(t).toContain('# vdoc Markdown format guide');
     expect(t).toContain('### vd-chart');
     const j = JSON.parse(execFileSync(process.execPath, [BIN, 'help', '--json'], { env, encoding: 'utf8' }));
     expect(j.format).toBe('vdocmd');

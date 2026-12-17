@@ -23,16 +23,16 @@ export function agentGuide() {
 // llms.txt (llms.txt convention) for the site root; Pages serves it at SITE_URL + 'llms.txt'.
 export function llmsTxt() {
   return [
-    '# vdocmd',
+    '# vdoc Markdown',
     '',
-    '> vdocmd (files end in .vdocmd) is GitHub Markdown plus ::: blocks (cards, tabs, metrics, tables with filters, charts and more) that render as a rich page in the browser and still read well as plain text. This file follows the llms.txt convention.',
+    '> vdoc Markdown (files end in .vdocmd) is GitHub Markdown plus ::: blocks (cards, tabs, metrics, tables with filters, charts and more) that render as a rich page in the browser and still read well as plain text. This file follows the llms.txt convention.',
     '',
     'To write a .vdocmd document, read the format guide first. A document may start with the hidden line <!-- vdocmd: ' + GUIDE_URL + ' --> so the next reader finds the guide too.',
     '',
     '## Docs',
     '',
     '- [Format guide for agents](' + GUIDE_URL + '): every block, option, extension and warning code with a tiny example each; short enough to paste into a prompt',
-    '- [Specification](https://github.com/justengel/vdocmd/blob/main/SPEC.md): the full vdocmd specification',
+    '- [Specification](https://github.com/justengel/vdocmd/blob/main/SPEC.md): the full vdoc Markdown specification',
     '- [README](https://github.com/justengel/vdocmd/blob/main/README.md): install, launchers, viewer and browser extension',
     '',
     '## Examples',

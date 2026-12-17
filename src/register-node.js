@@ -99,7 +99,7 @@ export function registerWindows({ registry = realRegistry(), env = process.env, 
   // Keep the original previous value if register runs twice.
   const previous = previousManifest ? previousManifest.previous : (current && current.value !== PROG_ID ? current.value : null);
 
-  registry.set(progKey, '', 'vdocmd document');
+  registry.set(progKey, '', 'vdoc Markdown document');
   registry.set(progKey + '\\DefaultIcon', '', icon + ',0');
   registry.set(progKey + '\\shell\\open\\command', '', 'wscript.exe //B //Nologo ' + q(shim) + ' "%1"');
   registry.set(extKey, '', PROG_ID);
@@ -132,7 +132,7 @@ export function unregisterWindows({ registry = realRegistry(), env = process.env
 }
 
 export function desktopEntry(nodePath = process.execPath, cli = CLI) {
-  return ['[Desktop Entry]', 'Type=Application', 'Name=vdocmd viewer', 'Comment=Open a .vdocmd file in the browser',
+  return ['[Desktop Entry]', 'Type=Application', 'Name=vdoc Markdown viewer', 'Comment=Open a .vdocmd file in the browser',
     'Exec=' + q(nodePath) + ' ' + q(cli) + ' open %f', 'Icon=' + join(root, 'assets', 'vdocmd.png'),
     'Terminal=false', 'NoDisplay=true', 'MimeType=text/x-vdocmd;', ''].join('\n');
 }
@@ -143,7 +143,7 @@ export function registerLinux({ env = process.env, nodePath = process.execPath, 
   const mimeDir = join(env.XDG_DATA_HOME || join(homedir(), '.local', 'share'), 'mime', 'packages');
   mkdirSync(mimeDir, { recursive: true });
   writeFileSync(join(apps, 'vdocmd-open.desktop'), desktopEntry(nodePath));
-  writeFileSync(join(mimeDir, 'vdocmd.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">\n  <mime-type type="text/x-vdocmd">\n    <comment>vdocmd document</comment>\n    <glob pattern="*.vdocmd"/>\n  </mime-type>\n</mime-info>\n');
+  writeFileSync(join(mimeDir, 'vdocmd.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">\n  <mime-type type="text/x-vdocmd">\n    <comment>vdoc Markdown document</comment>\n    <glob pattern="*.vdocmd"/>\n  </mime-type>\n</mime-info>\n');
   run('update-mime-database', [dirname(mimeDir)]);
   run('update-desktop-database', [apps]);
   run('xdg-mime', ['default', 'vdocmd-open.desktop', 'text/x-vdocmd']);

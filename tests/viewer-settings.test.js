@@ -57,7 +57,7 @@ describe('viewer Settings menu', () => {
 
   it('shows the vdocmd version and writes it to the generator meta tag', () => {
     const { doc } = view();
-    expect(doc.getElementById('vd-about').textContent.trim()).toBe(`About: vdocmd v${VERSION}`);
+    expect(doc.getElementById('vd-about').textContent.trim()).toBe(`About: vdoc Markdown v${VERSION}`);
     expect(doc.querySelector('meta[name="generator"]').getAttribute('content')).toBe(`vdocmd ${VERSION}`);
     for (const html of Object.values(pages)) expect(html).toContain(`<meta name="generator" content="vdocmd ${VERSION}">`);
   });

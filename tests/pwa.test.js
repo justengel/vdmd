@@ -31,8 +31,8 @@ describe('hosted web app manifest', () => {
   const manifest = () => JSON.parse(readFileSync(join(dist, 'manifest.webmanifest'), 'utf8'));
   it('has the app identity, root scope and standalone display', () => {
     const m = manifest();
-    expect(m.name).toBe('vdocmd');
-    expect(m.short_name).toBe('vdocmd');
+    expect(m.name).toBe('vdoc Markdown');
+    expect(m.short_name).toBe('vdoc md');
     expect(m.start_url).toBe('./');
     expect(m.scope).toBe('./');
     expect(m.display).toBe('standalone');
