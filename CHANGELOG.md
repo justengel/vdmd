@@ -17,6 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Changed
 
 - Installed web app: the manifest `start_url` is now `./vdocmd-viewer.html`, so opening the installed vdoc Markdown app goes straight to the clean viewer (**+ Open** or drop a file) instead of the homepage. `id` and `scope` stay `./`. The service worker now precaches only the lean viewer assets (the viewer, the extension frame page, the built-in chart extension, the manifest and the icons); the homepage, the sample pages, `llms.txt` and `vdocmd-for-agents.md` load from the network as usual. Mermaid is still cached on first use. The cache name changes with the build, so older installs drop the previously cached pages.
+- Web app icons: the four PWA icons (192 and 512, regular and maskable) now use the tight dark border style, which fills more of the icon and stays crisp on light and dark backgrounds. They are also slightly smaller (about 159 KB to 126 KB together).
 
 ### Added
 
