@@ -8,9 +8,13 @@ Plain text in, rich UI out. **vdoc Markdown** is a lightweight Markdown extensio
 [![Release](https://img.shields.io/github/v/release/justengel/vdocmd)](https://github.com/justengel/vdocmd/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**See it live:** [this README in the viewer](https://vdocmd.com/?src=github.com/justengel/vdocmd/blob/main/README.md) · [the showcase sample, straight from GitHub](https://vdocmd.com/?src=github.com/justengel/vdocmd/blob/main/docs/samples/showcase.vdocmd)
+> ### 📖 [Read the full interactive README in the vdoc Markdown viewer](https://vdocmd.com/?src=github.com/justengel/vdocmd/blob/main/README.vdocmd)
+>
+> Syntax reference, install options, extensions, security model and development, as cards, tabs, searchable tables and collapsibles.
 
-[vdocmd.com](https://vdocmd.com/) · [Showcase](https://vdocmd.com/showcase.html) · [Cheat sheet](https://vdocmd.com/cheat-sheet.html) · [Viewer](https://vdocmd.com/vdocmd-viewer.html) · [Install](#install) · [Syntax](#syntax-at-a-glance) · [Sharing](#share-a-document)
+**Also see it live:** [the showcase sample, straight from GitHub](https://vdocmd.com/?src=github.com/justengel/vdocmd/blob/main/docs/samples/showcase.vdocmd)
+
+[Full interactive README](https://vdocmd.com/?src=github.com/justengel/vdocmd/blob/main/README.vdocmd) · [vdocmd.com](https://vdocmd.com/) · [Showcase](https://vdocmd.com/showcase.html) · [Cheat sheet](https://vdocmd.com/cheat-sheet.html) · [Viewer](https://vdocmd.com/vdocmd-viewer.html) · [Install](#install) · [Sharing](#share-a-document)
 
 ![The Mobile checkout sprint 14 document: the .vdocmd source on the left, the same file rendered in the viewer on the right as a callout, a kanban board, a timeline, a bar chart and a tree](docs/images/source-and-rendered.png)
 
@@ -66,181 +70,14 @@ This becomes a kanban board, a horizontal sprint timeline and a bar chart, as in
 
 Files are read locally and never uploaded, pages re-render when you save, and it works offline after the first visit. On phones and tablets, add it to the home screen and use **+ Open**. In Firefox or Safari, use **+ Open** or drag and drop.
 
-### Optional: offline opener (no browser install)
-
-Only if you want a `vdocmd file.vdocmd` command or double-click without the web app (per user, no admin, no Node):
-
-```powershell
-irm https://github.com/justengel/vdocmd/releases/latest/download/install.ps1 | iex   # Windows (PowerShell)
-```
-
-```sh
-curl -fsSL https://github.com/justengel/vdocmd/releases/latest/download/install.sh | sh   # macOS / Linux
-```
-
-They install the release into `%LOCALAPPDATA%\vdocmd` or `~/.local/share/vdocmd` and set up the `vdocmd` command (and double-click on Windows). See [Viewing options](#viewing-options).
-
-### Optional: developer CLI (Node)
-
-Readers never need it. The Node CLI is for developers, CI and AI agent workflows: `vdocmd init` adds the format-guide section to your project's AGENTS.md so agents know how to read and write `.vdocmd` files, `vdocmd check` lints with a one-line fix per warning, `vdocmd fmt` rewrites to the canonical form, and `vdocmd ext pack` packages an extension. Run it from a clone with `node bin/vdocmd.js` (`npx vdocmd` once published to npm); see [Development](#development).
-
 ## Share a document
 
-- **A file on GitHub or the web:** `https://vdocmd.com/?src=` followed by its address. GitHub links work as-is, with or without `https://`: `?src=github.com/OWNER/REPO/blob/main/doc.vdocmd` is fetched from `raw.githubusercontent.com`. Gists (`gist.github.com/USER/ID`) and `raw.githubusercontent.com` links load at once too. Any other public `https://` address shows a confirmation card first ("Open external document from HOST?"). External documents always show an **External document from … — not hosted by vdocmd.com** banner, render as text only (no scripts, no HTML, no extension code), and their relative images load from the file's own folder.
-- **The Share button** in the viewer toolbar copies the link for the document you're viewing (or opens your device's share sheet). For a file opened from your computer, it explains that the file stays on your device and is never uploaded: send the file itself, or paste the link of a public copy (GitHub or any https:// address) to get a `?src=` link.
-- **Blocked:** `http:`, `file:`, `data:`, `javascript:` and other schemes, links with a user name or password, `localhost`, `.local` names and private or reserved IP addresses. The page says why and fetches nothing.
+- **A file on GitHub or the web:** `https://vdocmd.com/?src=` followed by its address. GitHub links work as-is, with or without `https://`: `?src=github.com/OWNER/REPO/blob/main/doc.vdocmd` is fetched from `raw.githubusercontent.com`. Gists (`gist.github.com/USER/ID`) and `raw.githubusercontent.com` links load at once too. Any other public `https://` address shows a confirmation card first. External documents show an **External document from … — not hosted by vdocmd.com** banner and render as text only (no scripts, no HTML, no extension code).
+- **The Share button** in the viewer toolbar copies the link for the document you're viewing (or opens your device's share sheet). A file opened from your computer stays on your device and is never uploaded.
+- **Blocked:** non-HTTPS schemes, links with a user name or password, `localhost`, `.local` names and private or reserved IP addresses.
 
-## Syntax at a glance
+---
 
-| What | Write |
-|---|---|
-| A block | `::: cards cols=2` … `:::`. Options are `key=value`; the first bare word is the block (`::: cards` = `::: block=cards`). Only flags (`search`, `collapse`, `open`) and a callout tone may be bare. |
-| A title | A heading on the first body line (`### Freeze window`). Nothing on the opener is ever rendered. |
-| Children (cards, tabs, compare, board) | Each heading at the level of the first heading starts a child, or `+++ Label` lines (then every heading is content). Content before the first child is an intro. |
-| Callout | `::: callout warning` (tones: note, info, tip, success, warning, danger). No tone is a plain note. `::: warning` is an alias. |
-| Badge | `[Done]{.badge .green}` on its own line or inline. `[Draft]{.badge}` is neutral. |
-| Color | `[over budget]{.red}`. The core words red, green, yellow, blue, purple and gray follow the theme (`amber` = yellow). Any other CSS color name (`.tomato`, `.teal`) is a literal color. No hex in documents. |
-| Highlight | `[really important]{.highlight}` (`==text==` is not read) |
-| Delta | `[+8%]{.up .green}`, `[-0.4%]{.down .green}`, `[0%]{.flat}`. The arrow comes only from `.up`/`.down`/`.flat`, never from the sign; the color only from a color word. |
-| Metrics | `- Label: value [delta]{…} vs Q3`, or `+++ Label` tiles: value line, then one detail row per line |
-| Properties | `::: props` with `- Key: value` items. A `Key: Value` paragraph elsewhere is just text. |
-| Named styles | `styles:` in front matter maps values to class words. `style=status` on an opener styles whole matching table cells (exact, case-sensitive). `style=a,b` (later wins), `style=status:Status` (one column), `[Blocked]{.status}` inline. |
-| Block-local styles | A ` ```style ` fence as the first thing in a block: a flat `Value: words` map that applies to that block and wins conflicts |
-| Theme | Front matter `theme: ocean` (finds `ocean.theme.json` next to the document, then the built-ins) or `theme: ./themes/ocean`. `::: section theme=warm` scopes a theme. |
-| Chart | `::: vd-chart kind=bar\|line\|area\|scatter\|stacked\|pie x=Col y=Col,Col` around a Markdown table |
-| Tooltip, footnote, diagram | `[term](# "definition")`, `text[^1]`, ` ```mermaid ` |
+**Full docs:** [README.vdocmd in the vdoc Markdown viewer](https://vdocmd.com/?src=github.com/justengel/vdocmd/blob/main/README.vdocmd) has the complete interactive documentation: syntax reference, offline opener, developer CLI, extensions, security model and development.
 
-Other blocks: `progress` (`- Label: 60%` or `3/5`), `timeline` (`- WHEN: event`), `steps`, `tree` (nested bullets), `details`, `figure`, `section`. The full grammar is in [SPEC.md](SPEC.md) (V1.3); [cheat-sheet.vdocmd](docs/samples/cheat-sheet.vdocmd) shows every component.
-
-Removed in V1.3 (pre-release, no migration): automatic status colors and `Key: Value` chips, number and date formatting, `(+8%)` deltas, `good=`, `highlight=`, `exclude=` (use `hide=`), `--- Label` children (use `+++ Label`), titles on the opener and the line-1 `uses:` header. `vdocmd fmt` rewrites the last three.
-
-## For AI agents
-
-Agents write vdoc Markdown from one page: the [format guide](https://vdocmd.com/vdocmd-for-agents.md) (also [/llms.txt](https://vdocmd.com/llms.txt)). It lists every block, option, extension and warning code with a tiny example, and is generated from the parser's own schema ([docs/vdocmd-for-agents.md](docs/vdocmd-for-agents.md)), so it can't drift. A document may start with this hidden line, which GitHub and the viewer hide:
-
-~~~text
-<!-- vdocmd: https://vdocmd.com/vdocmd-for-agents.md -->
-~~~
-
-The viewer describes itself too: **Settings > Format guide** (or `?help`), `window.vdocmd.describe()` (JSON), and a static `<script type="application/json" id="vdocmd-describe">` in every built page. To set up a project for agents, run `vdocmd init` once (it adds or updates a short vdoc Markdown section in AGENTS.md, keeping everything else); agents can then run `vdocmd check FILE --json` to fix their own warnings. Both are optional developer tools ([developer CLI](#optional-developer-cli-node)).
-
-## Viewing options
-
-Viewing never needs Node or a server. The [web app](#install) is the normal way; the rest are optional.
-
-- **Web app / hosted viewer:** see [Install](#install). It re-renders a file opened by double-click, **+ Open** or drag and drop when it changes on disk (about once a second while visible). Double-click through the web app works in desktop Chromium browsers (Brave, Chrome, Edge); elsewhere use **+ Open** or drag and drop. A web page can't read the folder around a file, so images and theme files next to a local document only show in the local opener.
-- **Windows bundle:** `vdocmd-windows.zip` from [Releases](https://github.com/justengel/vdocmd/releases), unzipped into `%LOCALAPPDATA%\vdocmd`. `install.cmd` associates `.vdocmd` for your user only (`HKCU`, no admin); `install.cmd --path` also adds `vdocmd` to PATH; `uninstall.cmd` undoes both. Double-click runs a small no-console launcher (`vdocmd-open.exe`, compiled at install time from the shipped C# source with the compiler built into Windows) that writes a few-KB page loading the viewer from the install folder; without the compiler it falls back to a hidden PowerShell shim. If you move the folder, run `install.cmd` again. If another app keeps opening `.vdocmd`, use **Open with > Choose another app > vdoc Markdown document > Always**.
-- **macOS / Linux bundle:** `vdocmd-unix.tar.gz` holds `vdocmd.sh` and the viewer and needs only `sh` and `awk`. No double-click installer yet.
-- **Command line:** `vdocmd file.vdocmd` (Windows: `vdocmd.cmd` or `vdocmd.ps1`; Unix: `./vdocmd.sh`) writes a self-contained page to the temp folder and opens it. Options: `--browser chrome|edge|firefox|<exe>`, `--no-open` (print the path) and `--out file.html`. The page embeds the document safely, the theme files it names and copies of its local images.
-- **Single files:** `vdocmd-viewer.html` (in the zip) is the whole viewer in one file: double-click it and drop a document onto it. `vdocmd-viewer-lite.html` (about 0.3 MB instead of 5.9 MB) leaves out diagram support (`mermaid` blocks show as code, W503). Hosted pages are about 0.3 MB and fetch `vdocmd-mermaid.js` from the same folder only when a document has a diagram (exact URL in the CSP, Subresource Integrity).
-
-## Viewer
-
-The toolbar has the file name, **+ Open**, **Share**, a **warnings** count that opens the lint panel, and **Settings**: Appearance (Auto, Light, Dark), Theme (**Document theme** or any other theme, applied at once), **Import theme**, **Extensions** (hosted viewer), Density, Text size, **Show source toggles** (also `?source`), **Format guide** and the version. Choices are remembered by the browser. On phones the toolbar stays one row.
-
-The viewer picks its document in this order: `?src=` (see [Share a document](#share-a-document); same-site paths such as `?src=docs/samples/showcase.vdocmd` load without a banner, and a theme the document names is fetched from the same folder, same origin only), then a source embedded in the page (`<script type="text/vdocmd" id="vdocmd-src">`, how the sample pages and the homepage work), then **+ Open** or drag and drop. An unclosed block runs to its parent's closer or the end of the file, and a banner links to it.
-
-## Themes
-
-A document can name a theme; it can never supply CSS. A theme is a `NAME.theme.json` file of tokens, all optional:
-
-```json
-{
-  "accent": "#0b6bcb",
-  "green": "#1a7f37",
-  "badge-style": "solid",
-  "classes": {
-    "brand": { "color": "#ffffff", "background": "#0b6bcb", "radius": "4px", "weight": "600" }
-  }
-}
-```
-
-- Tokens: page (`bg`, `surface`, `text`, `muted`, `accent`, `font`, `mono-font`, `radius`, `density`, `dark`), semantic (`info`, `tip`, `success`, `warning`, `danger`, `neutral`, each with `-bg`), palette (`red` … `gray`, each with `-bg`) and badge (`badge-shape`, `badge-style`, `badge-size`, `badge-weight`, `badge-case`). Optional `light` and `dark` sections; otherwise the other mode is derived.
-- `classes` defines class words such as `.brand` (only `color`, `background`, `border`, `radius`, `icon`, `weight`).
-- Built-in themes: `clean`, `slate`, `warm`, `dark`. Unknown tokens, bad values, contrast problems and missing themes are reported as W217; a missing theme falls back to the default.
-- Cascade: built-in < document < section, unless you pick a theme in Settings; a 4.5:1 contrast floor applies. Appearance (Auto, Light, Dark) is separate and never replaces the theme.
-- **Settings > Import theme** (or drop a theme file) keeps a validated theme in this browser, refused as a whole if anything would be ignored or the name is built in. Operators can turn it off with `--local-themes off`.
-
-## Extensions
-
-An extension block is a `:::` block whose name has a hyphen. The built-in `vd-chart` draws bar, line, area, scatter, stacked bar and pie charts from a Markdown table, with a Chart / Table toggle ([extensions/vd-chart](extensions/vd-chart/README.md)):
-
-~~~text
-::: vd-chart kind=line x=Month y=Revenue,Margin
-### Revenue and margin
-
-| Month | Revenue | Margin |
-|---|---|---|
-| Jan | 120 | 30 |
-| Feb | 135 | 34 |
-:::
-~~~
-
-- One name, one syntax: an extension never replaces a built-in or an installed one (W607). An extension that isn't installed shows its content as plain Markdown (W601).
-- **Documents only name extensions.** Code never comes from a document, a link, `?src=`, a URL parameter or a dropped or opened file.
-- **Operators** bundle their own at build time: `node scripts/build-viewer.js --extension ./my-ext --local-extensions off`.
-- **Local extensions:** `vdocmd ext pack DIR` and `vdocmd ext add`; `vdocmd open` embeds the ones a document names, each allowed by its SHA-256 and run in a sandboxed frame with no network (W606 if changed).
-- **Settings > Extensions > Install extension** (hosted viewer and web app): pick a `NAME.vdocmd-ext.json`; a dialog warns that extensions can run JavaScript and only **Install** saves it. Installed extensions run only in `vdocmd-ext-frame.html`, a sandboxed page with its own CSP and no network.
-
-Details: [SPEC §14](SPEC.md#14-extension-blocks-v2-stages-1-and-2).
-
-## Mobile
-
-Each block is a CSS container and adapts to its own width; the narrow layouts restyle the same DOM.
-
-| Block | Narrow layout | `mobile=` |
-|---|---|---|
-| cards | At most 2 per row (`cols=` is a maximum; `cols=1` stays 1) | `stack` (default), `carousel` or `scroll` |
-| metrics | At most 2 per row (`cols=1` stays 1) | `stack` or `scroll` |
-| tabs | Accordion (default) | `accordion` or `tabs` |
-| compare | Stacked | `stack` or `tabs` |
-| board | Columns scroll horizontally | `scroll` or `stack` |
-| table | Scrolls horizontally | `scroll` or `cards` |
-| timeline | `dir=across` turns vertical | — |
-
-## Security model
-
-- Documents never run code: markdown-it runs with `html: false` (raw HTML shows as text, W501) and all output passes through DOMPurify. Span words and style values are a fixed vocabulary that become `vd-` classes and `data-` attributes.
-- Interactive parts are built by the viewer after sanitizing. Mermaid runs with `securityLevel: "strict"` and its SVG is sanitized.
-- Pages carry a CSP with `default-src 'none'` and hash-only scripts. Extensions run only code bundled by the build or installed by the person in Settings, in a sandboxed frame.
-- `?src=` loads public `https://` documents only (see [Share a document](#share-a-document)), never sends cookies, and never loads extension code. Themes are fetched only from the viewer's own site.
-
-## Development
-
-```sh
-npm install
-npm run build            # dist/: viewer, lite viewer, sample pages
-npm run bundle           # dist/: vdocmd-windows.zip, vdocmd-unix.tar.gz
-npm test                 # vitest
-pdt check                # decision records (decisions/)
-```
-
-The hosted site is `node scripts/build-viewer.js --site-url https://vdocmd.com/ --local-extensions opt-in` (the Pages workflow), which adds the homepage (`pages/index.vdocmd`), the web app files and `ext/`. `--theme FILE` inlines a theme into every page. Pushing a `v*` tag attaches the bundles to a GitHub Release.
-
-Developer CLI (optional; from a clone, `node bin/vdocmd.js`; `npx vdocmd` once published to npm). The one-line installers don't include it:
-
-```sh
-vdocmd fmt    file.vdocmd [--write]                  # canonical form
-vdocmd lint   file.vdocmd [--theme FILE]             # file:line CODE message; exit 1 on W1xx/W3xx
-vdocmd lint   NAME.theme.json                        # check a theme file
-vdocmd render file.vdocmd [--theme FILE] [-o out.html]
-vdocmd open   file.vdocmd [--browser NAME] [--watch] # --watch re-renders on save
-vdocmd check  file.vdocmd [--json]                   # warnings with a one-line fix each
-vdocmd help   [--json] | init | register | unregister
-vdocmd ext pack DIR | ext add DIR-or-FILE [--replace] | ext list | ext remove NAME
-```
-
-`fmt` writes per-component spacing, proposes missing closers and rewrites V1 forms, only when the rendered HTML stays the same; it never deletes text ([sloppy-ai.vdocmd](docs/samples/sloppy-ai.vdocmd) → [sloppy-ai.fmt.vdocmd](docs/samples/sloppy-ai.fmt.vdocmd)).
-
-## Known limitations
-
-- The full single-file viewer (and `vdocmd open` pages) is about 5.9 MB, almost all inlined Mermaid.
-- Local extensions: `vdocmd open` embeds them; the Windows fast launcher, `vdocmd.ps1` and `vdocmd.sh` don't yet.
-- Container queries need a 2023+ browser. No VS Code preview yet.
-- jsdom has no layout engine: DOM structure and behaviour are tested, visual layout and Mermaid drawing are not.
-
-## Decisions, contributing, license
-
-[`decisions/`](decisions/) records the design rationale with [pinned-decision-tests](https://github.com/justengel/pinned-decision-tests) (`pdt`): the rule, why, and the rejected alternatives. Most are unconfirmed proposals (`decided_by = "agent"`). See [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md).
-
-[MIT](LICENSE) © 2026 Justin Engel
+[MIT](LICENSE)
