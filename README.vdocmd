@@ -51,6 +51,8 @@ Files are read locally and never uploaded. No servers, no setup.
 
 ### A short example
 
+::: tabs
++++ Source
 ```text
 ::: board
 ### To do
@@ -82,6 +84,39 @@ Files are read locally and never uploaded. No servers, no setup.
 | W4 | 1760 | 980 |
 :::
 ```
+
++++ Rendered
+
+::: board
+### To do
+- Receipt email copy
+- Tax rounding tests
+
+### Doing
+- Guest checkout flow [At risk]{.badge .yellow}
+- Apple Pay sheet
+
+### Done
+- Address autocomplete
+- Cart persistence
+:::
+
+::: timeline dir=across
+### Sprint calendar
+- 2026-12-08: Sprint start
+- 2026-12-16: Code freeze
+- 2026-12-19: Demo
+:::
+
+::: vd-chart kind=bar x=Week y=Web,iOS
+### Guest checkout orders by week
+
+| Week | Web | iOS |
+|---|---|---|
+| W3 | 1510 | 790 |
+| W4 | 1760 | 980 |
+:::
+:::
 
 This becomes a kanban board, a horizontal sprint timeline and a bar chart, as in the picture above.
 
