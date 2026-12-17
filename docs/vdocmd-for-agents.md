@@ -346,7 +346,7 @@ theme: slate
 
 A ::: name with a hyphen is an extension block. Props are key=value on the opener; the body stays plain Markdown, so the document still reads well without the extension.
 
-### vd-chart 0.2.0 (built-in)
+### vd-chart 0.3.0 (built-in)
 
 Charts (bar, line, area, scatter, stacked bar, pie) from the first table in the block, with a Chart / Table toggle. The table stays readable as plain Markdown.
 

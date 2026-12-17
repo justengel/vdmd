@@ -117,7 +117,7 @@ describe('hosted service worker', () => {
     await sw.lifecycle('install');
     const names = [...sw.stores.keys()];
     expect(names).toHaveLength(1);
-    expect(names[0]).toMatch(/^vdocmd-site-0\.2\.0-[0-9a-f]{12}$/);
+    expect(names[0]).toMatch(/^vdocmd-site-0\.3\.0-[0-9a-f]{12}$/);
     const keys = [...sw.stores.get(names[0]).keys()].map((u) => new URL(u).pathname);
     expect(keys).toEqual(expect.arrayContaining(['/vdocmd-viewer.html', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png']));
   });
@@ -153,7 +153,7 @@ describe('hosted service worker', () => {
     await sw.caches.open('other-cache');
     await sw.lifecycle('install');
     await sw.lifecycle('activate');
-    expect([...sw.stores.keys()].sort()).toEqual(['other-cache', [...sw.stores.keys()].find((k) => /^vdocmd-site-0\.2\.0-/.test(k))].sort());
+    expect([...sw.stores.keys()].sort()).toEqual(['other-cache', [...sw.stores.keys()].find((k) => /^vdocmd-site-0\.3\.0-/.test(k))].sort());
   });
   it('never handles documents, cross-origin requests or non-GET requests', async () => {
     const sw = await loadSw();

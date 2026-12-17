@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-17
+
 ### Added
 
 - Shareable links to documents on other sites: `https://vdocmd.com/?src=github.com/OWNER/REPO/blob/BRANCH/FILE` (with or without `https://`) is fetched from `raw.githubusercontent.com`; `raw.githubusercontent.com`, `gist.github.com/USER/ID` and `gist.githubusercontent.com` links also load at once. Any other public `https://` address shows a confirmation card ("Open external document from HOST?", **Load document**) before anything is fetched. External documents show an "External document from … — not hosted by vdocmd.com" banner with a link to the source, are fetched without cookies, and resolve relative images against the fetched file (relative links against the source page). `http:` and other schemes, credentials, `localhost`, `.local` and single-label names, and private, loopback, link-local and reserved IPv4/IPv6 addresses (including numeric and IPv4-mapped forms) are refused with the reason and no request. Extension code is never loaded from a link (decision `src-external-links`).
@@ -18,6 +20,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 - Installed web app: the manifest `start_url` is now `./vdocmd-viewer.html`, so opening the installed vdoc Markdown app goes straight to the clean viewer (**+ Open** or drop a file) instead of the homepage. `id` and `scope` stay `./`. The service worker now precaches only the lean viewer assets (the viewer, the extension frame page, the built-in chart extension, the manifest and the icons); the homepage, the sample pages, `llms.txt` and `vdocmd-for-agents.md` load from the network as usual. Mermaid is still cached on first use. The cache name changes with the build, so older installs drop the previously cached pages.
 - Web app icons: the four PWA icons (192 and 512, regular and maskable) now use the tight dark border style, which fills more of the icon and stays crisp on light and dark backgrounds. They are also slightly smaller (about 159 KB to 126 KB together).
+- Desktop file icons: `assets/vdocmd.png` (256 px) and `assets/vdocmd.ico` (16, 24, 32, 48, 64, 128 and 256 px) now use the same tight dark border style as the web app icons, so `.vdocmd` files show the matching icon in the file manager. The Windows download bundle ships the new `vdocmd.ico`.
+- README: `README.md` on GitHub is now a short overview (intro, hero image, why vdoc Markdown, installing the web app, and sharing) that links to `README.vdocmd`, the full documentation written as a vdoc Markdown document and meant to be read in the viewer (`https://vdocmd.com/?src=github.com/justengel/vdocmd/blob/main/README.vdocmd`). The README hero image is now the Mobile checkout sprint 14 screenshot (board, timeline, bar chart and tree).
 
 ### Added
 
